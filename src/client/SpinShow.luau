@@ -99,6 +99,14 @@ local function setup(info)
 			end
 		end
 		ctx.sign = sign
+		for _, d in sign:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+			end
+		end
+		if sign:IsA("BasePart") then
+			sign.LocalTransparencyModifier = 1
+		end
 	end
 
 	ctx.grade = Fx.grading()
@@ -174,6 +182,16 @@ local function teardown(ctx, instant)
 	for _, g in ctx.hidden do
 		if g.Parent then
 			g.Enabled = true
+		end
+	end
+	if ctx.sign and ctx.sign.Parent then
+		for _, d in ctx.sign:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 0
+			end
+		end
+		if ctx.sign:IsA("BasePart") then
+			ctx.sign.LocalTransparencyModifier = 0
 		end
 	end
 	for _, b in ctx.banner do

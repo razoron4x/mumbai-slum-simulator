@@ -43,10 +43,10 @@ function Aura.attach(model, tier, level)
 		local part = model:FindFirstChild(name)
 		if part and part:IsA("BasePart") then
 			local big = name == "UpperTorso" or name == "Torso" or name == "LowerTorso" or name == "Head"
-			local e = add(Fx.emitter(part, "haze", nil, { Rate = big and 18 or 11, Size = Fx.sized("haze", big and 1.25 or 0.85) }), self.haze)
+			local e = add(Fx.emitter(part, "haze", nil, { Rate = big and 9 or 5, Size = Fx.sized("haze", big and 1.25 or 0.85) }), self.haze)
 			volume(e)
 			if big then
-				add(Fx.emitter(part, "glow", nil, { Rate = 7 }), self.glow)
+				add(Fx.emitter(part, "glow", nil, { Rate = 3 }), self.glow)
 			end
 		end
 	end
@@ -113,8 +113,8 @@ function Aura:setLevel(level)
 		e.Rate = base * level
 	end
 	if self.light then
-		self.light.Brightness = 2.2 * level
-		self.highlight.FillTransparency = 1 - math.clamp(0.22 * level, 0, 0.4)
+		self.light.Brightness = 1.1 * level
+		self.highlight.FillTransparency = 1 - math.clamp(0.1 * level, 0, 0.2)
 		self.highlight.OutlineTransparency = 1 - math.clamp(0.9 * level, 0, 1)
 	end
 end

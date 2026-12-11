@@ -94,7 +94,7 @@ local PRESETS = {
 		Orientation = Enum.ParticleOrientation.FacingCameraWorldUp,
 		Lifetime = NumberRange.new(0.75, 1.15), Speed = NumberRange.new(3, 6), Rate = 14,
 		Size = nseq({ { 0, 3.2 }, { 0.3, 4.6 }, { 1, 5.4 } }), Transparency = nseq({ { 0, 0.15 }, { 0.7, 0.2 }, { 1, 1 } }),
-		SpreadAngle = Vector2.new(8, 8), LightEmission = 0.85, Brightness = 2.2, ZOffset = -0.5,
+		SpreadAngle = Vector2.new(8, 8), LightEmission = 0.8, Brightness = 1.25, ZOffset = -0.5,
 	},
 	-- thin fast licks that rise around the body
 	wisp = {
@@ -102,21 +102,21 @@ local PRESETS = {
 		Orientation = Enum.ParticleOrientation.FacingCameraWorldUp,
 		Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(6, 11), Rate = 16,
 		Size = nseq({ { 0, 2.4 }, { 1, 4.2 } }), Transparency = nseq({ { 0, 0.1 }, { 0.75, 0.25 }, { 1, 1 } }),
-		SpreadAngle = Vector2.new(5, 5), LightEmission = 1, Brightness = 2.6,
+		SpreadAngle = Vector2.new(5, 5), LightEmission = 0.9, Brightness = 1.5,
 	},
 	-- soft smoky glow that hugs a limb: the body aura
 	haze = {
 		tex = "flame_soft_4x4", FlipbookLayout = G4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 		Orientation = Enum.ParticleOrientation.FacingCameraWorldUp,
 		Lifetime = NumberRange.new(0.45, 0.8), Speed = NumberRange.new(1.2, 2.6), Rate = 16,
-		Size = nseq({ { 0, 1.5 }, { 0.4, 2.2 }, { 1, 2.6 } }), Transparency = nseq({ { 0, 0.55 }, { 0.3, 0.4 }, { 1, 1 } }),
-		SpreadAngle = Vector2.new(25, 25), LightEmission = 1, Brightness = 1.8, LockedToPart = true, ZOffset = -0.3,
+		Size = nseq({ { 0, 1.5 }, { 0.4, 2.2 }, { 1, 2.6 } }), Transparency = nseq({ { 0, 0.9 }, { 0.3, 0.78 }, { 1, 1 } }),
+		SpreadAngle = Vector2.new(25, 25), LightEmission = 0.75, Brightness = 0.9, LockedToPart = true, ZOffset = -1.1,
 		Acceleration = Vector3.new(0, 3, 0),
 	},
 	glow = {
 		tex = "glow_soft", Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(0, 0.4), Rate = 8,
-		Size = nseq({ { 0, 2.5 }, { 0.5, 3.4 }, { 1, 2.5 } }), Transparency = nseq({ { 0, 1 }, { 0.3, 0.62 }, { 1, 1 } }),
-		LightEmission = 1, Brightness = 1.5, LockedToPart = true, ZOffset = -0.6,
+		Size = nseq({ { 0, 2.5 }, { 0.5, 3.4 }, { 1, 2.5 } }), Transparency = nseq({ { 0, 1 }, { 0.3, 0.85 }, { 1, 1 } }),
+		LightEmission = 0.8, Brightness = 0.8, LockedToPart = true, ZOffset = -1.4,
 	},
 	-- crackling arcs: each particle shows a random bolt, flickers through a few and dies
 	lightning = {

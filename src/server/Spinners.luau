@@ -237,7 +237,7 @@ function Spinners.banner(pos, kind, id)
 		leg.Position = pos + Vector3.new(dx, 3.5, -4.9)
 		leg.Material = Enum.Material.Wood
 		leg.Color = Color3.fromRGB(92, 62, 36)
-		leg.Parent = workspace
+		leg.Parent = post
 	end
 	return post
 end
