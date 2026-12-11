@@ -184,6 +184,15 @@ local function teardown(ctx, instant)
 			g.Enabled = true
 		end
 	end
+	for model in ctx.bystanders or {} do
+		if model.Parent then
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") or d:IsA("Decal") then
+					d.LocalTransparencyModifier = 0
+				end
+			end
+		end
+	end
 	if ctx.sign and ctx.sign.Parent then
 		for _, d in ctx.sign:GetDescendants() do
 			if d:IsA("BasePart") then
@@ -251,6 +260,29 @@ local function frame(ctx, dt)
 		for _, d in lp.Character:GetDescendants() do
 			if d:IsA("BasePart") or d:IsA("Decal") then
 				d.LocalTransparencyModifier = 1
+			end
+		end
+	end
+
+	-- passers-by who wander between the camera and the dealer step out of the shot too
+	ctx.byT = (ctx.byT or 1) + dt
+	if ctx.byT > 0.35 then
+		ctx.byT = 0
+		ctx.bystanders = ctx.bystanders or {}
+		for _, spot in { { ctx.base, 13 }, { pos, 9 } } do
+			for _, part in workspace:GetPartBoundsInRadius(spot[1], spot[2]) do
+				local model = part:FindFirstAncestorOfClass("Model")
+				if model and model ~= ctx.dealer and model ~= lp.Character and not ctx.bystanders[model] and model:FindFirstChild("Head") and not model:IsDescendantOf(ctx.fx) then
+					ctx.bystanders[model] = true
+					for _, d in model:GetDescendants() do
+						if d:IsA("BasePart") or d:IsA("Decal") then
+							d.LocalTransparencyModifier = 1
+						elseif d:IsA("BillboardGui") and d.Enabled then
+							d.Enabled = false
+							table.insert(ctx.banner, d)
+						end
+					end
+				end
 			end
 		end
 	end
@@ -459,7 +491,7 @@ local function breakthrough(ctx, tier)
 	recolor(ctx, tier)
 	local c = centre(ctx)
 	local body = ctx.base + Vector3.new(0, ctx.hover + ctx.bodyH * 0.55, 0)
-	ctx.aura:setLevel(0.75 + 0.2 * tier)
+	ctx.aura:setLevel(0.6 + 0.13 * tier)
 	ctx.aura:pulse(0.6 + 0.3 * tier)
 	Fx.shockwave(ctx.fx, CFrame.new(ctx.base + Vector3.new(0, 0.35, 0)), main, 4, 30 + 6 * tier, 0.55)
 	Fx.shockwave(ctx.fx, CFrame.new(body) * CFrame.Angles(math.rad(90), 0, 0), main, 2, 16 + 4 * tier, 0.4, "ring_thin")
@@ -792,7 +824,7 @@ local function round(ctx, info, label)
 		ctx.camGoal = { ang = 0.12, dist = 12.5, h = 0.9, look = ctx.bodyH + 2.4, fov = 50 }
 		ctx.camRate = 2.2
 		if ctx.aura then
-			ctx.aura:setLevel(1.1 + 0.12 * tier)
+			ctx.aura:setLevel(0.9 + 0.1 * tier)
 		end
 		Fx.shake(0.1 + 0.05 * tier, 0.7, 30)
 		local t0 = ctx.t

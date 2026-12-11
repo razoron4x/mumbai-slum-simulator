@@ -189,7 +189,9 @@ function UI.addAction(label, onClick, color)
 	actionOrder += 1
 	local name, key, icon = parseAction(label)
 	local base = color or "dark"
-	local b = make("TextButton", { LayoutOrder = actionOrder, BackgroundColor3 = WHITE, Text = label, TextTransparency = 1, AutoButtonColor = false }, actionBar)
+	-- the grid lays out a fixed cell; the button inside it can squash on press without the layout moving it
+	local cell = make("Frame", { LayoutOrder = actionOrder, BackgroundTransparency = 1 }, actionBar)
+	local b = make("TextButton", { Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = WHITE, Text = label, TextTransparency = 1, AutoButtonColor = false }, cell)
 	actionColor[b] = base
 	Kit.corner(b, 12)
 	Kit.fill(b, base, true)
