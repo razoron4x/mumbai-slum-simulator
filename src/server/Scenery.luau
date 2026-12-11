@@ -82,12 +82,17 @@ function Scenery.init(map)
 			end
 		end
 
-		-- skyline: tall apartment blocks around the edges
+		-- skyline: tall apartment blocks around the edges (the tall tower model is heavy: max 2)
+		local talls = 0
 		for i = 0, 17 do
 			local ang = i / 18 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
 			local r = rng:NextNumber(395, 430)
 			local x, z = math.cos(ang) * r, math.sin(ang) * r - 60
-			place(rng:NextNumber() < 0.8 and "apartment" or "tallbuilding", folder, x, z, ang + math.pi / 2 + math.pi, rng:NextNumber(0.8, 1.3))
+			local tall = rng:NextNumber() >= 0.85 and talls < 2
+			if tall then
+				talls += 1
+			end
+			place(tall and "tallbuilding" or "apartment", folder, x, z, ang + math.pi / 2 + math.pi, rng:NextNumber(0.8, 1.3))
 			task.wait()
 		end
 	end)

@@ -306,6 +306,23 @@ local function litterUp(map)
 	end
 end
 
+-- cheap perf win: tiny decor parts stop casting shadows (thousands of them across the slum)
+local function trimShadows(root)
+	local n = 0
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.CastShadow then
+			local s = d.Size
+			if math.max(s.X, s.Y, s.Z) < 1.6 then
+				d.CastShadow = false
+			end
+			n += 1
+			if n % 3000 == 0 then
+				task.wait()
+			end
+		end
+	end
+end
+
 function WorldPass.init(map)
 	task.spawn(function()
 		local hood = map.world:FindFirstChild("Neighborhood")
@@ -317,6 +334,13 @@ function WorldPass.init(map)
 		if gully then
 			step("dullGully", dull, gully, 0.2)
 		end
+		step("persist", function()
+			local tower = map.world:FindFirstChild("RunDownTower")
+			if tower and tower:IsA("Model") then
+				tower.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- the client sway script looks it up at start
+			end
+		end)
+		step("shadows", trimShadows, map.world)
 		step("poles", poles, map)
 		step("river", river, map)
 		step("litter", litterUp, map)
