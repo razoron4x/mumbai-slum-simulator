@@ -18,7 +18,8 @@ local INK = C(14, 10, 28)
 -- Loading music: Roblox audio asset ids (Creator Store, free to use in Roblox experiences), tried in order.
 -- Leave empty to stay silent. Replace ids here only; nothing else needs to change.
 local MUSIC = {
-	-- filled in by the audio licence check
+	128645406929371, -- "Indian Flute Trap Beat" (Love Sleep Repeat), Creator Store audio
+	94208498895029, -- "Golden Flute Echoes" (Nervea Flow), Creator Store audio, fallback
 }
 local MUSIC_VOLUME = 0.45
 -- Optional painted art (Roblox image asset id, "rbxassetid://..."): shown instead of the built-in scene.
