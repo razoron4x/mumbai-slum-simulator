@@ -32,6 +32,16 @@ local function defaults()
 		vault = {},
 		created = false,
 		name = "",
+		storyStep = 1,
+		storyProg = 0,
+		side = { idx = 0, prog = 0, done = 0 },
+		gloveRolls = 0,
+		luckUntil = 0,
+		rebirths = 0,
+		stats = { str = 0, hp = 0, hustle = 0, luck = 0 },
+		points = 0,
+		daily = { day = 0, prog = {}, claimed = {} },
+		freeSpinAt = 0,
 		look = nil,
 		wardrobe = {},
 		outfit = {},
@@ -61,6 +71,18 @@ function Data.load(player)
 		warn("[Data] Could not load (is Studio API access enabled?): " .. tostring(saved))
 	end
 	-- sanitize
+	local base = defaults()
+	for _, k in { "side", "stats", "daily", "styles", "wardrobe", "outfit" } do
+		if type(profile[k]) ~= "table" then
+			profile[k] = base[k]
+		end
+	end
+	if type(profile.daily.prog) ~= "table" then
+		profile.daily.prog = {}
+	end
+	if type(profile.daily.claimed) ~= "table" then
+		profile.daily.claimed = {}
+	end
 	if type(profile.items) ~= "table" then
 		profile.items = {}
 	end

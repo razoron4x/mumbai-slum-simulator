@@ -49,7 +49,7 @@ export type ItemDef = {
 	aoe: { radius: number, stun: number }?,
 	opens: boolean?,
 	passive: number?, -- rupees per minute while you own it (also earns offline)
-	gag: string?, weapon: string?, eventOnly: boolean?, scrap: boolean?, ticket: boolean?, tummy: number?, pouch: { number }?, mystery: boolean?,
+	gag: string?, weapon: string?, eventOnly: boolean?, scrap: boolean?, ticket: boolean?, tummy: number?, pouch: { number }?, mystery: boolean?, food: boolean?, dung: boolean?, glove: boolean?, knife: boolean?,
 }
 
 -- buff.speed = walk speed multiplier, buff.jump = jump multiplier, buff.power = chappal/puri/blast strength
@@ -97,6 +97,15 @@ Config.Items = {
 	vintage_bat = { name = "Vintage Cricket Bat", emoji = "🏏", rarity = "Epic", value = 450, use = "Use", buff = { power = 2.2, secs = 30 } },
 	dhol = { name = "Festival Dhol", emoji = "🥁", rarity = "Epic", value = 400, use = "Use", aoe = { radius = 28, stun = 1.5 } },
 	pani_puri_blaster = { name = "Spicy Pani Puri Blaster", emoji = "🔫", rarity = "Epic", value = 600, weapon = "puri" },
+	-- Gameplay round items
+	smartphone = { name = "Smartphone", emoji = "📲", rarity = "Epic", value = 800, passive = 12 },
+	golden_glove = { name = "Golden Boxing Glove", emoji = "🥊", rarity = "Epic", value = 900, glove = true },
+	knife = { name = "Rusty Knife", emoji = "🔪", rarity = "Rare", value = 140, knife = true },
+	dung_patty = { name = "Cow Dung Patty", emoji = "🟤", rarity = "Common", value = 5, dung = true },
+	stale_roti = { name = "Stale Roti", emoji = "🫓", rarity = "Common", value = 4, food = true },
+	bruised_banana = { name = "Bruised Banana", emoji = "🍌", rarity = "Common", value = 5, food = true },
+	dayold_samosa = { name = "Day-Old Samosa", emoji = "🥟", rarity = "Common", value = 7, food = true },
+	spilled_biryani = { name = "Rescued Biryani", emoji = "🍚", rarity = "Uncommon", value = 18, food = true },
 	-- Legendary
 	nokia_3310 = { name = "Old Nokia 3310", emoji = "📱", rarity = "Legendary", value = 2000, passive = 30 },
 	raja_pearl = { name = "River Raja's Golden Pearl", emoji = "🦪", rarity = "Legendary", value = 10000, eventOnly = true },
@@ -123,7 +132,21 @@ Config.MAX_LEVEL = 50
 Config.LEVEL_REWARD = 60 -- rupees per level reached x level
 Config.DEATH_DROP_CAP = 25 -- max pickups spawned when you die
 Config.VAULT_RADIUS = 30
-Config.CALLCENTER_LEVEL = 8 -- level needed to enter Call Center Row
+Config.DailyQuests = {
+	{ id = "bags", text = "Open 6 garbage bags", ev = "bag", need = 6, rupees = 150, xp = 80 },
+	{ id = "sell", text = "Sell loot 4 times", ev = "sold", need = 4, rupees = 140, xp = 70 },
+	{ id = "bins", text = "Search 5 bins", ev = "bin", need = 5, rupees = 120, xp = 60 },
+	{ id = "ko", text = "Knock out 2 thugs", ev = "ko", need = 2, rupees = 220, xp = 110 },
+	{ id = "serve", text = "Serve 8 customers", ev = "served", need = 8, rupees = 130, xp = 60 },
+	{ id = "dig", text = "Dig 6 junk piles", ev = "dig", need = 6, rupees = 150, xp = 70 },
+	{ id = "dung", text = "Sell 4 dung patties", ev = "dungsold", need = 4, rupees = 130, xp = 60 },
+	{ id = "temple", text = "Visit a temple", ev = "temple", need = 1, rupees = 100, xp = 50 },
+}
+Config.REBIRTH_COST = 20000 -- x (rebirths + 1), requires the top tier
+Config.REBIRTH_BONUS = 0.25 -- permanent income multiplier per rebirth
+Config.STAT_NAMES = { str = "Strength", hp = "Health", hustle = "Hustle", luck = "Luck" }
+Config.FOOD_BONUS = 3 -- bazaar owners pay x3 for scavenged food
+Config.DUNG_BONUS = 3.5 -- dung-cake seller multiplier
 Config.ZAP_DAMAGE = 7 -- electric wire zap (never lethal)
 Config.AUTOS_ENABLED = false -- auto-rickshaw traffic + potholes, off for now
 Config.SPIN_COST = 1 -- Bazaar Tickets. Tickets are earned in game only, never sold for Robux.
@@ -132,9 +155,15 @@ Config.GANGLEADER_HP = 80
 
 -- Fighting styles (unlocked by the guru's spin)
 Config.Styles = {
-	brawl = { name = "Street Brawl", emoji = "👊", range = 6.5, damage = 9, cooldown = 0.7, stun = 1.2, fling = 40, blurb = "Basic scrapping" },
+	brawl = { name = "Street Brawl", emoji = "👊", range = 6.5, damage = 9, cooldown = 0.7, stun = 1.2, fling = 40, blurb = "Basic scrapping, 3-hit combo" },
 	kalari = { name = "Kalaripayattu", emoji = "🦵", range = 7.5, damage = 12, cooldown = 0.45, stun = 1.4, fling = 55, blurb = "Fast kicks, leaping finisher" },
 	gatka = { name = "Gatka (stick)", emoji = "🪵", range = 10, damage = 16, cooldown = 0.85, stun = 2.2, fling = 45, blurb = "Long reach, heavy stick hits" },
+	pehlwani = { name = "Pehlwani Wrestling", emoji = "🤼", range = 6, damage = 22, cooldown = 1.1, stun = 2.6, fling = 70, blurb = "Slow, huge slams" },
+	mallakhamb = { name = "Mallakhamb Spin", emoji = "🌀", range = 9, damage = 14, cooldown = 0.7, stun = 1.6, fling = 60, blurb = "Whirling pole spin hits everyone around you", special = "spin" },
+	kabaddi = { name = "Kabaddi Dash", emoji = "🏃", range = 14, damage = 15, cooldown = 1.0, stun = 1.8, fling = 50, blurb = "Chant and dash through enemies", special = "dash" },
+	vfx_editor = { name = "VFX Editor", emoji = "🎬", range = 60, damage = 24, cooldown = 1.2, stun = 2, fling = 60, rare = true, blurb = "Cheesy edited fireballs. Every 3rd cast summons a DRAGON", special = "vfx" },
+	guardian = { name = "Guardian Spirit", emoji = "👻", range = 12, damage = 6, cooldown = 2.2, stun = 1.2, fling = 35, rare = true, blurb = "A spirit pal unleashes a DHISHOOM flurry", special = "guardian" },
+	gas_attack = { name = "Gas Attack", emoji = "💨", range = 70, damage = 8, cooldown = 1.4, stun = 1.6, fling = 30, rare = true, blurb = "Homing fart missiles. Slapstick, never lethal", special = "gas" },
 }
 -- Spin prizes. weight = relative chance. kind: item or style or xp
 Config.ArmsPool = {
@@ -148,10 +177,21 @@ Config.ArmsPool = {
 	{ kind = "item", key = "cricket_ball", weight = 13 },
 }
 Config.GuruPool = {
-	{ kind = "style", key = "kalari", weight = 40 },
-	{ kind = "style", key = "gatka", weight = 35 },
-	{ kind = "xp", key = "300", amount = 300, weight = 25 },
+	{ kind = "style", key = "kalari", weight = 24 },
+	{ kind = "style", key = "gatka", weight = 22 },
+	{ kind = "style", key = "pehlwani", weight = 15 },
+	{ kind = "style", key = "mallakhamb", weight = 13 },
+	{ kind = "style", key = "kabaddi", weight = 12 },
+	{ kind = "xp", key = "300", amount = 300, weight = 10 },
+	{ kind = "style", key = "guardian", weight = 2.5, rare = true },
+	{ kind = "style", key = "gas_attack", weight = 1.2, rare = true },
+	{ kind = "style", key = "vfx_editor", weight = 0.3, rare = true },
 }
+Config.GURU_RUPEES = 400
+Config.GLOVE_ROLLS = 3 -- free boosted rolls per Golden Boxing Glove
+Config.GLOVE_RARE_BOOST = 6 -- multiplies the weight of rare styles for glove rolls
+Config.TEMPLE_LUCK_SECS = 300
+Config.TEMPLE_RARE_BOOST = 2.5
 
 -- Curry dealer: pay rupees to roll. Odds are shown in the UI. Curries are limited consumables.
 Config.CURRY_COST = 100

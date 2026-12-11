@@ -66,6 +66,16 @@ Street life: a dense neighborhood of shacks and alleys (good for hiding during c
 - **Electric hazards:** sparking transformers with tangled wires zap you (`Config.ZAP_DAMAGE`, never lethal) with knockback, a short stun and a funny announcement.
 - Crowds are ~3x bigger (210 walkers, far ones idle) and NPC movement is stepped at ~20Hz to keep the server cheap. Buildings are packed tighter.
 
+## Gameplay round: story, styles, temples, economy
+
+- **Story mode:** a pointer + "❗" mentor (Dhoom Dada) walks you through Chapter 1 (scavenge, sell, bins, food, spin, fight, dung, temple), then Inspector Meena's undercover Chapter 2 in Call Center Row. Each step pays XP and rupees (`src/server/Story.luau`). After the story he hands out repeatable side missions. No level gate on districts.
+- **Economy jobs:** search street bins for food, sell it to the Chaat Wala (x3). Cows drop dung patties; sell them to the Dung-Cake Wala. Rag-pickers buy scrap (x1.5). Rare finds: Rusty Knife (auto melee boost), Smartphone (passive income), Golden Boxing Glove.
+- **Fighting:** Q auto-aims at the nearest enemy, 3-hit combos with a hard finisher, real damage to players (PvP on), thugs and the boss. Styles: Brawl, Kalari, Gatka, Pehlwani, Mallakhamb, Kabaddi, plus rare **VFX Editor** (edited fireballs, every 3rd cast an edited dragon), **Guardian Spirit** (DHISHOOM flurry) and **Gas Attack** (homing fart missiles, never lethal).
+- **Martial-Arts Master:** roll styles for a ticket, ₹400, a Rare+ trade good, or a Golden Boxing Glove (3 free rolls with 6x rare odds). Temple blessings boost rare odds x2.5 for 5 minutes.
+- **Temples:** small temples and a grand one, priests grant blessings, standing in the courtyard earns offerings.
+- **World life:** AQI meter (information only), residents inside homes who object when you walk in, citizens tossing litter into the river, polite beggars.
+- **Retention:** stat points per level (Strength/Health/Hustle/Luck), Rebirth (permanent income multiplier), daily quests + login streak, 60s stall shutter, free Arms Dealer spin every 10 minutes.
+
 ## Project layout
 
 ```

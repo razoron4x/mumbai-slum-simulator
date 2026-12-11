@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
+local Story = require(script.Parent.Story)
 
 local Police = {}
 local PATROL_COPS = 11
@@ -351,6 +352,7 @@ function Police.init(map, Combat, Plots)
 					return
 				end
 				Police.blind[player] = os.clock() + BLIND_EYE_SECONDS
+				Story.event(player, "bribe")
 				Police.wanted[player] = nil
 				Util.say(cop, "Hm? I see nothing. My eyes are... closed. For " .. BLIND_EYE_SECONDS .. " seconds.", 4, true)
 				State.notify(player, "🙈 Blind eye bought! Cops ignore you for " .. BLIND_EYE_SECONDS .. "s.", Color3.fromRGB(150, 255, 160))

@@ -10,6 +10,8 @@ local Extras = require(script.Parent.Extras)
 local Litter = require(script.Parent.Litter)
 local Shops = require(script.Parent.Shops)
 local Districts = require(script.Parent.Districts)
+local Story = require(script.Parent.Story)
+local Temples = require(script.Parent.Temples)
 
 local Neighborhood = {}
 
@@ -28,6 +30,7 @@ local BRANCH = { C(86, 62, 42), C(70, 52, 36), C(104, 78, 52), C(60, 48, 36) }
 local PLANKS = { C(100, 76, 52), C(84, 64, 44), C(118, 92, 62), C(70, 60, 50), C(92, 80, 66) }
 local MATS = { Enum.Material.Concrete, Enum.Material.Brick, Enum.Material.Slate, Enum.Material.Concrete }
 
+Neighborhood.homes = {} -- enterable buildings: { pos, w, d }
 Neighborhood.stalls = {} -- { pos, toLane } for haggling pairs
 Neighborhood.roads = {
 	{ name = "Spice Lane", x1 = -81, x2 = -69, z1 = -330, z2 = -60 },
@@ -77,6 +80,7 @@ end
 
 -- A box building you can walk into: 4 walls with a door gap in front, floor, roof
 local function hollowBox(folder, rng, cf, w, h, d, wall, mat, variant)
+	table.insert(Neighborhood.homes, { pos = cf.Position, w = w, d = d })
 	local t = 0.8
 	local doorW, doorH = 4.4, math.min(6.5, h - 1.2)
 	local function P(props)
@@ -337,6 +341,7 @@ local function diggable(folder, rng, pos, kind)
 		end)
 		local roll = math.random()
 		State.addXp(player, 3)
+		Story.event(player, "dig")
 		if roll < 0.25 then
 			State.pay(player, math.random(5, 20), "Junk sold!")
 		elseif roll < 0.5 then
@@ -452,6 +457,7 @@ function Neighborhood.init(map)
 	Shops.build(folder, rects) -- real shops with shopkeepers (placed first so nothing overlaps them)
 
 	-- new districts: Gully slum maze (south-west) and Call Center Row (north-east)
+	Temples.build(map.world, { addRect = addRect, inRect = inRect, nearRiver = nearRiver, onRoad = onRoad })
 	Districts.build(map.world, { hollowBox = hollowBox, addRect = addRect, nearRiver = nearRiver, pick = pick, MATS = MATS })
 
 	-- the leaning mega tower stands alone in the south-east field

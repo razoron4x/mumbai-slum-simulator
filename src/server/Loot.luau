@@ -6,6 +6,7 @@ local R = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 local Tutorial = require(script.Parent.Tutorial)
+local Story = require(script.Parent.Story)
 
 local Loot = {}
 local lastBag = {} -- [Player] = os.clock()
@@ -46,7 +47,9 @@ function Loot.roll(minOrder, player)
 		return "bazaar_ticket" -- earned in game only
 	end
 	local rarity = rollRarity(minOrder or 1)
-	if player and Loot.lucky[player] and Loot.lucky[player] > os.clock() then
+	local pf = player and State.get(player)
+	local statLuck = pf and pf.stats and pf.stats.luck > 0 and math.random() < 0.03 * pf.stats.luck
+	if statLuck or (player and Loot.lucky[player] and Loot.lucky[player] > os.clock()) then
 		-- luck buff: roll twice, keep the better rarity
 		local second = rollRarity(minOrder or 1)
 		if Config.Rarities[second].order > Config.Rarities[rarity].order then
@@ -92,6 +95,7 @@ local function openBag(player, bag)
 	end
 	State.addXp(player, 6 + Config.Rarities[def.rarity].order * 4)
 	Tutorial.event(player, "bag")
+	Story.event(player, "bag")
 end
 
 local function nearTrader(player)
@@ -119,6 +123,7 @@ local function haggle(player, total)
 		R.Announce:FireAllClients(player.DisplayName .. " haggled ₹" .. pay .. " out of Pappu! 😂", "funny")
 	end
 	Tutorial.event(player, "sold")
+	Story.event(player, "sold")
 end
 
 function Loot.sellAll(player)

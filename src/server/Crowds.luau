@@ -10,6 +10,7 @@ local Util = require(script.Parent.Util)
 local Loot = require(script.Parent.Loot)
 local Neighborhood = require(script.Parent.Neighborhood)
 local Districts = require(script.Parent.Districts)
+local Story = require(script.Parent.Story)
 
 local Crowds = {}
 local PlotsRef
@@ -20,7 +21,7 @@ local CULTURE_LINES = {
 	"Traffic honking is the city's music.", "Never pay the first price!", "Eat first, talk later.",
 	"My auntie knows a guy who knows a guy.", "Monsoon is coming. Keep an umbrella.", "Everyone here is a cricket expert.",
 	"Jugaad: fix it with tape and hope!", "Who needs GPS? Just ask five uncles.", "Did you see the golden cow?",
-	"They say the river hides treasure.", "Mind your pockets, friend. Lots of hustlers today!", "My cousin sells everything in this market.",
+	"They say the river hides treasure.", "Mind your pockets, friend. Lots of hustlers today!", "Our place is not looking so good lately.", "Somebody should clean the river... again.", "Kids these days only look at phones.", "Dhoom Dada says the real money is in Call Center Row.", "Did you try the bins? Food is food.", "My cousin sells everything in this market.",
 }
 local HAGGLE_BUYER = { "Last price?", "Too expensive, bhaiya!", "Okay, ₹10 less and I'm gone.", "I'll come back later... maybe.", "My cousin sells it cheaper!" }
 local HAGGLE_SELLER = { "Cousin? Then buy from cousin!", "Rate is rate. Final price!", "For you, special price. Still expensive.", "Arre, I'm losing money here!", "Okay okay, ₹5 off. Done?" }
@@ -162,7 +163,17 @@ end
 -- ===== neighbors asking for coins (give ₹10 = 90s luck buff) =====
 local function beggar(pos)
 	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = "Neighbor", role = "beggar" })
-	Util.billboard(npc.Head, "Spare a coin?", { y = 2.4, w = 170, h = 24, color = Color3.fromRGB(255, 255, 255), maxDist = 40 })
+	Util.billboard(npc.Head, "Please sir, spare some rupees?", { y = 2.4, w = 230, h = 24, color = Color3.fromRGB(255, 255, 255), maxDist = 40 })
+	task.spawn(function()
+		local lines = { "Please sir, spare some rupees?", "Please sir, anything helps.", "God bless you, sir.", "Please sir, a little for chai?", "Our place is not looking so good, sir..." }
+		task.wait(math.random() * 10)
+		while npc.Parent do
+			task.wait(math.random(10, 22))
+			if nearPlayer(npc:GetPivot().Position, 40) then
+				Util.say(npc, lines[math.random(#lines)], 3)
+			end
+		end
+	end)
 	local cd = {}
 	Util.prompt(npc.HumanoidRootPart, "Give ₹10", "A little kindness brings luck", { hold = 0.3, dist = 9 }).Triggered:Connect(function(player)
 		if cd[player] and os.clock() - cd[player] < 20 then
@@ -385,7 +396,7 @@ function Crowds.init(map, Combat, Plots)
 		for _, z in Districts.zones do
 			table.insert(ZONES, z)
 		end
-		for _ = 1, 210 do
+		for _ = 1, 300 do
 			walker()
 			task.wait(0.05)
 		end
@@ -402,7 +413,7 @@ function Crowds.init(map, Combat, Plots)
 		end
 	end)
 	task.spawn(function()
-		for _ = 1, 10 do
+		for _ = 1, 26 do
 			beggar(zonePoint())
 			task.wait(0.1)
 		end
@@ -457,6 +468,11 @@ function Crowds.init(map, Combat, Plots)
 				State.addItem(player, id, 1)
 				State.pay(player, leader and 120 or 50, leader and "Gang leader down!" or "Thug down!")
 				State.addXp(player, leader and 60 or 25)
+				if math.random() < (leader and 0.4 or 0.15) then
+					State.addItem(player, "knife", 1)
+					State.notify(player, "🔪 He dropped a Rusty Knife! Equipped automatically: stronger melee hits.", Color3.fromRGB(255, 200, 120))
+				end
+				Story.event(player, leader and "ko_leader" or "ko")
 				State.notify(player, "💥 They dropped a " .. Config.Items[id].emoji .. " " .. Config.Items[id].name .. "!", Color3.fromRGB(255, 220, 120))
 				R.Announce:FireAllClients("💥 " .. player.DisplayName .. " knocked out a " .. (leader and "GANG LEADER" or "street thug") .. "!", "funny")
 				Util.say(model, "I give up... I give up...", 3, true)

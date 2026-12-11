@@ -5,6 +5,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
+local Story = require(script.Parent.Story)
 local Loot = require(script.Parent.Loot)
 
 local Extras = {}
@@ -131,6 +132,7 @@ local function buildScrapyard(world)
 		end
 		digs[player] = (digs[player] or 0) + 1
 		State.addXp(player, 4)
+		Story.event(player, "dig")
 		if digs[player] % Config.DIG_JACKPOT_EVERY == 0 then
 			giveLoot(player, 3)
 		else

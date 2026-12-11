@@ -27,6 +27,9 @@ local function setStep(player, n)
 end
 
 function Tutorial.resume(player)
+	if Tutorial.disabled then
+		return
+	end
 	local p = State.get(player)
 	if p then
 		if p.tutorial == 4.5 then
@@ -71,6 +74,9 @@ local function snatcherEvent(player)
 end
 
 function Tutorial.event(player, name)
+	if Tutorial.disabled then
+		return
+	end
 	local p = State.get(player)
 	if not p or p.tutorial >= 6 then
 		return
