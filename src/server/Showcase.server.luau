@@ -1,5 +1,6 @@
 -- Private recording helper. Chat commands, only for the game owner (or anyone in Studio).
 -- /cash 5000000  /tier 5  /level 30  /give <itemId> [n]  /heal  /speed 40  /god
+-- /tour (cinematic flythrough, /tour stop to cancel)
 -- /tp x y z  /tp <playerName>  /here (prints position)  /items (lists ids)  /help
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +10,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Data = require(script.Parent.Data)
 local State = require(script.Parent.State)
 local Plots = require(script.Parent.Plots)
+local R = require(ReplicatedStorage.Shared.Remotes)
+local Extras = require(script.Parent.Extras)
+local Districts = require(script.Parent.Districts)
+local touring = {}
 
 local function allowed(player)
 	return RunService:IsStudio() or player.UserId == game.CreatorId
@@ -16,6 +21,63 @@ end
 
 local function say(player, text)
 	State.notify(player, text, Color3.fromRGB(255, 220, 90))
+end
+
+
+-- /tour : hides the UI and flies the camera past each landmark. /tour stop cancels.
+local function stops()
+	local river = Extras.riverPath()
+	local rp = river[math.floor(#river * 0.6)]
+	local cc = Districts.callCenter
+	local mz = Districts.maze
+	local list = {
+		{ "Spawn plaza", Vector3.new(0, 6, 8) },
+		{ "Bazaar road", Vector3.new(0, 6, -120) },
+		{ "Maha Mandir", Vector3.new(-39, 6, -104) },
+		{ "River", Vector3.new(rp.X - 20, 6, rp.Z) },
+		{ "Slum maze", Vector3.new((mz.x1 + mz.x2) / 2, 6, mz.z1 - 8) },
+		{ "Call center", Vector3.new((cc.x1 + cc.x2) / 2, 6, cc.z2 - 10) },
+	}
+	return list
+end
+
+local function runTour(player)
+	if touring[player] then
+		return
+	end
+	touring[player] = true
+	R.Tour:FireClient(player, "begin")
+	for _, s in stops() do
+		if not touring[player] then
+			break
+		end
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not root then
+			break
+		end
+		pcall(function()
+			player:RequestStreamAroundAsync(s[2], 4)
+		end)
+		root.CFrame = CFrame.new(s[2] + Vector3.new(0, 3, 0))
+		if hum then
+			hum.Health = hum.MaxHealth
+		end
+		task.wait(2.5)
+		R.Tour:FireClient(player, "shot", s[2], 7)
+		for _ = 1, 70 do
+			if not touring[player] then
+				break
+			end
+			if hum then
+				hum.Health = hum.MaxHealth
+			end
+			task.wait(0.1)
+		end
+	end
+	touring[player] = nil
+	R.Tour:FireClient(player, "end")
 end
 
 local function hook(player)
@@ -83,8 +145,14 @@ local function hook(player)
 					root.CFrame = oroot.CFrame * CFrame.new(0, 0, 4)
 				end
 			end
+		elseif cmd == "/tour" then
+			if args[2] == "stop" then
+				touring[player] = nil
+			else
+				task.spawn(runTour, player)
+			end
 		elseif cmd == "/help" then
-			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here")
+			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour")
 		end
 	end)
 end
