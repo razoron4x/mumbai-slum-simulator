@@ -103,8 +103,8 @@ local function temple(parent, rng, x, z, large)
 		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 0.7, 0.7), Color = C(200, 120, 60), Material = Enum.Material.Concrete, CanCollide = false }, i * (W / 10), 2.2, -W / 2 + 1.2).CFrame = base * CFrame.new(i * (W / 10), 2.3, -W / 2 + 1.2) * CFrame.Angles(0, 0, math.rad(90))
 		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.35, 0.5, 0.35), Color = C(255, 170, 40), Material = Enum.Material.Neon, CanCollide = false }, i * (W / 10), 2.7, -W / 2 + 1.2)
 	end
-	local sign = P({ Size = Vector3.new(8, 1.6, 0.3), Color = C(60, 30, 20), Material = Enum.Material.Wood }, 0, floorY + hallH + 0.8, -hallD / 2 - 0.2)
-	Util.billboard(sign, large and "MAHA MANDIR" or "Mandir", { y = 2.2, w = 200, h = 36, color = C(255, 225, 150), maxDist = large and 160 or 70 })
+	local sign = P({ Size = Vector3.new(large and 11 or 8, large and 2.2 or 1.6, 0.3), Color = C(60, 30, 20), Material = Enum.Material.Wood }, 0, floorY + hallH + (large and 1.8 or 0.9), -hallD / 2 - 0.8)
+	Util.billboard(sign, large and "MAHA MANDIR" or "Mandir", { y = 0, w = large and 330 or 200, h = large and 55 or 36, color = C(255, 225, 150), maxDist = large and 160 or 70 })
 	if large then
 		-- courtyard wall with a gate
 		for _, s in { -1, 1 } do
@@ -558,8 +558,12 @@ local function grandMandir(parent, rng, x, z)
 		P({ Size = Vector3.new(2.2, 8, 2.2), Color = PINK, Material = Enum.Material.Sandstone }, sx * 6.5, 4, -56)
 	end
 	P({ Size = Vector3.new(15, 1.2, 2.2), Color = PINK, Material = Enum.Material.Sandstone }, 0, 8.4, -56)
-	local sign = P({ Size = Vector3.new(11, 1.6, 0.3), Color = C(70, 34, 22), Material = Enum.Material.Wood }, 0, 10, -56.4)
-	Util.billboard(sign, "MAHA MANDIR", { y = 1.8, w = 260, h = 40, color = C(255, 225, 150), maxDist = 220 })
+	-- the name board sits clear in front of and above the gate beam, on two posts, so no pillar or wall hides part of the text
+	for _, sx in { -1, 1 } do
+		P({ Name = "SignPost", Size = Vector3.new(0.4, 3.2, 0.4), Color = C(70, 34, 22), Material = Enum.Material.Wood }, sx * 5, 10.2, -57.5)
+	end
+	local sign = P({ Size = Vector3.new(12, 2.2, 0.3), Color = C(70, 34, 22), Material = Enum.Material.Wood }, 0, 12, -57.8)
+	Util.billboard(sign, "MAHA MANDIR", { y = 1.8, w = 360, h = 60, color = C(255, 225, 150), maxDist = 220 })
 	-- the akhada: a traditional wrestling ground beside the temple grounds
 	local ax = 66
 	local ringPos = (base * CFrame.new(ax, 0.45, 0)).Position

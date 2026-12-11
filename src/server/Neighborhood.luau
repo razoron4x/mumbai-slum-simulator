@@ -123,11 +123,11 @@ local function shack(folder, rng, x, z, w, d)
 	local h = rng:NextInteger(7, 11)
 	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(rng:NextNumber(-5, 5)), 0)
 	hollowBox(folder, rng, cf, w, h, d, pick(rng, WALLS), pick(rng, MATS), "MoldyConcrete")
-	Util.part({ Size = Vector3.new(w + 1.4, 0.4, d + 1.4), Color = pick(rng, ROOFS), Material = Enum.Material.CorrodedMetal, variant = "RustMetal", CFrame = cf * CFrame.new(0, h + 0.4, 0) * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, 0) }, folder)
+	Util.part({ Name = "Roof", Size = Vector3.new(w + 1.4, 0.4, d + 1.4), Color = pick(rng, ROOFS), Material = Enum.Material.CorrodedMetal, variant = "RustMetal", CFrame = cf * CFrame.new(0, h + 0.4, 0) * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, 0) }, folder)
 	if rng:NextNumber() < 0.4 then
 		local h2 = rng:NextInteger(5, 7)
 		Util.part({ Size = Vector3.new(w - 2, h2, d - 2), Color = pick(rng, WALLS), Material = Enum.Material.Brick, CFrame = cf * CFrame.new(rng:NextNumber(-1, 1), h + 0.6 + h2 / 2, 0) }, folder)
-		Util.part({ Size = Vector3.new(w, 0.4, d), Color = pick(rng, ROOFS), Material = Enum.Material.CorrodedMetal, CFrame = cf * CFrame.new(0, h + h2 + 1, 0) }, folder)
+		Util.part({ Name = "Roof", Size = Vector3.new(w, 0.4, d), Color = pick(rng, ROOFS), Material = Enum.Material.CorrodedMetal, CFrame = cf * CFrame.new(0, h + h2 + 1, 0) }, folder)
 		chimney(folder, rng, cf, h + h2, w)
 	else
 		chimney(folder, rng, cf, h, w)
@@ -150,15 +150,42 @@ local function chawl(folder, rng, x, z, w, d)
 	for f = 1, floors do
 		local y = (f - 1) * fh + 1
 		Util.part({ Size = Vector3.new(w + 0.6, 0.35, 1.8), Color = C(86, 82, 78), Material = Enum.Material.Concrete, CFrame = cf * CFrame.new(0, y + 0.2, -d / 2 - 0.9) }, folder)
-		for i = -1, 1, 2 do
-			Util.part({ Size = Vector3.new(2, 2.6, 0.25), Color = rng:NextNumber() < 0.4 and C(255, 205, 120) or C(30, 30, 34), Material = rng:NextNumber() < 0.4 and Enum.Material.Neon or Enum.Material.Glass, CanCollide = false, CFrame = cf * CFrame.new(i * (w / 4), y + 3, -d / 2 - 0.05) }, folder)
+		-- every floor gets its own window layout: count, size, spacing, lit or dark, grilles, shutters, AC boxes
+		local nwin = rng:NextInteger(1, math.max(2, math.floor(w / 3.2)))
+		local gap = w / (nwin + 1)
+		local jitter = rng:NextNumber(0.1, 0.9)
+		for k = 1, nwin do
+			if rng:NextNumber() < 0.88 then
+				local ww, wh = rng:NextNumber(1.3, 2.6), rng:NextNumber(1.8, 3)
+				local wx = -w / 2 + k * gap + rng:NextNumber(-jitter, jitter)
+				local wy = y + rng:NextNumber(2.4, 3.4)
+				local lit = rng:NextNumber() < 0.35
+				local fz = -d / 2 - 0.05
+				Util.part({ Name = "WindowPane", Size = Vector3.new(ww, wh, 0.25), Color = lit and pick(rng, { C(255, 205, 120), C(255, 232, 170), C(180, 215, 255) }) or C(30, 30, 34), Material = lit and Enum.Material.Neon or Enum.Material.Glass, CanCollide = false, CFrame = cf * CFrame.new(wx, wy, fz) }, folder)
+				local style = rng:NextInteger(1, 5)
+				if style == 1 then -- iron grille
+					for g = -1, 1 do
+						Util.part({ Size = Vector3.new(0.08, wh, 0.08), Color = C(28, 28, 30), Material = Enum.Material.Metal, CanCollide = false, CFrame = cf * CFrame.new(wx + g * ww / 3, wy, fz - 0.2) }, folder)
+					end
+				elseif style == 2 then -- painted wooden shutter hanging open
+					Util.part({ Size = Vector3.new(ww * 0.5, wh, 0.1), Color = pick(rng, { C(40, 110, 120), C(150, 60, 50), C(70, 100, 60), C(190, 150, 60) }), Material = Enum.Material.Wood, CanCollide = false, CFrame = cf * CFrame.new(wx + ww * 0.7, wy, fz - 0.3) * CFrame.Angles(0, rng:NextNumber(-0.9, 0.9), 0) }, folder)
+				elseif style == 3 then -- window AC unit
+					Util.part({ Name = "ACUnit", Size = Vector3.new(1.7, 1.2, 1.1), Color = pick(rng, { C(225, 225, 230), C(200, 196, 186), C(170, 170, 174) }), Material = Enum.Material.Plastic, CanCollide = false, CFrame = cf * CFrame.new(wx, wy - wh * 0.15, fz - 0.55) }, folder)
+					Util.part({ Size = Vector3.new(1.5, 0.12, 0.05), Color = C(70, 70, 74), CanCollide = false, CFrame = cf * CFrame.new(wx, wy - wh * 0.15 + 0.2, fz - 1.12) }, folder)
+				elseif style == 4 then -- curtain half drawn
+					Util.part({ Size = Vector3.new(ww * 0.45, wh * 0.9, 0.08), Color = pick(rng, { C(200, 90, 100), C(220, 200, 150), C(90, 120, 180), C(230, 230, 225) }), Material = Enum.Material.Fabric, CanCollide = false, CFrame = cf * CFrame.new(wx - ww * 0.2, wy, fz - 0.15) }, folder)
+				end
+			end
+		end
+		if rng:NextNumber() < 0.3 then -- stained patch / hand-painted band on the wall
+			Util.part({ Size = Vector3.new(rng:NextNumber(2, w * 0.6), rng:NextNumber(0.4, 1.2), 0.08), Color = pick(rng, { C(150, 70, 55), C(60, 90, 110), C(210, 190, 120), C(70, 70, 66) }), Material = Enum.Material.Concrete, Transparency = 0.15, CanCollide = false, CFrame = cf * CFrame.new(rng:NextNumber(-w / 4, w / 4), y + rng:NextNumber(1, 4.5), -d / 2 - 0.04) }, folder)
 		end
 		if f > 1 and rng:NextNumber() < 0.5 then
 			Util.part({ Size = Vector3.new(0.1, 1.6, 4), Color = pick(rng, TARPS), Material = Enum.Material.Fabric, CanCollide = false, CFrame = cf * CFrame.new(w / 2 + 0.05, y + 3, 0) }, folder)
 		end
 	end
 	local top = fh + 1 + upperH
-	Util.part({ Size = Vector3.new(w + 1, 0.5, d + 1), Color = C(70, 70, 74), CFrame = cf * CFrame.new(0, top + 0.25, 0) }, folder)
+	Util.part({ Name = "Roof", Size = Vector3.new(w + 1, 0.5, d + 1), Color = C(70, 70, 74), CFrame = cf * CFrame.new(0, top + 0.25, 0) }, folder)
 	local tank = Util.part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3.4, 3.4, 3.4), Color = C(50, 70, 100), Material = Enum.Material.Metal, CFrame = cf * CFrame.new(rng:NextNumber(-w / 3, w / 3), top + 2, 0) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
 	if rng:NextNumber() < 0.5 then
 		Util.smoke(tank, 3, 0.3, C(100, 96, 92))

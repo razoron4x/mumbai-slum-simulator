@@ -48,7 +48,10 @@ local function zapper(folder, rng, x, z, h)
 	for i = 1, 4 do
 		local ang = rng:NextNumber(0, math.pi * 2)
 		local len = rng:NextNumber(4, 8)
-		local wire = Util.part({ Size = Vector3.new(0.18, 0.18, len), Color = C(20, 18, 18), Material = Enum.Material.SmoothPlastic, CanCollide = false, CFrame = CFrame.new(x + math.cos(ang) * len / 2, 4.6 - i * 0.4, z + math.sin(ang) * len / 2) * CFrame.Angles(0, -ang + math.pi / 2, rng:NextNumber(-0.3, 0.3)) }, model)
+		-- each wire starts on the box and ends lying on the ground, nothing ends in mid-air
+		local a = Vector3.new(x + math.cos(ang) * 1.5, 4.6 - i * 0.4, z + math.sin(ang) * 1.5)
+		local b = Vector3.new(x + math.cos(ang) * len, 0.15, z + math.sin(ang) * len)
+		Util.part({ Size = Vector3.new(0.18, 0.18, (b - a).Magnitude), Color = C(20, 18, 18), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false, CFrame = CFrame.lookAt((a + b) / 2, b) }, model)
 	end
 	local att = Instance.new("Attachment")
 	att.Position = Vector3.new(0, 2.6, 0)
