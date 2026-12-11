@@ -16,6 +16,7 @@ local Plots = require(script.Parent.Plots)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local Extras = require(script.Parent.Extras)
 local Districts = require(script.Parent.Districts)
+local Story = require(script.Parent.Story)
 local Spinners = require(script.Parent.Spinners)
 local Delivery = require(script.Parent.Delivery)
 local Pickups = require(script.Parent.Pickups)
@@ -167,6 +168,9 @@ local function hook(player)
 				task.spawn(Spinners.demo, player, args[4] or "guru", math.clamp(math.floor(want), 1, 5))
 			elseif what == "dialogue" then
 				task.spawn(Spinners.demoDialogue, player)
+			elseif what == "intro" then
+				-- /demo intro: the first-meeting welcome and sky tour, without touching story progress
+				Story.intro(player, true)
 			elseif what == "fight" then
 				-- /demo fight [style]: a six-hit combo with a side camera
 				R.Demo:FireClient(player, "fight", string.lower(args[3] or "kalari"))
@@ -218,7 +222,7 @@ local function hook(player)
 				Pickups.sweep()
 				say(player, string.format("Pickups: checked %d, moved %d, removed %d", Pickups.stats.checked, Pickups.stats.moved, Pickups.stats.removed))
 			else
-				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | loading | map | ride | pickup")
+				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | loading | map | ride | pickup")
 			end
 		elseif cmd == "/help" then
 			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour /demo")
