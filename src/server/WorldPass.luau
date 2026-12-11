@@ -72,7 +72,7 @@ local function poles(map)
 	local function pole(x, z, horizontal)
 		Util.part({ Name = "Pole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(18, 0.9, 0.9), Color = C(86, 70, 54), Material = Enum.Material.Wood, CFrame = CFrame.new(x, 9, z) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
 		local arm = Util.part({ Name = "Crossarm", Size = horizontal and Vector3.new(0.5, 0.5, 7) or Vector3.new(7, 0.5, 0.5), Color = C(70, 56, 42), Material = Enum.Material.Wood, CFrame = CFrame.new(x, 16.5, z) }, folder)
-		if rng:NextNumber() < 0.5 then
+		if rng:NextNumber() < 0.2 then
 			Util.part({ Name = "Transformer", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.2, 2.2), Color = C(96, 100, 98), Material = Enum.Material.Metal, CFrame = CFrame.new(x + 1.4, 13, z) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
 		end
 		return arm

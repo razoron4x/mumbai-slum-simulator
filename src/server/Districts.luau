@@ -30,7 +30,13 @@ local function pick(rng, t)
 end
 
 -- ===== electrical hazards =====
+local zapperCount = 0
 local function zapper(folder, rng, x, z, h)
+	-- keep only 2 of every 5 (60% fewer electrical boxes)
+	zapperCount += 1
+	if zapperCount % 5 > 1 then
+		return
+	end
 	local model = Instance.new("Model")
 	model.Name = "ElectricHazard"
 	model.Parent = folder
