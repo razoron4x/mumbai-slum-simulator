@@ -73,6 +73,8 @@ local function styleParts(rng, style, len, h, color)
 		for k = 0, math.floor(len / 2.4) do
 			table.insert(out, { size = Vector3.new(0.4, h, 0.45), color = pick(rng, BRANCH), mat = Enum.Material.Wood, lx = -len / 2 + k * 2.4, ly = h / 2, tilt = 0 })
 		end
+	elseif style == "brick" or style == "plaster" then
+		table.insert(out, { size = Vector3.new(len, h, 0.5), color = color, mat = style == "brick" and Enum.Material.Brick or Enum.Material.Concrete, lx = 0, ly = h / 2, tilt = 0 })
 	else -- container
 		table.insert(out, { size = Vector3.new(len, h, 0.3), color = color, mat = Enum.Material.CorrodedMetal, variant = "RustMetal", lx = 0, ly = h / 2, tilt = 0 })
 		for k = 0, math.floor(len / 1.8) do
