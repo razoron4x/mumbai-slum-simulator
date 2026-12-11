@@ -63,7 +63,7 @@ function Perf.optimize(map)
 						d.CastShadow = false
 						stats.shadowsOff += 1
 					end
-					if d.Anchored and not d.CanCollide and not d:FindFirstChildWhichIsA("ProximityPrompt") and not d:FindFirstChildWhichIsA("ClickDetector") and not d:FindFirstChildWhichIsA("SurfaceGui") and d.CanQuery then
+					if d.Anchored and not d.CanCollide and not d:FindFirstChildWhichIsA("ProximityPrompt") and not d:FindFirstChildWhichIsA("ClickDetector") and not d:FindFirstChildWhichIsA("SurfaceGui") and d.CanQuery and not d:HasTag("Indoor") then
 						d.CanQuery = false
 						stats.queryOff += 1
 					end
