@@ -1,0 +1,93 @@
+-- Performance: device tiers reported by clients (weakest player decides how many NPCs stay active) and a one-off
+-- clean-up pass over the finished world: shadows off for small parts, no spatial-query cost for pure decor, cheap
+-- materials on tiny parts, cheaper mesh fidelity, hidden under-ground parts removed, and model level-of-detail.
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local R = require(game:GetService("ReplicatedStorage").Shared.Remotes)
+local Extras = require(script.Parent.Extras)
+
+local Perf = {}
+local tiers = {}
+
+function Perf.minTier()
+	local m = 3
+	local any = false
+	for _, pl in Players:GetPlayers() do
+		any = true
+		m = math.min(m, tiers[pl] or 2)
+	end
+	return any and m or 3
+end
+
+-- how far from a player an NPC keeps walking (everything farther stands still)
+function Perf.activeRadius(base)
+	local t = Perf.minTier()
+	return base * (t == 1 and 0.5 or t == 2 and 0.78 or 1)
+end
+
+local CHEAP = { [Enum.Material.Brick] = true, [Enum.Material.Cobblestone] = true, [Enum.Material.Slate] = true, [Enum.Material.Granite] = true, [Enum.Material.Marble] = true, [Enum.Material.Pebble] = true, [Enum.Material.Concrete] = true, [Enum.Material.Sand] = true }
+
+function Perf.init()
+	R.Quality.OnServerEvent:Connect(function(pl, tier)
+		if type(tier) == "number" then
+			tiers[pl] = math.clamp(math.floor(tier), 1, 3)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(pl)
+		tiers[pl] = nil
+	end)
+end
+
+function Perf.optimize(map)
+	local stats = { parts = 0, shadowsOff = 0, queryOff = 0, cheapMat = 0, meshLow = 0, removed = 0, lod = 0 }
+	local world = map.world
+	local rw = Extras.RIVER_W / 2 + 34
+	local n = 0
+	for _, d in world:GetDescendants() do
+		n += 1
+		if n % 3000 == 0 then
+			task.wait()
+		end
+		if d:IsA("BasePart") and d.Parent then
+			if d.Name ~= "Ground" and not d.Parent:FindFirstChildOfClass("Humanoid") then
+				stats.parts += 1
+				local s = d.Size
+				local big = math.max(s.X, s.Y, s.Z)
+				local pos = d.Position
+				-- parts that sit wholly under the ground and nowhere near the river can never be seen
+				if d.Anchored and pos.Y + s.Y / 2 < -0.6 and not d:FindFirstChildWhichIsA("Attachment") and Extras.riverDist(pos.X, pos.Z) > rw + big / 2 then
+					d:Destroy()
+					stats.removed += 1
+				else
+					if big < 2.2 and d.CastShadow then
+						d.CastShadow = false
+						stats.shadowsOff += 1
+					end
+					if d.Anchored and not d.CanCollide and not d:FindFirstChildWhichIsA("ProximityPrompt") and not d:FindFirstChildWhichIsA("ClickDetector") and not d:FindFirstChildWhichIsA("SurfaceGui") and d.CanQuery then
+						d.CanQuery = false
+						stats.queryOff += 1
+					end
+					if big < 1.2 and CHEAP[d.Material] then
+						d.Material = Enum.Material.SmoothPlastic
+						stats.cheapMat += 1
+					end
+					if d:IsA("MeshPart") then
+						d.RenderFidelity = Enum.RenderFidelity.Performance
+						if not d.CanCollide then
+							d.CollisionFidelity = Enum.CollisionFidelity.Box
+						end
+						stats.meshLow += 1
+					end
+				end
+			end
+		elseif d:IsA("Model") and d.Parent == world:FindFirstChild("Neighborhood") or d:IsA("Model") and d.Parent and d.Parent.Name == "Neighborhood" then
+			pcall(function()
+				d.LevelOfDetail = Enum.ModelLevelOfDetail.Automatic
+				stats.lod += 1
+			end)
+		end
+	end
+	print(string.format("[Perf] %d parts checked | %d tiny-part shadows off | %d decor parts out of spatial queries | %d cheap materials | %d meshes on Performance fidelity | %d hidden under-ground parts removed | %d models on automatic LOD", stats.parts, stats.shadowsOff, stats.queryOff, stats.cheapMat, stats.meshLow, stats.removed, stats.lod))
+end
+
+return Perf

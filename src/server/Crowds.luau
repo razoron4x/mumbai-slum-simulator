@@ -182,7 +182,7 @@ local function tileWalker()
 		task.wait(math.random() * 8)
 		while npc.Parent do
 			local cur = npc:GetPivot().Position
-			if not nearPlayer(cur, 170) then
+			if not nearPlayer(cur, require(script.Parent.Perf).activeRadius(170)) then
 				task.wait(3)
 			else
 				local nxt = openPoint(home.X, home.Z, 22)
@@ -226,7 +226,7 @@ local function walker()
 		task.wait(math.random() * 8)
 		while npc.Parent do
 			local cur = npc:GetPivot().Position
-			if not nearPlayer(cur, 170) then
+			if not nearPlayer(cur, require(script.Parent.Perf).activeRadius(170)) then
 				task.wait(3) -- far from everyone: stay put (saves performance)
 			else
 				local nxt = zonePoint(zone)
@@ -572,7 +572,17 @@ function Crowds.init(map, Combat, Plots)
 				table.insert(ZONES, g)
 			end
 		end)
-		for i = 1, Config.WALKERS or 210 do
+		local total = Config.WALKERS or 210
+		for i = 1, total do
+			if i == math.floor(total * 0.6) then
+				-- the last 40% only appear on capable devices: wait for the first quality reports
+				task.wait(20)
+				local t = require(script.Parent.Perf).minTier()
+				total = t == 1 and i or t == 2 and math.floor(total * 0.8) or total
+			end
+			if i > total then
+				break
+			end
 			if i % 10 < 5 then
 				if not tileWalker() then
 					walker()

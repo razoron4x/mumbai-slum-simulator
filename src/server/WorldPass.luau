@@ -432,6 +432,8 @@ function WorldPass.init(map)
 		step("riverLife", function() require(script.Parent.RiverLife).init(map) end)
 		step("streetlife", function() require(script.Parent.Streetlife).init(map) end)
 		step("aqi", function() require(script.Parent.Aqi).init(map) end)
+		task.wait(75) -- let the other builders and the carve finish first
+		step("perf", function() require(script.Parent.Perf).optimize(map) end)
 	end)
 end
 

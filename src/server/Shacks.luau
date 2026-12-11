@@ -723,9 +723,14 @@ function Shacks.spawnResidents()
 			local j = math.random(i)
 			ledgeQ[i], ledgeQ[j] = ledgeQ[j], ledgeQ[i]
 		end
+		-- rooftops first: they get the most people
+		table.sort(ledgeQ, function(a, b)
+			return (a.roof and 1 or 0) + math.random() * 0.8 > (b.roof and 1 or 0) + math.random() * 0.8
+		end)
 		local throwers, placed = {}, 0
+		local KITE = { C(255, 80, 90), C(255, 200, 40), C(70, 170, 255), C(120, 220, 120), C(240, 120, 220) }
 		for _, l in ledgeQ do
-			if placed >= 170 then
+			if placed >= 260 then
 				break
 			end
 			local ok, err = pcall(function()
@@ -734,10 +739,25 @@ function Shacks.spawnResidents()
 				local m = Util.person(cf, { name = "Upstairs", role = "citizen" })
 				placed += 1
 				local r = math.random()
-				if r < 0.4 then
+				local kind
+				if l.roof then
+					kind = r < 0.28 and "throw" or r < 0.42 and "laundry" or r < 0.56 and "wave" or r < 0.68 and "chai" or r < 0.78 and "smoke" or r < 0.88 and "kite" or "chat"
+				else
+					kind = r < 0.35 and "throw" or r < 0.5 and "wave" or r < 0.62 and "chai" or r < 0.72 and "chat" or "idle"
+				end
+				if kind ~= "idle" then
+					Util.setActivity(m, kind)
+					m:SetAttribute("Phase", math.random() * 6)
+				end
+				if kind == "throw" then
 					table.insert(throwers, { m = m, out = out, pos = l.pos })
-				elseif r < 0.55 then
+				elseif kind == "wave" or kind == "chat" then
 					Util.say(m, LEDGE_LINES[math.random(#LEDGE_LINES)], 4)
+				elseif kind == "kite" then
+					local tip = l.pos + Vector3.new(0, 3.1, 0) + out * 1.2
+					local kp = tip + out * 5 + Vector3.new(0, 9, 0)
+					local line = Util.part({ Name = "KiteString", Size = Vector3.new(0.05, 0.05, (kp - tip).Magnitude), Color = C(235, 235, 220), CanCollide = false, CastShadow = false, CFrame = CFrame.lookAt((tip + kp) / 2, kp) }, workspace)
+					Util.part({ Name = "Kite", Size = Vector3.new(2.2, 2.2, 0.08), Color = KITE[math.random(#KITE)], Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false, CFrame = CFrame.lookAt(kp, kp + out) * CFrame.Angles(0, 0, math.rad(45)) }, line)
 				end
 			end)
 			if not ok then
@@ -753,13 +773,16 @@ function Shacks.spawnResidents()
 					local near = false
 					for _, pl in Players:GetPlayers() do
 						local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
-						if hrp and (hrp.Position - t.pos).Magnitude < 70 then
+						if hrp and (hrp.Position - t.pos).Magnitude < require(script.Parent.Perf).activeRadius(70) then
 							near = true
 						end
 					end
 					if near then
 						Util.say(t.m, THROW_LINES[math.random(#THROW_LINES)], 2.5)
 						local water = math.random() < 0.35
+						t.m:SetAttribute("ThrowT", workspace:GetServerTimeNow())
+						task.delay(0.55, function()
+						if not t.m.Parent then return end
 						local bag = Instance.new("Part")
 						bag.Name = water and "TossedWater" or "TossedTrash"
 						bag.Shape = Enum.PartType.Ball
@@ -771,6 +794,13 @@ function Shacks.spawnResidents()
 						bag.CFrame = CFrame.new(t.pos + Vector3.new(0, 3.2, 0) + t.out * 1.2)
 						bag.AssemblyLinearVelocity = t.out * math.random(7, 12) + Vector3.new(0, math.random(6, 11), 0)
 						bag.Parent = workspace
+						local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+						a0.Position, a1.Position = Vector3.new(0, 0.3, 0), Vector3.new(0, -0.3, 0)
+						a0.Parent, a1.Parent = bag, bag
+						local tr = Instance.new("Trail")
+						tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.Transparency = a0, a1, 0.35, NumberSequence.new(0.4, 1)
+						tr.Color = ColorSequence.new(water and C(150, 160, 110) or C(200, 200, 200))
+						tr.Parent = bag
 						local spent = false
 						bag.Touched:Connect(function(hit)
 							if spent then
@@ -786,6 +816,7 @@ function Shacks.spawnResidents()
 							end
 						end)
 						game:GetService("Debris"):AddItem(bag, 6)
+						end)
 					end
 				end
 			end

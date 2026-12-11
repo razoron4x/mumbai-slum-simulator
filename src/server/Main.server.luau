@@ -47,6 +47,7 @@ Extras.init(map, Combat)
 pcall(Gully.init, map)
 pcall(Landmarks.init, map) -- before Neighborhood so the gully footprint is reserved
 Neighborhood.init(map)
+require(script.Parent.Perf).init()
 Crowds.init(map, Combat, Plots)
 Police.init(map, Combat, Plots)
 Spinners.init()

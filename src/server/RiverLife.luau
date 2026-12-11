@@ -131,60 +131,39 @@ local function current(map)
 	end)
 end
 
--- bubbly soap foam clusters that drift downstream
+-- a handful of static foam patches where the factories' outfalls meet the river (no emitters, no movement: cheap)
 local function foam(map, folder)
 	local rng = Random.new(5151)
-	local pts, total, pathAt = pathData()
-	local flow = {}
-	for n = 1, 40 do
-		local m = Instance.new("Model")
-		m.Name = "SoapFoam"
-		local base = Util.part({ Name = "FoamBase", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, rng:NextNumber(5, 9), rng:NextNumber(4, 8)), Color = C(235, 240, 235), Material = Enum.Material.SmoothPlastic, Transparency = 0.3, CanCollide = false, CastShadow = false, CFrame = CFrame.new(0, 0.35 - Extras.RIVER_DROP, 0) * CFrame.Angles(0, 0, math.rad(90)) }, m)
-		for _ = 1, rng:NextInteger(7, 12) do
-			local sz = rng:NextNumber(0.8, 2)
-			Util.part({ Name = "Bubble", Shape = Enum.PartType.Ball, Size = Vector3.new(sz, sz * 0.8, sz), Color = C(250, 252, 250), Material = Enum.Material.SmoothPlastic, Transparency = rng:NextNumber(0.1, 0.4), CanCollide = false, CastShadow = false, CFrame = CFrame.new(rng:NextNumber(-3, 3), 0.5 - Extras.RIVER_DROP + sz * 0.3, rng:NextNumber(-2.5, 2.5)) }, m)
-		end
-		local em = Instance.new("ParticleEmitter")
-		em.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		em.Color = ColorSequence.new(C(255, 255, 255))
-		em.Size = NumberSequence.new(0.4, 0.9)
-		em.Lifetime = NumberRange.new(2, 3.5)
-		em.Rate = 4
-		em.Speed = NumberRange.new(0.5, 1.5)
-		em.SpreadAngle = Vector2.new(180, 180)
-		em.Acceleration = Vector3.new(0, 1.2, 0)
-		em.Transparency = NumberSequence.new(0.2, 1)
-		em.LightEmission = 0.2
-		em.Parent = base
-		local puff = Instance.new("ParticleEmitter") -- foam oozing up and drifting off
-		puff.Texture = "rbxasset://textures/particles/smoke_main.dds"
-		puff.Color = ColorSequence.new(C(245, 248, 245))
-		puff.Size = NumberSequence.new(1.6, 3.2)
-		puff.Lifetime = NumberRange.new(2.5, 4)
-		puff.Rate = 2.5
-		puff.Speed = NumberRange.new(0.3, 1)
-		puff.Acceleration = Vector3.new(0, 0.6, 0)
-		puff.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
-		puff.Parent = base
-		m.PrimaryPart = base
-		m.Parent = folder
-		table.insert(flow, { m = m, s = rng:NextNumber(0, total), off = rng:NextNumber(-12, 12), v = rng:NextNumber(0.8, 1.8) })
-	end
-	task.spawn(function()
-		while true do
-			task.wait(0.2)
-			for _, f in flow do
-				f.s += f.v * 0.2
-				if f.s > total then
-					f.s = 0
-				end
-				local pos, tan = pathAt(f.s)
-				local side = Vector3.new(-tan.Z, 0, tan.X)
-				local wp = pos + side * f.off
-				f.m:PivotTo(CFrame.new(wp.X, 0.35 - Extras.RIVER_DROP, wp.Z) * CFrame.Angles(0, math.atan2(tan.X, tan.Z), 0))
+	local pts = Extras.riverPath()
+	local spots = {}
+	local ok, L = pcall(function() return require(script.Parent.Landmarks) end)
+	for _, f in (ok and L.factories) or {} do
+		local bestI, best = 1, math.huge
+		for i, p in pts do
+			local d = (p.X - f.pos.X) ^ 2 + (p.Z - f.pos.Z) ^ 2
+			if d < best then
+				best, bestI = d, i
 			end
 		end
-	end)
+		table.insert(spots, bestI)
+		table.insert(spots, math.clamp(bestI + 3, 1, #pts))
+	end
+	while #spots < 4 do
+		table.insert(spots, rng:NextInteger(3, #pts - 3))
+	end
+	for _, i in spots do
+		local p = pts[i]
+		local m = Instance.new("Model")
+		m.Name = "SoapFoam"
+		local ox, oz = rng:NextNumber(-5, 5), rng:NextNumber(-3, 3)
+		local y = 0.35 - Extras.RIVER_DROP
+		Util.part({ Name = "FoamBase", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, rng:NextNumber(6, 9), rng:NextNumber(5, 8)), Color = C(235, 240, 235), Material = Enum.Material.SmoothPlastic, Transparency = 0.3, CanCollide = false, CastShadow = false, CFrame = CFrame.new(p.X + ox, y, p.Z + oz) * CFrame.Angles(0, 0, math.rad(90)) }, m)
+		for _ = 1, 4 do
+			local sz = rng:NextNumber(0.9, 2)
+			Util.part({ Name = "Bubble", Shape = Enum.PartType.Ball, Size = Vector3.new(sz, sz * 0.8, sz), Color = C(250, 252, 250), Material = Enum.Material.SmoothPlastic, Transparency = rng:NextNumber(0.1, 0.4), CanCollide = false, CastShadow = false, CFrame = CFrame.new(p.X + ox + rng:NextNumber(-2.5, 2.5), y + sz * 0.3, p.Z + oz + rng:NextNumber(-2, 2)) }, m)
+		end
+		m.Parent = folder
+	end
 end
 
 -- small murky sewage streams that run from the slums into the river
@@ -220,15 +199,6 @@ local function streams(map, folder)
 			local rcf = CFrame.lookAt(Vector3.new((lipP.X + waterP.X) / 2, -1.7, (lipP.Z + waterP.Z) / 2), Vector3.new(waterP.X, -3.0, waterP.Z))
 			Util.part({ Name = "StreamDrop", Size = Vector3.new(2.6, 0.14, (lipP - waterP).Magnitude + 1), Color = C(72, 66, 38), Material = Enum.Material.Glass, Transparency = 0.15, CanCollide = false, CFrame = rcf }, folder)
 			local splash = Util.part({ Name = "StreamSplash", Size = Vector3.new(3, 0.2, 3), Color = C(235, 238, 230), Material = Enum.Material.SmoothPlastic, Transparency = 0.35, CanCollide = false, CFrame = CFrame.new(waterP.X, -2.95, waterP.Z) }, folder)
-			local sp = Instance.new("ParticleEmitter")
-			sp.Texture = "rbxasset://textures/particles/smoke_main.dds"
-			sp.Color = ColorSequence.new(C(240, 242, 236))
-			sp.Size = NumberSequence.new(1, 2.4)
-			sp.Lifetime = NumberRange.new(1.5, 2.5)
-			sp.Rate = 6
-			sp.Speed = NumberRange.new(0.5, 1.5)
-			sp.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
-			sp.Parent = splash
 			-- the outlet: a pipe poking out of the last building/lane edge, dripping
 			local pipe = Util.part({ Name = "OutletPipe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 1.6, 1.6), Color = C(100, 98, 92), Material = Enum.Material.Concrete, CFrame = CFrame.new(endP.X, 1.4, endP.Z) * CFrame.Angles(0, math.atan2(-side.Z, side.X), 0) }, folder)
 			local em = Instance.new("ParticleEmitter")

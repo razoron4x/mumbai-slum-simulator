@@ -7,7 +7,7 @@ local NAMES = {
 	"StateUpdate", "Notify", "LootReveal", "Announce", "Objective", "Payout",
 	"Glowup", "Stunned", "Alarm", "TradeOffer", "LevelUp", "SpinResult", "OpenPanel", "ShowCreator", "Wardrobe", "Pointer", "Dialog", "AQI", "StoryJournal", "Zone", "MapData", "MarketData", "Stamina",
 	-- client -> server
-	"SellItem", "Eat", "ThrowChappal", "TradeSend", "TradeReply", "VaultMove", "Melee", "CreateCharacter", "BuyClothes", "EquipClothes", "EquipStyle", "Spin", "DialogChoice", "SetMeleeAim", "Rebirth", "SpendPoint", "Shutter", "UseAbility", "EquipAbility", "HireCrew", "MarketList", "MarketBuy", "MarketCancel", "MarketOpen", "Sprint",
+	"SellItem", "Eat", "ThrowChappal", "TradeSend", "TradeReply", "VaultMove", "Melee", "CreateCharacter", "BuyClothes", "EquipClothes", "EquipStyle", "Spin", "DialogChoice", "SetMeleeAim", "Rebirth", "SpendPoint", "Shutter", "UseAbility", "EquipAbility", "HireCrew", "MarketList", "MarketBuy", "MarketCancel", "MarketOpen", "Sprint", "Quality",
 }
 
 local isServer = RunService:IsServer()

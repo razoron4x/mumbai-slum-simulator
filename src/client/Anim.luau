@@ -3,6 +3,7 @@
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
+local Quality = require(script.Parent.Quality)
 local Anim = {}
 
 local JOINTS = { "RightShoulder", "LeftShoulder", "RightElbow", "LeftElbow", "Waist", "Neck", "RightHip", "LeftHip", "Right Shoulder", "Left Shoulder" }
@@ -74,6 +75,74 @@ local POSES = {
 		set(j, "LeftShoulder", A(-0.4, 0, -0.2))
 		set(j, "Waist", A(0.2, 0, 0))
 	end,
+	throw = function(j, t, model)
+		local k = workspace:GetServerTimeNow() - (model:GetAttribute("ThrowT") or -99)
+		if k >= 0 and k < 1.2 then
+			if k < 0.55 then -- wind-up: lean back, arm cocked behind
+				local u = k / 0.55
+				set(j, "RightShoulder", A(0.4 + 1.6 * u, 0, -0.3 * u))
+				set(j, "RightElbow", A(-1.1 * u, 0, 0))
+				set(j, "Waist", A(-0.35 * u, -0.5 * u, 0))
+			elseif k < 0.8 then -- the heave
+				local u = (k - 0.55) / 0.25
+				set(j, "RightShoulder", A(2.0 - 4.1 * u, 0, -0.3 + 0.3 * u))
+				set(j, "RightElbow", A(-1.1 + 1.0 * u, 0, 0))
+				set(j, "Waist", A(-0.35 + 0.8 * u, -0.5 + 0.9 * u, 0))
+			else
+				set(j, "RightShoulder", A(-2.1 + 1.6 * (k - 0.8) / 0.4, 0, 0))
+				set(j, "Waist", A(0.45 - 0.45 * (k - 0.8) / 0.4, 0.4 - 0.4 * (k - 0.8) / 0.4, 0))
+			end
+		else -- waiting for the next target: arms folded-ish, glancing around
+			set(j, "RightShoulder", A(-0.5, 0, 0.1))
+			set(j, "RightElbow", A(-1.2, 0, 0))
+			set(j, "Neck", A(0, 0.5 * math.sin(t * 0.8), 0))
+		end
+	end,
+	laundry = function(j, t)
+		local s = math.sin(t * 1.8)
+		set(j, "RightShoulder", A(-2.7 + 0.15 * s, 0, -0.2))
+		set(j, "LeftShoulder", A(-2.6 - 0.15 * s, 0, 0.2))
+		set(j, "RightElbow", A(-0.3 + 0.3 * math.sin(t * 3.6), 0, 0))
+		set(j, "LeftElbow", A(-0.3, 0, 0))
+		set(j, "Waist", A(-0.12 + 0.05 * s, 0, 0))
+	end,
+	wave = function(j, t) -- shouting at the street and waving
+		set(j, "RightShoulder", A(-2.9, 0, -0.25))
+		set(j, "RightElbow", A(-0.6 + 0.7 * math.sin(t * 8), 0, 0))
+		set(j, "LeftShoulder", A(-0.4 + 0.3 * math.sin(t * 2), 0, 0.3))
+		set(j, "Neck", A(-0.2 + 0.1 * math.sin(t * 8), 0, 0))
+	end,
+	chai = function(j, t) -- sip, pause, sip
+		local c = (math.sin(t * 0.9) + 1) / 2
+		c = c * c * (3 - 2 * c)
+		set(j, "RightShoulder", A(-0.4 - 1.0 * c, 0, 0))
+		set(j, "RightElbow", A(-0.5 - 1.2 * c, 0, 0))
+		set(j, "Neck", A(-0.15 * c, 0, 0))
+		set(j, "LeftShoulder", A(-0.9, 0, 0.1))
+		set(j, "LeftElbow", A(-1.0, 0, 0))
+	end,
+	smoke = function(j, t)
+		local c = (math.sin(t * 0.6) + 1) / 2
+		c = c * c * (3 - 2 * c)
+		set(j, "RightShoulder", A(-0.5 - 0.9 * c, 0, 0.2))
+		set(j, "RightElbow", A(-0.6 - 1.3 * c, 0, 0))
+		set(j, "Neck", A(0.2 * c, 0, 0))
+	end,
+	kite = function(j, t) -- tugging the string
+		set(j, "RightShoulder", A(-2.3 + 0.25 * math.sin(t * 3), 0, -0.3))
+		set(j, "RightElbow", A(-0.3 + 0.35 * math.sin(t * 3), 0, 0))
+		set(j, "LeftShoulder", A(-1.6, 0, 0.25))
+		set(j, "Neck", A(-0.55, 0, 0))
+		set(j, "Waist", A(-0.12, 0, 0))
+	end,
+	chat = function(j, t) -- talking with their hands
+		local a, b = math.sin(t * 2.3), math.sin(t * 3.1 + 1)
+		set(j, "RightShoulder", A(-1.0 + 0.5 * a, 0, -0.2))
+		set(j, "RightElbow", A(-0.9 + 0.4 * b, 0, 0))
+		set(j, "LeftShoulder", A(-0.8 + 0.4 * b, 0, 0.2))
+		set(j, "LeftElbow", A(-0.8 + 0.3 * a, 0, 0))
+		set(j, "Neck", A(0.1 * a, 0.35 * math.sin(t * 0.7), 0))
+	end,
 	sweep = function(j, t)
 		set(j, "RightShoulder", A(-0.9, 0, 0.3 * math.sin(t * 3)))
 		set(j, "LeftShoulder", A(-0.9, 0, 0.3 * math.sin(t * 3)))
@@ -91,10 +160,10 @@ function Anim.start()
 		end
 		for _, model in CollectionService:GetTagged("ActNpc") do
 			local root = model:FindFirstChild("HumanoidRootPart")
-			if root and (root.Position - cpos).Magnitude < 90 then
+			if root and (root.Position - cpos).Magnitude < Quality.radius(90) then
 				local pose = POSES[model:GetAttribute("Activity")]
 				if pose then
-					pose(joints(model), t + (model:GetAttribute("Phase") or 0))
+					pose(joints(model), t + (model:GetAttribute("Phase") or 0), model)
 				end
 			end
 		end
