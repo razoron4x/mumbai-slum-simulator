@@ -84,7 +84,7 @@ local USE = {
 local function use(player)
 	local p = State.get(player)
 	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not p or not hrp or (p.ability or "") == "" then
+	if not p or not hrp or Combat.isMeditating(player) or (p.ability or "") == "" then
 		return
 	end
 	local id, def = p.ability, Config.Abilities[p.ability]

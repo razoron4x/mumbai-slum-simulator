@@ -34,7 +34,7 @@ function Combat.refreshSpeed(player)
 	local s = S(player)
 	local now = os.clock()
 	hum.UseJumpPower = true
-	if s.stunUntil > now then
+	if s.stunUntil > now or s.meditating then
 		hum.WalkSpeed = 0
 		hum.JumpPower = 0
 	else
@@ -51,7 +51,16 @@ local function power(player)
 end
 
 local function isStunned(player)
-	return S(player).stunUntil > os.clock()
+	local s = S(player)
+	return s.stunUntil > os.clock() or s.meditating == true
+end
+
+function Combat.setMeditating(player, on)
+	S(player).meditating = on or nil
+	Combat.refreshSpeed(player)
+end
+function Combat.isMeditating(player)
+	return S(player).meditating == true
 end
 
 function Combat.stun(player, seconds)

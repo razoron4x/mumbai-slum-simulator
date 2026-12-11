@@ -149,15 +149,15 @@ Config.DailyQuests = {
 }
 Config.REBIRTH_COST = 20000 -- x (rebirths + 1), requires the top tier
 Config.REBIRTH_BONUS = 0.25 -- permanent income multiplier per rebirth
-Config.STAT_NAMES = { str = "Power", hp = "Health", def = "Defense", ability = "Ability", luck = "Karma", calm = "Dhyaan" }
-Config.STAT_ORDER = { "str", "hp", "def", "ability", "luck", "calm" }
+Config.STAT_NAMES = { str = "Power", hp = "Health", def = "Defense", ability = "Ability", luck = "Karma", med = "Meditation" }
+Config.STAT_ORDER = { "str", "hp", "def", "ability", "luck", "med" }
 Config.STAT_BLURB = {
 	str = "+4% damage per point",
 	hp = "+5 max health per point",
 	def = "-3% damage taken per point",
 	ability = "-3% cooldown on your special per point",
 	luck = "Rarer loot from everything you open",
-	calm = "Meditation (press P) heals faster: +0.6 HP/sec per point",
+	med = "Heal faster while meditating (P)",
 }
 Config.ARENA_REWARD = 150 -- base rupees for an arena win (scales with arena rank)
 Config.WeaponMult = { knife = 1.5, brass_knuckles = 1.3, lathi = 1.4, kukri = 1.8, golden_kukri = 2.5 } -- best weapon in your stash boosts melee
@@ -315,7 +315,7 @@ Config.EVENT_FOLLOW_TIP = 40 -- rupees tipped every 15s to players near him
 
 -- Wandering cows
 Config.COW_COUNT = 4
-Config.WALKERS = 468 -- street crowd size (animations only run near players, so this stays cheap)
+Config.WALKERS = 520 -- street crowd size (animations only run near players, so this stays cheap)
 Config.BEGGARS = 30
 Config.GOLDEN_COW_INTERVAL = 240
 Config.GOLDEN_COW_LIFETIME = 100
