@@ -44,21 +44,27 @@ local pois, home = {}, nil
 local waypoint -- Vector3
 
 -- ===== small map =====
-local MINI = 150
+local MINI = 190
 local mini = make("TextButton", { Size = UDim2.fromOffset(MINI, MINI), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), BackgroundColor3 = C(28, 36, 30), BackgroundTransparency = 0.1, Text = "", AutoButtonColor = false, ClipsDescendants = true }, gui)
 make("UICorner", { CornerRadius = UDim.new(0, 10) }, mini)
 make("UIStroke", { Color = C(255, 200, 90), Thickness = 2 }, mini)
 local miniLayer = make("Frame", { Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }, mini)
 local you = make("TextLabel", { Size = UDim2.fromOffset(16, 16), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Text = "🔵", TextScaled = true, ZIndex = 5 }, mini)
-make("TextLabel", { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.new(0, 0, 1, -14), BackgroundTransparency = 1, Text = "tap to expand", Font = Enum.Font.FredokaOne, TextSize = 10, TextColor3 = C(220, 220, 220), ZIndex = 6 }, mini)
-local MINI_SCALE = 0.5 -- px per stud
+make("TextLabel", { Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(6, 4), BackgroundTransparency = 1, Text = "N", Font = Enum.Font.FredokaOne, TextSize = 14, TextColor3 = C(255, 200, 90), ZIndex = 6 }, mini)
+local wpDist = make("TextLabel", { Size = UDim2.fromOffset(80, 18), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), BackgroundTransparency = 1, Text = "", Font = Enum.Font.FredokaOne, TextSize = 13, TextColor3 = C(150, 240, 255), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6 }, mini)
+make("TextLabel", { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.new(0, 0, 1, -14), BackgroundTransparency = 1, Text = "tap for full map", Font = Enum.Font.FredokaOne, TextSize = 10, TextColor3 = C(220, 220, 220), ZIndex = 6 }, mini)
+local MINI_SCALE = 0.55 -- px per stud
+for gx = -4, 4 do
+	make("Frame", { Size = UDim2.new(0, 1, 0, 900), Position = UDim2.fromOffset(gx * 100 * MINI_SCALE, -450 * MINI_SCALE), BackgroundColor3 = C(70, 84, 70), BorderSizePixel = 0, BackgroundTransparency = 0.4 }, miniLayer)
+	make("Frame", { Size = UDim2.new(0, 900, 0, 1), Position = UDim2.fromOffset(-450 * MINI_SCALE, gx * 100 * MINI_SCALE), BackgroundColor3 = C(70, 84, 70), BorderSizePixel = 0, BackgroundTransparency = 0.4 }, miniLayer)
+end
 
 -- ===== big map =====
-local BIG = 440
+local BIG = 560
 local big = make("Frame", { Size = UDim2.fromOffset(BIG + 20, BIG + 52), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C(24, 28, 26), Visible = false }, gui)
 make("UICorner", { CornerRadius = UDim.new(0, 14) }, big)
 make("UIStroke", { Color = C(255, 200, 90), Thickness = 2 }, big)
-make("TextLabel", { Size = UDim2.new(1, -60, 0, 30), Position = UDim2.fromOffset(12, 6), BackgroundTransparency = 1, Text = "🗺️ Mumbai map: click a place to set a waypoint", Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = C(255, 220, 140), TextXAlignment = Enum.TextXAlignment.Left }, big)
+make("TextLabel", { Size = UDim2.new(1, -60, 0, 30), Position = UDim2.fromOffset(12, 6), BackgroundTransparency = 1, Text = "Mumbai map · tap a place to set a waypoint", Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = C(255, 220, 140), TextXAlignment = Enum.TextXAlignment.Left }, big)
 local closeBtn = make("TextButton", { Size = UDim2.fromOffset(34, 28), Position = UDim2.new(1, -44, 0, 6), BackgroundColor3 = C(170, 60, 60), Text = "X", Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = Color3.new(1, 1, 1) }, big)
 make("UICorner", { CornerRadius = UDim.new(0, 8) }, closeBtn)
 local bigMap = make("TextButton", { Size = UDim2.fromOffset(BIG, BIG), Position = UDim2.fromOffset(10, 40), BackgroundColor3 = C(52, 60, 50), Text = "", AutoButtonColor = false, ClipsDescendants = true }, big)
@@ -67,6 +73,13 @@ local clearBtn = make("TextButton", { Size = UDim2.fromOffset(120, 24), Position
 make("UICorner", { CornerRadius = UDim.new(0, 8) }, clearBtn)
 local legend = make("TextLabel", { Size = UDim2.new(1, -160, 0, 24), Position = UDim2.new(0, 12, 1, -30), BackgroundTransparency = 1, Text = "", Font = Enum.Font.FredokaOne, TextSize = 14, TextColor3 = C(255, 255, 255), TextXAlignment = Enum.TextXAlignment.Left }, big)
 local BIG_SCALE = BIG / (X2 - X1)
+-- faint 100-stud grid so the big map reads as a map, not an empty box
+for gx = 0, 7 do
+	local o = gx * 100 * BIG_SCALE
+	make("Frame", { Size = UDim2.new(0, 1, 1, 0), Position = UDim2.fromOffset(o, 0), BackgroundColor3 = C(80, 92, 78), BorderSizePixel = 0 }, bigMap)
+	make("Frame", { Size = UDim2.new(1, 0, 0, 1), Position = UDim2.fromOffset(0, o), BackgroundColor3 = C(80, 92, 78), BorderSizePixel = 0 }, bigMap)
+end
+make("TextLabel", { Size = UDim2.fromOffset(24, 20), Position = UDim2.fromOffset(6, 4), BackgroundTransparency = 1, Text = "N ↑", Font = Enum.Font.FredokaOne, TextSize = 14, TextColor3 = C(255, 200, 90), ZIndex = 4 }, bigMap)
 
 local function toBig(pos)
 	return UDim2.fromOffset((pos.X - X1) * BIG_SCALE, (pos.Z - Z1) * BIG_SCALE)
@@ -79,7 +92,7 @@ local function rebuildBig()
 	end
 	table.clear(bigDots)
 	for _, p in pois do
-		local b = make("TextButton", { Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0.5, 0.5), Position = toBig(p.pos), BackgroundTransparency = 1, Text = p.emoji, TextScaled = true, ZIndex = 3 }, bigMap)
+		local b = make("TextButton", { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0.5, 0.5), Position = toBig(p.pos), BackgroundTransparency = 1, Text = p.emoji, TextScaled = true, ZIndex = 3 }, bigMap)
 		b.MouseEnter:Connect(function()
 			legend.Text = p.emoji .. " " .. p.name
 		end)
@@ -181,6 +194,21 @@ R.MapData.OnClientEvent:Connect(function(list, homePos)
 	end
 end)
 
+-- story objective star (set from the server pointer), clamped to the small map edge
+local starMini = make("TextLabel", { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = "⭐", TextScaled = true, ZIndex = 5, Visible = false }, mini)
+local starBig = make("TextLabel", { Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = "⭐", TextScaled = true, ZIndex = 7, Visible = false }, bigMap)
+local storyPos
+function Minimap.storyMark(pos)
+	storyPos = typeof(pos) == "Vector3" and pos or nil
+	starBig.Visible = storyPos ~= nil
+	if storyPos then
+		starBig.Position = toBig(storyPos)
+	end
+end
+R.Pointer.OnClientEvent:Connect(function(pos)
+	Minimap.storyMark(pos)
+end)
+
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)
 	local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
@@ -194,14 +222,25 @@ RunService.Heartbeat:Connect(function(dt)
 		d.Position = UDim2.fromOffset(d:GetAttribute("X") * MINI_SCALE, d:GetAttribute("Z") * MINI_SCALE)
 	end
 	bigYou.Position = toBig(p)
+	if storyPos then
+		local off = Vector2.new(storyPos.X - p.X, storyPos.Z - p.Z) * MINI_SCALE
+		local lim = MINI / 2 - 10
+		off = Vector2.new(math.clamp(off.X, -lim, lim), math.clamp(off.Y, -lim, lim))
+		starMini.Position = UDim2.fromOffset(MINI / 2 + off.X, MINI / 2 + off.Y)
+		starMini.Visible = true
+	else
+		starMini.Visible = false
+	end
 	acc += dt
 	if acc < 0.25 then
 		return
 	end
 	acc = 0
 	-- dotted path to the waypoint
+	wpDist.Text = ""
 	if waypoint then
 		local flat = Vector3.new(waypoint.X - p.X, 0, waypoint.Z - p.Z)
+		wpDist.Text = "📍 " .. math.floor(flat.Magnitude) .. "m"
 		if flat.Magnitude < 8 then
 			Minimap.clearWaypoint()
 			return

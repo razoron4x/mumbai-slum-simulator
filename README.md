@@ -101,3 +101,9 @@ Want to change a price, rarity odds, or add an item? Edit `src/shared/Config.lua
 - **Pollution + health bar:** `AQIHazardous` / `AQIDangerous` tags (or the built-in districts) drain health slowly over minutes; hazardous zones give rarer loot.
 - **Minimap:** click it to expand, tap a place or anywhere to set a waypoint.
 - **Crew recruiter, petrol-pump cashier job, McDhaba, billboards, Trade Bazaar player market, river current push, cow dung reactions.**
+
+## Karma, skills, arena
+- **Karma** (stat key `luck`, saved data unchanged) plus the temple blessing raise rarity for every loot roll and spin (`Loot.karmaMult`).
+- **Skill points** (3 per level): Power, Health, Defense, Ability, Karma. Defense cuts damage taken; Ability cuts special cooldown.
+- **Arena** (`Arena.luau`): tag parts `ArenaEntry`, `ArenaRing`, optional `ArenaExit`. Two queued players duel; winner loots up to 2 items and gets rupees and arena XP. A simple fallback ring is built if nothing is tagged.
+- **Spin machines**: tag a part `SpinSpot` with attribute `SpinKind` (arms, guru, weapons, fashion, ability) to place a machine at the central Spin Bazaar.

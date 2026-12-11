@@ -104,7 +104,7 @@ function Combat.blast(player, id, def)
 			ohrp.AssemblyLinearVelocity = away * 45 * pw + Vector3.new(0, 55, 0)
 			local head = other.Character:FindFirstChild("Head")
 			if head then
-				local bg = Util.billboard(head, id == "masala_bomb" and "ACHOO!! 🤧" or "BOOM!! 🥁", { y = 2.5, w = 200, h = 40, color = Color3.fromRGB(255, 150, 60), onTop = true })
+				local bg = Util.billboard(head, id == "masala_bomb" and "ACHOO! 🤧" or "BOOM! 🥁", { y = 2.5, w = 200, h = 40, color = Color3.fromRGB(255, 150, 60), onTop = true })
 				Debris:AddItem(bg, 3)
 			end
 		end
@@ -159,7 +159,7 @@ function Combat.eat(player, id)
 		local r = math.random()
 		if r < 0.4 then
 			buff = { speed = 3, jump = 3, power = 3, secs = 25 }
-			R.Announce:FireAllClients("❓ " .. player.DisplayName .. " ate a MYSTERY CURRY and got SUPER POWERS!! 🦸", "funny")
+			R.Announce:FireAllClients("❓ " .. player.DisplayName .. " ate a MYSTERY CURRY and got SUPER POWERS! 🦸", "funny")
 		elseif r < 0.7 then
 			buff = { speed = 1.6, jump = 1.6, power = 1.6, secs = 15 }
 		else
@@ -520,7 +520,7 @@ function Combat.spice(shooter, victim, model)
 	Combat.stun(victim, 1.5 * pw)
 	R.Announce:FireAllClients("🌶️ " .. shooter.DisplayName .. " blasted " .. victim.DisplayName .. " with SPICY PANI PURI! Mouth on fire!", "funny")
 	if head then
-		local bg = Util.billboard(head, "🔥 SPICYYY!! 🌶️", { y = 2.5, w = 240, h = 50, color = Color3.fromRGB(255, 120, 40), onTop = true })
+		local bg = Util.billboard(head, "🔥 SPICYYY! 🌶️", { y = 2.5, w = 240, h = 50, color = Color3.fromRGB(255, 120, 40), onTop = true })
 		Debris:AddItem(bg, 4)
 	end
 	local hl = Instance.new("Highlight")
@@ -752,7 +752,7 @@ function Combat.strike(player, center, radius, dmg, opts)
 				if Combat.onCrime then
 					Combat.onCrime(player, other, "assault")
 				end
-				ohum:TakeDamage(dmg * pw)
+				ohum:TakeDamage(dmg * pw * State.damageTaken(other))
 				Combat.stun(other, (opts.stun or 1) * pw)
 				ohrp.AssemblyLinearVelocity = dir * (opts.fling or 40) * pw + Vector3.new(0, 38, 0)
 				puff(ohrp.Position, opts.text)

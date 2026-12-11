@@ -10,8 +10,14 @@ function State.get(player)
 	return Data.profiles[player]
 end
 
+-- fraction of incoming damage that still lands (Defense stat)
+function State.damageTaken(player)
+	local p = Data.profiles[player]
+	return math.max(0.4, 1 - 0.03 * ((p and p.stats and p.stats.def) or 0))
+end
+
 function State.multiplier(p)
-	return (1 + Config.REBIRTH_BONUS * (p.rebirths or 0)) * (1 + 0.02 * ((p.stats and p.stats.hustle) or 0))
+	return (1 + Config.REBIRTH_BONUS * (p.rebirths or 0)) 
 end
 
 function State.push(player)
@@ -68,7 +74,7 @@ function State.addXp(player, amount)
 	while p.level < Config.MAX_LEVEL and p.xp >= Config.xpForLevel(p.level) do
 		p.xp -= Config.xpForLevel(p.level)
 		p.level += 1
-		p.points = (p.points or 0) + 2
+		p.points = (p.points or 0) + 3
 		leveled = true
 		local reward = Config.LEVEL_REWARD * p.level
 		p.rupees += reward

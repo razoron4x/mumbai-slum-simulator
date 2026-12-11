@@ -132,14 +132,19 @@ function Panels.refresh()
 	clear(vaultList)
 	if tab == "skills" then
 		-- stat points
-		label(vaultList, { Size = UDim2.new(1, -6, 0, 26), Text = ("Stat points: %d   |   Income x%.2f   |   Rebirths: %d"):format(state.points or 0, state.mult or 1, state.rebirths or 0), TextScaled = false, TextSize = 16, TextColor3 = C(255, 220, 140) })
-		for _, key in { "str", "hp", "hustle", "luck" } do
-			local row = make("Frame", { Size = UDim2.new(1, -6, 0, 34), BackgroundColor3 = C(55, 50, 45) }, vaultList)
+		local pts = state.points or 0
+		label(vaultList, { Size = UDim2.new(1, -6, 0, 26), Text = ("Skill points to spend: %d"):format(pts), TextScaled = false, TextSize = 18, TextColor3 = pts > 0 and C(150, 255, 160) or C(255, 220, 140), TextXAlignment = Enum.TextXAlignment.Left })
+		label(vaultList, { Size = UDim2.new(1, -6, 0, 18), Text = ("Income x%.2f  ·  Rebirths %d  ·  You get 3 points every level"):format(state.mult or 1, state.rebirths or 0), TextScaled = false, TextSize = 12, TextColor3 = C(190, 190, 190), TextXAlignment = Enum.TextXAlignment.Left })
+		for _, key in Config.STAT_ORDER do
+			local row = make("Frame", { Size = UDim2.new(1, -6, 0, 46), BackgroundColor3 = C(55, 50, 45) }, vaultList)
 			corner(row, 8)
-			label(row, { Size = UDim2.new(0.7, 0, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%s: %d"):format(Config.STAT_NAMES[key], (state.stats or {})[key] or 0), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 18 })
-			button(row, "+", UDim2.new(0.2, 0, 0.8, 0), UDim2.new(0.76, 0, 0.1, 0), C(60, 170, 90), function()
+			local have = (state.stats or {})[key] or 0
+			label(row, { Size = UDim2.new(0.7, 0, 0.55, 0), Position = UDim2.fromOffset(8, 2), Text = ("%s  %d/30"):format(Config.STAT_NAMES[key], have), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 17 })
+			label(row, { Size = UDim2.new(0.72, 0, 0.4, 0), Position = UDim2.new(0, 8, 0.58, 0), Text = Config.STAT_BLURB[key], TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 12, TextColor3 = C(190, 190, 190) })
+			local plus = button(row, "+", UDim2.new(0.2, 0, 0.7, 0), UDim2.new(0.76, 0, 0.15, 0), pts > 0 and C(60, 170, 90) or C(80, 80, 80), function()
 				R.SpendPoint:FireServer(key)
 			end)
+			plus.Active = pts > 0
 		end
 		button(vaultList, "⭐ REBIRTH (reset for permanent income bonus)", UDim2.new(1, -6, 0, 34), UDim2.new(), C(160, 90, 200), function()
 			R.Rebirth:FireServer()
@@ -543,27 +548,57 @@ task.spawn(function()
 	end
 end)
 
--- ===== Dialog box =====
-local dialogFrame = make("Frame", { Size = UDim2.fromOffset(640, 150), Position = UDim2.new(0.5, -320, 1, -190), BackgroundColor3 = C(24, 20, 18), BackgroundTransparency = 0.05, Visible = false }, gui)
-corner(dialogFrame, 16)
-make("UIStroke", { Color = C(255, 210, 80), Thickness = 3 }, dialogFrame)
-local dName = label(dialogFrame, { Size = UDim2.fromOffset(300, 30), Position = UDim2.fromOffset(16, 8), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(255, 215, 80) })
-local dText = label(dialogFrame, { Size = UDim2.new(1, -32, 0, 70), Position = UDim2.fromOffset(16, 40), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextScaled = false, TextSize = 21, TextWrapped = true })
-local dLines, dIndex = {}, 0
-local dNext = button(dialogFrame, "Next ▶", UDim2.fromOffset(120, 34), UDim2.new(1, -136, 1, -42), C(230, 130, 40))
+-- ===== Dialog box: speaker plate, typewriter text, tap to skip, line counter =====
+local dialogFrame = make("Frame", { Size = UDim2.new(0.62, 0, 0, 160), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), BackgroundColor3 = C(24, 20, 18), BackgroundTransparency = 0.04, Visible = false }, gui)
+make("UISizeConstraint", { MaxSize = Vector2.new(720, 200), MinSize = Vector2.new(320, 140) }, dialogFrame)
+corner(dialogFrame, 14)
+make("UIStroke", { Color = C(255, 210, 80), Thickness = 2 }, dialogFrame)
+local plate = make("Frame", { Size = UDim2.fromOffset(240, 32), Position = UDim2.fromOffset(18, -16), BackgroundColor3 = C(230, 130, 40) }, dialogFrame)
+corner(plate, 10)
+local dName = label(plate, { Size = UDim2.fromScale(1, 1), TextColor3 = C(255, 255, 255), TextScaled = false, TextSize = 18 })
+local dText = label(dialogFrame, { Size = UDim2.new(1, -36, 1, -80), Position = UDim2.fromOffset(18, 24), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextScaled = false, TextSize = 20, TextWrapped = true })
+local dCount = label(dialogFrame, { Size = UDim2.fromOffset(80, 20), Position = UDim2.new(0, 18, 1, -34), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 13, TextColor3 = C(170, 170, 170) })
+local dLines, dIndex, dTyping = {}, 0, false
+local dNext = button(dialogFrame, "Next", UDim2.fromOffset(110, 32), UDim2.new(1, -126, 1, -42), C(230, 130, 40))
+local dToken = 0
 local function showLine()
+	if dTyping then
+		dToken += 1 -- finish the current line instantly
+		dText.MaxVisibleGraphemes = -1
+		dTyping = false
+		return
+	end
 	dIndex += 1
 	if dIndex > #dLines then
 		dialogFrame.Visible = false
 		return
 	end
 	dText.Text = dLines[dIndex]
-	dNext.Text = dIndex == #dLines and "Got it ✔" or "Next ▶"
+	dCount.Text = dIndex .. " / " .. #dLines
+	dNext.Text = dIndex == #dLines and "Got it" or "Next"
+	dToken += 1
+	local my = dToken
+	dTyping = true
+	task.spawn(function()
+		local n = utf8.len(dLines[dIndex]) or #dLines[dIndex]
+		for i = 1, n do
+			if dToken ~= my then
+				return
+			end
+			dText.MaxVisibleGraphemes = i
+			task.wait(0.018)
+		end
+		if dToken == my then
+			dText.MaxVisibleGraphemes = -1
+			dTyping = false
+		end
+	end)
 end
 dNext.Activated:Connect(showLine)
 R.Dialog.OnClientEvent:Connect(function(speaker, lines)
 	dName.Text = speaker
-	dLines, dIndex = lines, 0
+	dLines, dIndex, dTyping = lines, 0, false
+	dToken += 1
 	dialogFrame.Visible = true
 	showLine()
 end)

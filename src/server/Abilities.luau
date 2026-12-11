@@ -96,7 +96,7 @@ local function use(player)
 		State.notify(player, def.emoji .. " cooling down: " .. math.ceil(cooldowns[player] - now) .. "s", C(255, 200, 120))
 		return
 	end
-	cooldowns[player] = now + def.cooldown
+	cooldowns[player] = now + def.cooldown * math.max(0.4, 1 - 0.03 * ((p.stats and p.stats.ability) or 0))
 	USE[id](player, hrp)
 end
 

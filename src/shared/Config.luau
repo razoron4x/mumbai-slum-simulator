@@ -35,8 +35,8 @@ Config.Rarities = {
 	Common = { order = 1, weight = 62, color = Color3.fromRGB(240, 240, 240), reveal = "Nice." },
 	Uncommon = { order = 2, weight = 25, color = Color3.fromRGB(80, 220, 110), reveal = "Ooh, shiny!" },
 	Rare = { order = 3, weight = 9, color = Color3.fromRGB(70, 150, 255), reveal = "RARE FIND!" },
-	Epic = { order = 4, weight = 3.5, color = Color3.fromRGB(190, 90, 255), reveal = "EPIC!! DHOL TIME!" },
-	Legendary = { order = 5, weight = 0.5, color = Color3.fromRGB(255, 205, 40), reveal = "LEGENDARY!!!" },
+	Epic = { order = 4, weight = 3.5, color = Color3.fromRGB(190, 90, 255), reveal = "EPIC! DHOL TIME!" },
+	Legendary = { order = 5, weight = 0.5, color = Color3.fromRGB(255, 205, 40), reveal = "LEGENDARY!" },
 }
 
 export type ItemDef = {
@@ -149,7 +149,16 @@ Config.DailyQuests = {
 }
 Config.REBIRTH_COST = 20000 -- x (rebirths + 1), requires the top tier
 Config.REBIRTH_BONUS = 0.25 -- permanent income multiplier per rebirth
-Config.STAT_NAMES = { str = "Strength", hp = "Health", hustle = "Hustle", luck = "Luck" }
+Config.STAT_NAMES = { str = "Power", hp = "Health", def = "Defense", ability = "Ability", luck = "Karma" }
+Config.STAT_ORDER = { "str", "hp", "def", "ability", "luck" }
+Config.STAT_BLURB = {
+	str = "+4% damage per point",
+	hp = "+5 max health per point",
+	def = "-3% damage taken per point",
+	ability = "-3% cooldown on your special per point",
+	luck = "Rarer loot from everything you open",
+}
+Config.ARENA_REWARD = 150 -- base rupees for an arena win (scales with arena rank)
 Config.WeaponMult = { knife = 1.5, brass_knuckles = 1.3, lathi = 1.4, kukri = 1.8, golden_kukri = 2.5 } -- best weapon in your stash boosts melee
 Config.POISON_SECS = { hazardous = 240, dangerous = 420 } -- seconds of continuous exposure to die
 Config.ZONE_NAMES = { hazardous = "☣ HAZARDOUS AIR: poison + rare loot", dangerous = "⚠ Dangerous air: slow poison", normal = "Air OK" }
