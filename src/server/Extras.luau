@@ -147,6 +147,26 @@ end
 -- ===== Goods River: a winding, murky river crowded with floating goods and debris =====
 local RIVER_Z1, RIVER_Z2, RIVER_W = -40, -325, 34
 Extras.RIVER_W = RIVER_W
+local DROP = 3.2 -- how far the river surface sits below street level
+Extras.RIVER_DROP = DROP
+
+-- ground height at distance d from the river centre line: stepped banks (1.2 per step) down to the deep bed
+function Extras.bankY(d)
+	if d < 12 then
+		return -7.2
+	elseif d < 14 then
+		return -6
+	elseif d < 16 then
+		return -4.8
+	elseif d < 18 then
+		return -3.6
+	elseif d < 20 then
+		return -2.4
+	elseif d < 22 then
+		return -1.2
+	end
+	return 0
+end
 Extras.RIVER_HALF = RIVER_W / 2
 
 function Extras.riverX(z)
@@ -198,11 +218,8 @@ local function buildRiver(world)
 		local a, b = pts[i], pts[i + 1]
 		local mid = (a + b) / 2
 		local len = (b - a).Magnitude
-		local cf = CFrame.lookAt(mid + Vector3.new(0, -0.3 + (i % 2) * 0.02, 0), b + Vector3.new(0, -0.3, 0))
-		Util.part({ Name = "Water", Size = Vector3.new(RIVER_W, 1, len + 1.5), Color = greens[i % #greens + 1], Material = Enum.Material.Glass, Transparency = 0.1, CanCollide = false, CFrame = cf }, folder)
-		for _, side in { -1, 1 } do
-			Util.part({ Name = "Bank", Size = Vector3.new(5, 0.7, len + 1.5), Color = Color3.fromRGB(86, 66, 46), Material = Enum.Material.Mud, CFrame = cf * CFrame.new(side * (RIVER_W / 2 + 2), 0.2, 0) }, folder)
-		end
+		local cf = CFrame.lookAt(mid + Vector3.new(0, -0.3 - DROP + (i % 2) * 0.02, 0), b + Vector3.new(0, -0.3 - DROP, 0))
+		Util.part({ Name = "Water", Size = Vector3.new(RIVER_W + 3, 1, len + 1.5), Color = greens[i % #greens + 1], Material = Enum.Material.Glass, Transparency = 0.1, CanCollide = false, CFrame = cf }, folder)
 	end
 	local function pathAt(s)
 		s = math.clamp(s, 0, total)
@@ -221,9 +238,9 @@ local function buildRiver(world)
 	for _ = 1, 40 do
 		local pos, tan = pathAt(math.random() * total)
 		local side = Vector3.new(-tan.Z, 0, tan.X)
-		Util.part({ Name = "Sheen", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, math.random(4, 9), math.random(4, 9)), Color = sheen[math.random(#sheen)], Transparency = 0.65, CanCollide = false, CFrame = CFrame.new(pos + side * math.random(-7, 7) + Vector3.new(0, 0.28, 0)) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
+		Util.part({ Name = "Sheen", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, math.random(4, 9), math.random(4, 9)), Color = sheen[math.random(#sheen)], Transparency = 0.65, CanCollide = false, CFrame = CFrame.new(pos + side * math.random(-7, 7) + Vector3.new(0, 0.28 - DROP, 0)) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
 	end
-	local sign = Util.part({ Name = "RiverSign", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pathAt(20) + Vector3.new(0, 6, 0)) }, folder)
+	local sign = Util.part({ Name = "RiverSign", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pathAt(20) + Vector3.new(0, 4, 0)) }, folder)
 	Util.billboard(sign, "THE GOODS RIVER 🌊", { y = 0, w = 400, h = 60, color = Color3.fromRGB(200, 235, 170), maxDist = 220 })
 
 	local cd = perPlayerCooldown(4)
@@ -303,7 +320,7 @@ local function buildRiver(world)
 				else
 					local pos, tan = pathAt(f.s)
 					local side = Vector3.new(-tan.Z, 0, tan.X)
-					local p = pos + side * f.off + Vector3.new(0, 0.9 + math.sin(now * 2 + f.phase) * 0.12, 0)
+					local p = pos + side * f.off + Vector3.new(0, 0.9 - DROP + math.sin(now * 2 + f.phase) * 0.12, 0)
 					f.part.CFrame = CFrame.lookAt(p, p + tan) * CFrame.Angles(0, f.spin * now, math.sin(now + f.phase) * 0.08) * f.rot
 				end
 			end

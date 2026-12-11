@@ -204,6 +204,9 @@ local function getTracks(model)
 end
 
 function Util.setMoving(model, moving)
+	if model:GetAttribute("Activity") then
+		return -- busy washing/dancing/etc: the client drives the pose
+	end
 	local t = getTracks(model)
 	if not t then
 		return
@@ -353,6 +356,76 @@ function Util.person(cf, opts)
 	return m
 end
 
+-- Give an NPC a purposeful activity ("scrub","wash","bathe","dance","warm","stir","sweep"). The server just marks
+-- it; the client (Anim.luau) animates the joints, so it costs the server nothing.
+function Util.setActivity(model, kind)
+	model:SetAttribute("Activity", kind)
+	local t = getTracks(model)
+	if t then
+		if t.idle then
+			t.idle:Stop()
+		end
+		if t.walk then
+			t.walk:Stop()
+		end
+	end
+	game:GetService("CollectionService"):AddTag(model, "ActNpc")
+end
+
+-- A walking stick held in the right hand (for the elderly)
+function Util.addCane(model)
+	local hand = model:FindFirstChild("RightHand") or model:FindFirstChild("Right Arm")
+	if not hand then
+		return
+	end
+	local cane = Instance.new("Part")
+	cane.Name = "Cane"
+	cane.Size = Vector3.new(0.22, 3.2, 0.22)
+	cane.Color = Color3.fromRGB(95, 64, 40)
+	cane.Material = Enum.Material.Wood
+	cane.CanCollide = false
+	cane.Massless = true
+	cane.Anchored = false
+	local hook = Instance.new("Part")
+	hook.Size = Vector3.new(0.6, 0.22, 0.22)
+	hook.Color = cane.Color
+	hook.Material = Enum.Material.Wood
+	hook.CanCollide = false
+	hook.Massless = true
+	hook.CFrame = cane.CFrame
+	cane.CFrame = hand.CFrame * CFrame.new(0, -1.3, -0.1)
+	hook.CFrame = cane.CFrame * CFrame.new(0.2, 1.6, 0)
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = hand, cane
+	w.Parent = cane
+	local w2 = Instance.new("WeldConstraint")
+	w2.Part0, w2.Part1 = cane, hook
+	w2.Parent = hook
+	cane.Parent = model
+	hook.Parent = model
+	model:SetAttribute("Cane", true)
+end
+
+-- A real climbable ladder: two rails and rungs for looks, plus an invisible truss that does the climbing.
+-- `base` is the bottom centre of the ladder; it faces along `look` (the climber stands in front of it).
+function Util.ladder(parent, base, height, look)
+	local cf = CFrame.lookAt(base, base + look)
+	for _, sx in { -0.9, 0.9 } do
+		Util.part({ Name = "LadderRail", Size = Vector3.new(0.25, height, 0.25), Color = Color3.fromRGB(110, 84, 56), Material = Enum.Material.Wood, CanCollide = false, CFrame = cf * CFrame.new(sx, height / 2, 0) }, parent)
+	end
+	for k = 1, math.floor(height / 1.2) do
+		Util.part({ Name = "LadderRung", Size = Vector3.new(1.8, 0.2, 0.2), Color = Color3.fromRGB(130, 100, 66), Material = Enum.Material.Wood, CanCollide = false, CFrame = cf * CFrame.new(0, k * 1.2 - 0.4, 0) }, parent)
+	end
+	local truss = Instance.new("TrussPart")
+	truss.Name = "LadderClimb"
+	truss.Anchored = true
+	truss.Size = Vector3.new(2, height, 2)
+	truss.Transparency = 1
+	truss.CFrame = cf * CFrame.new(0, height / 2, -0.6)
+	truss.Parent = parent
+	return truss
+end
+
 function Util.walkNpc(model, hum, cf, seconds)
 	local ev = Instance.new("BindableEvent")
 	local result = { Completed = ev.Event }
@@ -430,7 +503,7 @@ task.spawn(function()
 				if t and not near then
 					if t.idle then t.idle:Stop() end
 					if t.walk then t.walk:Stop() end
-				elseif t and near and t.idle and not (t.walk and t.walk.IsPlaying) and not t.idle.IsPlaying then
+				elseif t and near and t.idle and not model:GetAttribute("Activity") and not (t.walk and t.walk.IsPlaying) and not t.idle.IsPlaying then
 					t.idle:Play()
 				end
 			end

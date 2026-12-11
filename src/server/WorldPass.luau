@@ -157,7 +157,7 @@ local function river(map)
 				def.CanCollide = false
 				def.CastShadow = false
 				local pos = p + side * rng:NextNumber(-15, 15) + tan * rng:NextNumber(-5, 5)
-				def.CFrame = CFrame.new(pos.X, 0.35 + rng:NextNumber(0, 1.1), pos.Z) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), rng:NextNumber(-0.2, 0.2) + ((def.Shape == Enum.PartType.Cylinder and math.rad(90)) or 0))
+				def.CFrame = CFrame.new(pos.X, 0.35 - Extras.RIVER_DROP + rng:NextNumber(0, 1.1), pos.Z) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), rng:NextNumber(-0.2, 0.2) + ((def.Shape == Enum.PartType.Cylinder and math.rad(90)) or 0))
 				local part = Util.part(def, folder)
 				made += 1
 				if rng:NextNumber() < KNIFE_CHANCE and Config.Items.rusty_knife then
@@ -177,41 +177,6 @@ local function river(map)
 			if made % 40 == 0 then
 				task.wait()
 			end
-		end
-	end
-	-- runoff pipes: homes dumping into the river, with a stream and a drip
-	for i = 6, #pts - 6, 9 do
-		local p = pts[i]
-		local tan = (pts[i + 1] - pts[i - 1]).Unit
-		local side = Vector3.new(-tan.Z, 0, tan.X)
-		for _, s in { -1, 1 } do
-			if rng:NextNumber() < 0.55 then
-				local mouth = p + side * s * 13
-				local origin = p + side * s * 20
-				local cf = CFrame.lookAt(Vector3.new(origin.X, 3, origin.Z), Vector3.new(mouth.X, 2.4, mouth.Z))
-				local len = (mouth - origin).Magnitude
-				if not Neighborhood.inRect(origin.X, origin.Z) then
-					Util.part({ Name = "WallStub", Size = Vector3.new(5, 7, 1.6), Color = C(112, 104, 94), Material = Enum.Material.Concrete, CFrame = CFrame.lookAt(Vector3.new(origin.X, 3.5, origin.Z), Vector3.new(mouth.X, 3.5, mouth.Z)) }, folder)
-					local pipe = Util.part({ Name = "DrainPipe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(len, 1.2, 1.2), Color = C(80, 82, 84), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new((origin + mouth) / 2 + Vector3.new(0, 2.7, 0), mouth + Vector3.new(0, 2.4, 0)) * CFrame.Angles(0, math.rad(90), 0) }, folder)
-					Util.part({ Name = "Stream", Size = Vector3.new(1.1, 0.25, 6), Color = C(92, 82, 54), Material = Enum.Material.Glass, Transparency = 0.25, CanCollide = false, CFrame = CFrame.lookAt(Vector3.new(mouth.X, 1.4, mouth.Z), Vector3.new(mouth.X + side.X * -s * 0, 0.2, mouth.Z)) * CFrame.Angles(math.rad(-80), 0, 0) }, folder)
-					local att = Instance.new("Attachment")
-					att.Position = Vector3.new(len / 2, 0, 0)
-					att.Parent = pipe
-					local em = Instance.new("ParticleEmitter")
-					em.Texture = "rbxasset://textures/particles/smoke_main.dds"
-					em.Color = ColorSequence.new(C(96, 86, 56))
-					em.Size = NumberSequence.new(0.6, 1.4)
-					em.Transparency = NumberSequence.new(0.4, 1)
-					em.Lifetime = NumberRange.new(0.8, 1.4)
-					em.Speed = NumberRange.new(3, 6)
-					em.Acceleration = Vector3.new(0, -26, 0)
-					em.Rate = 12
-					em.Parent = att
-				end
-			end
-		end
-		if i % 18 == 0 then
-			task.wait()
 		end
 	end
 	-- NPCs near the river sometimes chuck a bag in; it lands and joins the clog
@@ -247,7 +212,7 @@ local function river(map)
 												best, bp = d, pts[k]
 											end
 										end
-										local land = bp + Vector3.new(math.random(-6, 6), 0.5, math.random(-6, 6))
+										local land = bp + Vector3.new(math.random(-6, 6), 0.5 - Extras.RIVER_DROP, math.random(-6, 6))
 										TweenService:Create(bag, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(land) }):Play()
 									end
 									break
@@ -341,8 +306,6 @@ local function riverLook(map)
 			d.Transparency = 0.22
 			d.Reflectance = 0.12
 			n += 1
-			-- dark bed underneath so the water reads as deep and murky
-			Util.part({ Name = "RiverBed", Size = Vector3.new(d.Size.X + 3, 0.6, d.Size.Z), Color = C(34, 28, 20), Material = Enum.Material.Mud, CanCollide = false, CFrame = d.CFrame * CFrame.new(0, -1.6, 0) }, folder)
 			if n % 2 == 0 then
 				for _, side in { -1, 1 } do
 					-- foam scum hugging each bank
@@ -408,7 +371,7 @@ local function riverLook(map)
 				local pos, tan = pathAt(f.s)
 				local side = Vector3.new(-tan.Z, 0, tan.X)
 				local wp = pos + side * f.off
-				f.part.CFrame = CFrame.new(wp.X, 0.4, wp.Z) * CFrame.Angles(0, 0, math.rad(90))
+				f.part.CFrame = CFrame.new(wp.X, 0.4 - Extras.RIVER_DROP, wp.Z) * CFrame.Angles(0, 0, math.rad(90))
 			end
 		end
 	end)
