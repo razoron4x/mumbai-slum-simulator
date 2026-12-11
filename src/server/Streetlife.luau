@@ -64,25 +64,9 @@ local function grass(folder, rng)
 	end
 end
 
-local MOPEDS = { C(190, 40, 40), C(40, 80, 170), C(30, 30, 34), C(225, 225, 220), C(40, 130, 80), C(230, 170, 30) }
-local function moped(parent, rng, x, z, yaw)
-	local m = Instance.new("Model")
-	m.Name = "Moped"
-	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)
-	local body = MOPEDS[rng:NextInteger(1, #MOPEDS)]
-	local function P(props, l)
-		props.CFrame = cf * l
-		return Util.part(props, m)
-	end
-	for _, zz in { -2, 2 } do
-		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.7, 2.2, 2.2), Color = C(24, 24, 26), Material = Enum.Material.Rubber }, CFrame.new(0, 1.1, zz) * CFrame.Angles(0, 0, math.rad(90)))
-	end
-	P({ Name = "Body", Size = Vector3.new(1.2, 1.2, 3.4), Color = body, Material = Enum.Material.Metal }, CFrame.new(0, 1.9, 0.3))
-	P({ Size = Vector3.new(1.1, 0.4, 2), Color = C(30, 26, 24), Material = Enum.Material.Fabric }, CFrame.new(0, 2.7, 0.8))
-	P({ Size = Vector3.new(2.2, 0.2, 0.2), Color = C(60, 60, 64), Material = Enum.Material.Metal }, CFrame.new(0, 3.2, -1.7))
-	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.7, 0.7, 0.7), Color = C(255, 240, 180), Material = Enum.Material.Neon, CanCollide = false }, CFrame.new(0, 2.8, -2.1))
-	P({ Size = Vector3.new(0.3, 1.5, 0.3), Color = C(60, 60, 64), Material = Enum.Material.Metal }, CFrame.new(0, 2, -1.8))
-	m.Parent = parent
+local Props = require(script.Parent.Props)
+local moped = function(parent, rng, x, z, yaw)
+	return Props.moped(parent, rng, x, z, yaw)
 end
 
 local function mopeds(folder, rng)
@@ -188,69 +172,271 @@ local function busStops(folder, rng)
 	end
 end
 
-local ADS = {
-	{ "ESCAPE THE SLUMS!\nMove to the United States of Bloxburg 🏡", C(40, 110, 200) },
-	{ "McDHABA 🍔\nMaharaja Paneer Burger.\n100% No Beef. Now hiring!", C(220, 80, 40) },
-	{ "GOLDEN CHAI™\nNow with 30% more chai!", C(200, 150, 40) },
-	{ "JUGAAD BANK\nWe lend you hope.\n40% interest.", C(60, 130, 90) },
-	{ "NOW HIRING!\nCall Center Row.\nNo experience. No salary.", C(120, 70, 170) },
-	{ "SHARMA JI'S TUITION\nYour son WILL get 99%.", C(190, 60, 80) },
-	{ "RICKSHAW AIRLINES ✈️\nWindow seat guaranteed.\n(No windows.)", C(50, 150, 170) },
-	{ "TIRED OF THIS RIVER?\nTry a different river!", C(90, 120, 60) },
-	{ "MONSOON UMBRELLAS\nGuaranteed 5 leaks or less.", C(70, 80, 160) },
-	{ "BIRYANI KING\nEat before the thieves do.", C(210, 120, 30) },
-	{ "LOST YOUR HAT?\nCall 1-800-NOT-ME", C(160, 90, 130) },
-	{ "BECOME A BILLIONAIRE!\nStep 1: Pick up trash.\nStep 2: ...", C(220, 180, 50) },
-	{ "SPEED BRAKE™ SCOOTERS\nBrakes sold separately.", C(200, 60, 60) },
-	{ "CLEAN RIVER INITIATIVE\nComing soon since 1987.", C(50, 130, 120) },
-}
+local Ads = require(script.Parent.Ads)
+local Landmarks = require(script.Parent.Landmarks)
+local Anim = nil
+
 local function billboards(folder, rng)
-	local used, tries = 0, 0
-	local spots = {}
-	for i = 1, #ADS do
-		local ang = (i / #ADS) * math.pi * 2 + 0.2
-		local r = rng:NextNumber(72, 150)
-		table.insert(spots, { math.cos(ang) * r, math.sin(ang) * r - 10 })
-	end
-	for i, a in ADS do
+	local n = 0
+	for i = 1, 34 do
+		local ad = Ads.BOARDS[(i - 1) % #Ads.BOARDS + 1]
 		local x, z
-		for _ = 1, 60 do
-			local sx, sz = spots[i][1] + rng:NextNumber(-30, 30), spots[i][2] + rng:NextNumber(-30, 30)
-			if openAt(sx, sz, 14) and not Neighborhood.inRect(sx + 9, sz) and not Neighborhood.inRect(sx - 9, sz) and not Neighborhood.onRoad(sx, sz, 4) then
+		for _ = 1, 80 do
+			local ang = rng:NextNumber(0, math.pi * 2)
+			local r = rng:NextNumber(72, 250)
+			local sx, sz = math.cos(ang) * r, math.sin(ang) * r - 20
+			if sz > -400 and openAt(sx, sz, 14) and not Neighborhood.inRect(sx + 9, sz) and not Neighborhood.inRect(sx - 9, sz) and not Neighborhood.onRoad(sx, sz, 4) then
 				x, z = sx, sz
 				break
 			end
 		end
 		if x then
-			local cf = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(0, 0, 0)) -- face the plaza
+			local cf = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(0, 0, -30)) -- face the middle of town
 			for _, sx in { -7, 7 } do
 				Util.part({ Name = "BoardLeg", Size = Vector3.new(0.9, 15, 0.9), Color = C(64, 62, 60), Material = Enum.Material.Metal, CFrame = cf * CFrame.new(sx, 7.5, 0.6) }, folder)
 			end
-			local panel = Util.part({ Name = "Billboard", Size = Vector3.new(18, 9, 0.6), Color = a[2], Material = Enum.Material.SmoothPlastic, CFrame = cf * CFrame.new(0, 15.5, 0) }, folder)
-			local sg = Instance.new("SurfaceGui")
-			sg.Face = Enum.NormalId.Front
-			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-			sg.PixelsPerStud = 40
-			sg.Parent = panel
-			local tl = Instance.new("TextLabel")
-			tl.Size = UDim2.fromScale(1, 1)
-			tl.BackgroundTransparency = 1
-			tl.Text = a[1]
-			tl.TextScaled = true
-			tl.Font = Enum.Font.FredokaOne
-			tl.TextColor3 = C(255, 255, 255)
-			tl.TextStrokeTransparency = 0.4
-			tl.Parent = sg
-			-- tattered rear + spotlights
+			local panel = Util.part({ Name = "Billboard", Size = Vector3.new(18, 9, 0.6), Color = ad[2], Material = Enum.Material.SmoothPlastic, CFrame = cf * CFrame.new(0, 15.5, 0) }, folder)
+			Ads.text(panel, ad[1], Enum.NormalId.Front, nil, 40)
 			for _, sx in { -5, 5 } do
 				local lamp = Util.part({ Size = Vector3.new(1, 0.5, 1), Color = C(255, 240, 180), Material = Enum.Material.Neon, CanCollide = false, CFrame = cf * CFrame.new(sx, 20.4, -0.8) }, folder)
-				local l = Instance.new("PointLight")
-				l.Range = 24
-				l.Brightness = 1.2
-				l.Parent = lamp
 			end
 			Neighborhood.addRect(x, z, 18, 3)
-			used += 1
+			n += 1
+		end
+	end
+end
+
+-- street fires with smoke, and people warming their hands
+local function fires(folder, rng)
+	local made, tries = 0, 0
+	while made < 34 and tries < 600 do
+		tries += 1
+		local x, z = rng:NextNumber(-320, 320), rng:NextNumber(-430, 270)
+		if openAt(x, z, 10) and not Neighborhood.onRoad(x, z, 2) then
+			local barrel = rng:NextNumber() < 0.5
+			local base = Vector3.new(x, 0, z)
+			local fireAt
+			if barrel then
+				Util.part({ Name = "FireBarrel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.4, 2.4), Color = C(110, 70, 52), Material = Enum.Material.CorrodedMetal, CFrame = CFrame.new(x, 1.5, z) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
+				fireAt = Util.part({ Name = "FireSpot", Size = Vector3.new(1.6, 0.4, 1.6), Transparency = 1, CanCollide = false, CFrame = CFrame.new(x, 3.1, z) }, folder)
+			else
+				for k = 1, 7 do
+					local a = k / 7 * math.pi * 2
+					Util.part({ Name = "FireStone", Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 0.9, 1.1), Color = C(96, 92, 88), Material = Enum.Material.Slate, CFrame = CFrame.new(x + math.cos(a) * 1.7, 0.4, z + math.sin(a) * 1.7) }, folder)
+				end
+				Util.part({ Name = "Embers", Size = Vector3.new(2.4, 0.2, 2.4), Color = C(50, 30, 20), Material = Enum.Material.Slate, CanCollide = false, CFrame = CFrame.new(x, 0.1, z) }, folder)
+				fireAt = Util.part({ Name = "FireSpot", Size = Vector3.new(1.6, 0.4, 1.6), Transparency = 1, CanCollide = false, CFrame = CFrame.new(x, 0.9, z) }, folder)
+			end
+			local fire = Instance.new("Fire")
+			fire.Size = 5
+			fire.Heat = 8
+			fire.Color = C(255, 150, 40)
+			fire.SecondaryColor = C(220, 60, 20)
+			fire.Parent = fireAt
+			local sm = Instance.new("Smoke")
+			sm.Size = 4
+			sm.Opacity = 0.35
+			sm.RiseVelocity = 5
+			sm.Color = C(70, 66, 62)
+			sm.Parent = fireAt
+			local l = Instance.new("PointLight")
+			l.Color = C(255, 150, 70)
+			l.Range = 20
+			l.Brightness = 1.3
+			l.Parent = fireAt
+			-- people warming their hands, facing the flames
+			for k = 1, rng:NextInteger(2, 3) do
+				pcall(function()
+					local a = (k / 3 + rng:NextNumber(0, 0.2)) * math.pi * 2
+					local p = base + Vector3.new(math.cos(a) * 3.6, 0, math.sin(a) * 3.6)
+					local m = Util.person(CFrame.lookAt(p, base), { name = "Warming up", role = "citizen" })
+					Util.setActivity(m, "warm")
+					m:SetAttribute("Phase", rng:NextNumber(0, 6))
+					if k == 1 and rng:NextNumber() < 0.5 then
+						Util.say(m, ({ "Cold night. Good fire.", "Do not put the plastic in. Okay, a little plastic.", "Who has chai?" })[rng:NextInteger(1, 3)], 4)
+					end
+				end)
+			end
+			Neighborhood.addRect(x, z, 8, 8)
+			made += 1
+			if made % 4 == 0 then
+				task.wait()
+			end
+		end
+	end
+end
+
+-- people sleeping rough on cardboard and rags along the walls
+local function homeless(folder, rng)
+	local made, tries = 0, 0
+	while made < 38 and tries < 900 do
+		tries += 1
+		local x, z = rng:NextNumber(-320, 320), rng:NextNumber(-430, 270)
+		-- hug a building: free ground with a building edge within a few studs
+		if openAt(x, z, 10) and (Neighborhood.inRect(x + 5, z) or Neighborhood.inRect(x - 5, z) or Neighborhood.inRect(x, z + 5) or Neighborhood.inRect(x, z - 5)) and not Neighborhood.onRoad(x, z, 1) then
+			local yaw = rng:NextNumber(0, math.pi)
+			Util.part({ Name = "CardboardBed", Size = Vector3.new(3, 0.12, 6.4), Color = C(176, 140, 96), Material = Enum.Material.Fabric, CanCollide = false, CFrame = CFrame.new(x, 0.08, z) * CFrame.Angles(0, yaw, 0) }, folder)
+			local blanket = Util.part({ Name = "Blanket", Size = Vector3.new(2.6, 0.3, 4.2), Color = ({ C(120, 60, 60), C(60, 80, 110), C(90, 90, 70), C(140, 110, 60) })[rng:NextInteger(1, 4)], Material = Enum.Material.Fabric, CanCollide = false, CFrame = CFrame.new(x, 0.4, z + 0.5) * CFrame.Angles(0, yaw, 0) }, folder)
+			pcall(function()
+				local m = Util.person(CFrame.new(x, 0, z), { name = "Sleeping", role = "beggar" })
+				m:PivotTo(CFrame.new(x, 0.75, z - 0.6) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(-90), 0, 0))
+				Util.say(m, "Zzzz...", 4, true)
+				if rng:NextNumber() < 0.5 then -- a tin bowl with a few coins
+					Util.part({ Name = "BegBowl", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 1.2, 1.2), Color = C(150, 150, 158), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(x + math.cos(yaw) * 2.6, 0.2, z - math.sin(yaw) * 2.6) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
+				end
+			end)
+			made += 1
+			if made % 5 == 0 then
+				task.wait()
+			end
+		end
+	end
+end
+
+-- a street dance number with a boombox: filmy hand-in-the-air choreography
+local function dancers(folder, rng)
+	for g = 1, 5 do
+		local c = Landmarks.place(8, 70, 200)
+		if c then
+			Util.part({ Name = "Boombox", Size = Vector3.new(2.6, 1.4, 1), Color = C(30, 30, 34), Material = Enum.Material.SmoothPlastic, CFrame = CFrame.new(c.X, 0.8, c.Z - 3) }, folder)
+			Util.part({ Name = "Speaker", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 0.9, 0.9), Color = C(90, 90, 94), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(c.X - 0.7, 0.8, c.Z - 3.55) * CFrame.Angles(0, math.rad(90), 0) }, folder)
+			local lead
+			for k = 1, 5 do
+				pcall(function()
+					local row, col = math.floor((k - 1) / 3), (k - 1) % 3
+					local p = c + Vector3.new((col - 1) * 3.2, 0, row * 3.4 - 0.5)
+					local m = Util.person(CFrame.lookAt(p, p + Vector3.new(0, 0, -1)), { name = "Dancer", role = "citizen" })
+					Util.setActivity(m, "dance")
+					m:SetAttribute("Phase", k * 0.35 * (g % 2 + 1))
+					lead = lead or m
+				end)
+			end
+			if lead then
+				Util.say(lead, ({ "Ek, do, teen, char!", "Hero entry! Slow motion!", "Everyone, hook step!" })[(g % 3) + 1], 5)
+			end
+			task.wait()
+		end
+	end
+end
+
+-- a film shoot in the street: camera, reflector, a director who is never happy
+local function filmShoot(folder, rng)
+	local c = Landmarks.place(10, 75, 190)
+	if not c then
+		return
+	end
+	local function P(props, ox, oy, oz)
+		props.CFrame = CFrame.new(c.X + ox, oy, c.Z + oz) * (props.rot or CFrame.new())
+		props.rot = nil
+		return Util.part(props, folder)
+	end
+	for k = 0, 2 do -- tripod legs
+		local a = k / 3 * math.pi * 2
+		P({ Size = Vector3.new(0.25, 4.2, 0.25), Color = C(40, 40, 44), Material = Enum.Material.Metal, rot = CFrame.new(math.cos(a) * 0.9, 0, math.sin(a) * 0.9) * CFrame.Angles(math.sin(a) * 0.3, 0, -math.cos(a) * 0.3) }, 0, 2.1, 0)
+	end
+	P({ Name = "FilmCamera", Size = Vector3.new(1.6, 1.4, 2.6), Color = C(30, 30, 34), Material = Enum.Material.SmoothPlastic }, 0, 4.9, 0)
+	P({ Size = Vector3.new(1.0, 1.0, 1.4), Color = C(20, 20, 22), Material = Enum.Material.SmoothPlastic }, 0, 4.9, -1.8)
+	P({ Name = "Reflector", Size = Vector3.new(5, 5, 0.2), Color = C(225, 225, 230), Material = Enum.Material.Metal, rot = CFrame.Angles(-0.15, 0.5, 0) }, 9, 3.2, -4)
+	local chair = P({ Name = "DirectorChair", Size = Vector3.new(1.8, 0.3, 1.8), Color = C(150, 40, 40), Material = Enum.Material.Fabric }, -5, 2, 2)
+	P({ Size = Vector3.new(1.8, 1.8, 0.2), Color = C(150, 40, 40), Material = Enum.Material.Fabric }, -5, 3, 2.9)
+	local board = P({ Name = "Clapperboard", Size = Vector3.new(3, 2, 0.2), Color = C(24, 24, 26), Material = Enum.Material.SmoothPlastic }, 3, 2.4, -2)
+	Util.billboard(board, "SCENE 12  TAKE 7", { y = 0, w = 200, h = 28, color = C(255, 255, 255), maxDist = 60 })
+	pcall(function()
+		local dir = Util.person(CFrame.lookAt(c + Vector3.new(-3.5, 0, 2), c + Vector3.new(6, 0, -4)), { name = "Director", role = "citizen" })
+		Util.say(dir, "Cut! Again! More emotion! Where is the rain machine?", 5)
+		local hero = Util.person(CFrame.lookAt(c + Vector3.new(6, 0, -5), c + Vector3.new(0, 0, 0)), { name = "Hero", role = "citizen" })
+		Util.setActivity(hero, "dance")
+		local crew = Util.person(CFrame.lookAt(c + Vector3.new(8, 0, -2.4), c + Vector3.new(6, 0, -5)), { name = "Light boy", role = "citizen" })
+		Util.say(crew, "Reflector is heavy, sir.", 4)
+	end)
+end
+
+-- a small slum school: tin roof, a blackboard, benches, a teacher and a lot of children
+local function school(folder, rng)
+	local c = Landmarks.place(13, 80, 200)
+	if not c then
+		return
+	end
+	local function P(props, ox, oy, oz)
+		props.CFrame = CFrame.new(c.X + ox, oy, c.Z + oz)
+		return Util.part(props, folder)
+	end
+	P({ Name = "SchoolFloor", Size = Vector3.new(22, 0.4, 14), Color = C(150, 140, 126), Material = Enum.Material.Concrete }, 0, 0.2, 0)
+	for _, e in { { 0, 7, 22, 0.5 }, { -11, 0, 0.5, 14 }, { 11, 0, 0.5, 14 } } do
+		P({ Name = "SchoolWall", Size = Vector3.new(e[3], 7, e[4]), Color = C(190, 168, 120), Material = Enum.Material.Concrete }, e[1], 3.9, e[2])
+	end
+	P({ Size = Vector3.new(7.5, 7, 0.5), Color = C(190, 168, 120), Material = Enum.Material.Concrete }, -7.25, 3.9, -7)
+	P({ Size = Vector3.new(7.5, 7, 0.5), Color = C(190, 168, 120), Material = Enum.Material.Concrete }, 7.25, 3.9, -7)
+	P({ Size = Vector3.new(7, 2.4, 0.5), Color = C(190, 168, 120), Material = Enum.Material.Concrete }, 0, 5.9, -7)
+	P({ Name = "SchoolRoof", Size = Vector3.new(24, 0.4, 16), Color = C(120, 130, 140), Material = Enum.Material.CorrodedMetal }, 0, 7.6, 0)
+	local board = P({ Name = "Blackboard", Size = Vector3.new(9, 3.6, 0.2), Color = C(30, 52, 40), Material = Enum.Material.SmoothPlastic }, 0, 4.2, 6.6)
+	Ads.text(board, "2 + 2 = ?\nMonsoon: why it rains in class", Enum.NormalId.Front, nil, 30)
+	for r = 0, 2 do
+		for k = -2, 2 do
+			P({ Name = "Bench", Size = Vector3.new(2.6, 1.4, 1.4), Color = C(130, 96, 62), Material = Enum.Material.WoodPlanks }, k * 3.6, 0.9, -3 + r * 3)
+		end
+	end
+	local sign = P({ Size = Vector3.new(14, 1.8, 0.3), Color = C(250, 244, 220), Material = Enum.Material.SmoothPlastic }, 0, 9.4, -7.4)
+	Ads.text(sign, "BASTI PRIMARY SCHOOL\nTin Roof Division", Enum.NormalId.Front, nil, 30)
+	sign.Color = C(40, 70, 120)
+	pcall(function()
+		local t = Util.person(CFrame.lookAt(c + Vector3.new(0, 0.4, 5), c + Vector3.new(0, 0.4, -2)), { name = "Teacher", role = "citizen" })
+		Util.say(t, "Quiet! Page twelve. Whoever is talking, stop.", 5)
+		for k = 1, 9 do
+			local kid = Util.person(CFrame.lookAt(c + Vector3.new(((k - 1) % 5 - 2) * 3.6, 0.4, -3.9 + math.floor((k - 1) / 5) * 3), c + Vector3.new(0, 0.4, 6)), { name = "Student", role = "citizen" })
+			kid:ScaleTo(0.65)
+			if k % 4 == 0 then
+				Util.say(kid, ({ "Teacher, he copied!", "May I go out?", "I forgot my homework. The cow ate it." })[(k % 3) + 1], 4)
+			end
+		end
+	end)
+	-- the yard: a cricket stump and a ball
+	P({ Name = "Stumps", Size = Vector3.new(0.6, 2.4, 0.6), Color = C(200, 170, 110), Material = Enum.Material.Wood, CanCollide = false }, 14, 1.2, 0)
+	for _, dz in { -0.5, 0.5 } do
+		P({ Size = Vector3.new(0.2, 2.4, 0.2), Color = C(200, 170, 110), Material = Enum.Material.Wood, CanCollide = false }, 14, 1.2, dz)
+	end
+end
+
+-- big lattice cell/radio towers with panel antennas, dishes and a blinking red light
+local function towers(folder, rng)
+	local made, tries = 0, 0
+	while made < 9 and tries < 400 do
+		tries += 1
+		local x, z = rng:NextNumber(-320, 320), rng:NextNumber(-430, 270)
+		if openAt(x, z, 16) and not Neighborhood.onRoad(x, z, 6) and not Neighborhood.inRect(x + 6, z) and not Neighborhood.inRect(x - 6, z) and not Neighborhood.inRect(x, z + 6) and not Neighborhood.inRect(x, z - 6) then
+			local tall = made < 2 and 64 or 42
+			local sections = math.floor(tall / 8)
+			for sct = 1, sections do
+				local k = 1 - (sct - 1) / (sections + 2)
+				local half = 3.4 * k
+				local y0 = (sct - 1) * 8
+				for _, sx in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						Util.part({ Name = "TowerLeg", Size = Vector3.new(0.4, 8, 0.4), Color = C(150, 150, 154), Material = Enum.Material.Metal, CFrame = CFrame.new(x + sx * half, y0 + 4, z + sz * half) }, folder)
+					end
+				end
+				for _, e in { { 0, -half, half * 2, 0.2 }, { 0, half, half * 2, 0.2 }, { -half, 0, 0.2, half * 2 }, { half, 0, 0.2, half * 2 } } do
+					Util.part({ Name = "TowerBrace", Size = Vector3.new(e[3], 0.25, e[4]), Color = C(140, 140, 146), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(x + e[1], y0 + 8, z + e[2]) }, folder)
+				end
+				Util.part({ Name = "TowerCross", Size = Vector3.new(half * 2.4, 0.2, 0.2), Color = C(140, 140, 146), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(x, y0 + 4, z) * CFrame.Angles(0, math.rad(45), math.rad(18)) }, folder)
+			end
+			for k = 0, 2 do -- panel antennas around the top
+				local a = k / 3 * math.pi * 2
+				Util.part({ Name = "PanelAntenna", Size = Vector3.new(1.2, 3.4, 0.4), Color = C(225, 225, 228), Material = Enum.Material.SmoothPlastic, CanCollide = false, CFrame = CFrame.new(x + math.cos(a) * 2.2, tall - 3, z + math.sin(a) * 2.2) * CFrame.Angles(0, -a + math.pi / 2, 0) }, folder)
+			end
+			Util.part({ Name = "TowerDish", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 3.6, 3.6), Color = C(235, 235, 238), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(x + 2.4, tall - 8, z) * CFrame.Angles(0, 0, 0) }, folder)
+			local beacon = Util.part({ Name = "Beacon", Shape = Enum.PartType.Ball, Size = Vector3.new(1.2, 1.2, 1.2), Color = C(255, 40, 30), Material = Enum.Material.Neon, CanCollide = false, CFrame = CFrame.new(x, tall + 1, z) }, folder)
+			Util.part({ Size = Vector3.new(0.2, 3, 0.2), Color = C(150, 150, 154), CanCollide = false, CFrame = CFrame.new(x, tall + 1.5, z) }, folder)
+			task.spawn(function()
+				while beacon.Parent do
+					beacon.Transparency = 0
+					task.wait(0.8)
+					beacon.Transparency = 0.85
+					task.wait(0.8)
+				end
+			end)
+			Neighborhood.addRect(x, z, 10, 10)
+			made += 1
 		end
 	end
 end
@@ -260,7 +446,7 @@ function Streetlife.init(map)
 	folder.Name = "Streetlife"
 	folder.Parent = map.world
 	local rng = Random.new(8181)
-	for name, fn in { potholes = potholes, grass = grass, mopeds = mopeds, busStops = busStops, billboards = billboards } do
+	for name, fn in { potholes = potholes, grass = grass, mopeds = mopeds, busStops = busStops, billboards = billboards, fires = fires, homeless = homeless, dancers = dancers, filmShoot = filmShoot, school = school, towers = towers } do
 		task.spawn(guard, name, fn, folder, rng)
 	end
 end

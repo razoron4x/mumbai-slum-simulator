@@ -70,6 +70,23 @@ local function zonePoint(zone)
 	return Vector3.new(x, 0, z)
 end
 
+-- elders walk slowly with a cane; some are children who run about
+local function flavor(npc)
+	local r = math.random()
+	if r < 0.09 then
+		Util.addCane(npc)
+		npc:SetAttribute("Speed", 0.55)
+	elseif r < 0.2 then
+		local c0, s0 = npc:GetBoundingBox()
+		local foot0 = c0.Position.Y - s0.Y / 2
+		npc:ScaleTo(0.62)
+		local c1, s1 = npc:GetBoundingBox()
+		npc:PivotTo(npc:GetPivot() + Vector3.new(0, foot0 - (c1.Position.Y - s1.Y / 2), 0))
+		npc:SetAttribute("Speed", 1.5)
+		npc:SetAttribute("Kid", true)
+	end
+end
+
 -- ===== crowd density caps (keep alleys and lanes walkable) =====
 local walkerSet = {}
 local function crowded(pos, limit, radius, skip)
@@ -160,6 +177,7 @@ local function tileWalker()
 	end
 	local npc = Util.person(CFrame.new(home), { name = "Walker", role = "citizen" })
 	walkerSet[npc] = true
+	flavor(npc)
 	task.spawn(function()
 		task.wait(math.random() * 8)
 		while npc.Parent do
@@ -174,11 +192,11 @@ local function tileWalker()
 				if nxt then
 					local d = (flat(nxt) - flat(cur)).Magnitude
 					if d > 3 then
-						Util.tweenModel(npc, CFrame.lookAt(nxt, nxt + (nxt - flat(cur))), d / 5).Completed:Wait()
+						Util.tweenModel(npc, CFrame.lookAt(nxt, nxt + (nxt - flat(cur))), d / (5 * (npc:GetAttribute("Speed") or 1))).Completed:Wait()
 					end
 				end
 				if math.random() < 0.05 then
-					Util.say(npc, CULTURE_LINES[math.random(#CULTURE_LINES)], 3)
+					Util.say(npc, npc:GetAttribute("Kid") and ({ "Catch me if you can!", "Race you to the corner!", "Mummy said no running. I'm running." })[math.random(3)] or CULTURE_LINES[math.random(#CULTURE_LINES)], 3)
 				end
 				task.wait(math.random(2, 7))
 			end
@@ -203,6 +221,7 @@ local function walker()
 	end
 	local npc = Util.person(CFrame.new(pos), { name = "Walker", role = "citizen" })
 	walkerSet[npc] = true
+	flavor(npc)
 	task.spawn(function()
 		task.wait(math.random() * 8)
 		while npc.Parent do
@@ -219,7 +238,7 @@ local function walker()
 				end
 				local d = crowded(nxt, lim, 10, npc) and 0 or (flat(nxt) - flat(cur)).Magnitude
 				if d > 3 then
-					Util.tweenModel(npc, CFrame.lookAt(nxt, nxt + (nxt - flat(cur))), d / 5).Completed:Wait()
+					Util.tweenModel(npc, CFrame.lookAt(nxt, nxt + (nxt - flat(cur))), d / (5 * (npc:GetAttribute("Speed") or 1))).Completed:Wait()
 				end
 				if math.random() < 0.06 then
 					Util.say(npc, CULTURE_LINES[math.random(#CULTURE_LINES)], 3)
@@ -554,7 +573,7 @@ function Crowds.init(map, Combat, Plots)
 			end
 		end)
 		for i = 1, Config.WALKERS or 210 do
-			if i % 10 < 6 then
+			if i % 10 < 5 then
 				if not tileWalker() then
 					walker()
 				end

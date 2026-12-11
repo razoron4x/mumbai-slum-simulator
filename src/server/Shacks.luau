@@ -4,6 +4,9 @@
 -- complain when you walk in on them. Neighborhood hands us its footprint reserver via Shacks.addRect.
 local Players = game:GetService("Players")
 local Util = require(script.Parent.Util)
+local State = require(script.Parent.State)
+local Ads = require(script.Parent.Ads)
+local Props = require(script.Parent.Props)
 
 local CollectionService = game:GetService("CollectionService")
 local Shacks = {}
@@ -20,6 +23,8 @@ local CONTAINERS = { C(150, 50, 40), C(40, 90, 120), C(70, 110, 70), C(190, 150,
 local PAINTS = { C(230, 90, 120), C(70, 170, 200), C(240, 190, 60), C(110, 190, 110), C(235, 130, 50), C(150, 100, 200), C(60, 120, 200), C(240, 240, 230), C(210, 60, 60), C(60, 190, 160) }
 local PLASTERS = { C(205, 190, 155), C(190, 160, 130), C(165, 190, 180), C(215, 170, 150), C(165, 165, 158), C(225, 205, 120) }
 local curLedges = {} -- balcony / rooftop standing spots (local space) collected while a building is built
+Shacks.drips = {} -- { pos } spots where something drips from a wall
+local rooftopBoards = 0
 local ledgeQ = {} -- world-space spots queued for upper-floor residents
 
 local function pick(rng, t)
@@ -38,7 +43,7 @@ local COMPLAINTS = {
 	"I used to want a bigger house. Now I just want a dry one.",
 }
 local LEDGE_LINES = { "Fresh air up here. Sort of.", "I can see my cousin's roof from here!", "The view is great. The smell is not.", "Bring chai up if you're coming!", "Mind the ladder, it wobbles." }
-local THROW_LINES = { "Watch out below!", "Heads up!", "Incoming!", "Sorry, sorry! Bag coming down!", "Nobody is under there, right?" }
+local THROW_LINES = { "Watch out below!", "Heads up!", "Incoming!", "Sorry, sorry! Coming down!", "Nobody is under there, right?" }
 local INTRUDER = {
 	"HEY! What are you doing in my home?!",
 	"Excuse me?! This is a private home!",
@@ -432,7 +437,58 @@ KINDS.brick = function(P, rng)
 	return w, d, y, 0.4, nil, -w / 2 - 1.3
 end
 
-local FACE_KINDS = { "pallet", "tin", "stilt", "tall", "stack", "stack", "stack", "ply", "ply", "ply", "ply", "brick", "brick", "brick", "container" }
+-- two- or three-storey home you can actually walk up: interior ramp-stairs, a front door on every floor opening onto
+-- a balcony, and a roof terrace (a "moon roof") with a parapet.
+KINDS.house = function(P, rng)
+	local w, d = rng:NextNumber(8.2, 9.6), rng:NextNumber(8.2, 9.6)
+	local floors = rng:NextInteger(2, 3)
+	local fh = 5.8
+	local doorX = -w / 4
+	local tint = pick(rng, PAINTS)
+	P({ Size = Vector3.new(w, 0.4, d), Color = C(76, 68, 60), Material = Enum.Material.Concrete }, CFrame.new(0, 0.2, 0))
+	room(P, rng, w, d, fh, "plank", nil, doorX, 3)
+	P({ Size = Vector3.new(w + 0.1, 1.4, 0.2), Color = tint, Material = Enum.Material.WoodPlanks, CanCollide = false }, CFrame.new(0, 3.4, -d / 2 - 0.25))
+	local slotX0 = w / 2 - 3.6
+	local function slab(y, withSlot)
+		if withSlot then
+			P({ Name = "Floor", Size = Vector3.new(slotX0 + w / 2, 0.5, d), Color = C(110, 86, 60), Material = Enum.Material.WoodPlanks }, CFrame.new((slotX0 - w / 2) / 2, y - 0.25, 0))
+			P({ Name = "Landing", Size = Vector3.new(3.6, 0.5, 2.2), Color = C(110, 86, 60), Material = Enum.Material.WoodPlanks }, CFrame.new(w / 2 - 1.8, y - 0.25, d / 2 - 1.1))
+		else
+			P({ Name = "Floor", Size = Vector3.new(w, 0.5, d), Color = C(110, 86, 60), Material = Enum.Material.WoodPlanks }, CFrame.new(0, y - 0.25, 0))
+		end
+	end
+	local function ramp(y0)
+		local a = Vector3.new(w / 2 - 1.8, y0, -d / 2 + 0.8)
+		local b = Vector3.new(w / 2 - 1.8, y0 + fh, d / 2 - 2.2)
+		local cf = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -0.25, 0)
+		P({ Name = "Stairs", Size = Vector3.new(3.2, 0.5, (b - a).Magnitude), Color = C(120, 92, 62), Material = Enum.Material.WoodPlanks }, cf)
+	end
+	for f = 1, floors do
+		local y = f * fh
+		ramp((f - 1) * fh)
+		slab(y, true)
+		if f < floors then
+			room(function(props, cf) return P(props, CFrame.new(0, y, 0) * cf) end, rng, w, d, fh - 0.5, "plank", nil, doorX, 3)
+			P({ Size = Vector3.new(w * 0.8, 0.3, 1.8), Color = pick(rng, PLANKS), Material = Enum.Material.WoodPlanks }, CFrame.new(0, y + 0.15, -d / 2 - 0.9))
+			P({ Size = Vector3.new(w * 0.8, 0.9, 0.1), Color = C(200, 190, 160), Material = Enum.Material.Fabric, CanCollide = false }, CFrame.new(0, y + 0.8, -d / 2 - 1.75))
+			table.insert(curLedges, Vector3.new(rng:NextNumber(-w / 4, w / 4), y + 0.3, -d / 2 - 0.9))
+		end
+	end
+	local top = floors * fh
+	-- roof terrace parapet (jumpable), a stair-head shed, and a spot to stand
+	for _, e in { { 0, d / 2, w, 0.3 }, { 0, -d / 2, w, 0.3 }, { w / 2, 0, 0.3, d }, { -w / 2, 0, 0.3, d } } do
+		P({ Name = "Parapet", Size = Vector3.new(e[3], 1.1, e[4]), Color = pick(rng, PLANKS), Material = Enum.Material.WoodPlanks }, CFrame.new(e[1], top + 0.55, e[2]))
+	end
+	P({ Size = Vector3.new(w * 0.5, 0.15, d * 0.4), Color = pick(rng, TARPS), Material = Enum.Material.Fabric }, CFrame.new(-w / 4, top + 4, -d / 4) * CFrame.Angles(0.25, 0, 0))
+	for _, sx in { -1, 1 } do
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 0.25, 0.25), Color = pick(rng, BRANCH), Material = Enum.Material.Wood, CanCollide = false }, CFrame.new(-w / 4 + sx * w * 0.2, top + 2, -d / 2 + 0.3) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	table.insert(curLedges, Vector3.new(-w / 4, top + 0.45, 0))
+	table.insert(curLedges, Vector3.new(0, top + 0.45, d / 6))
+	return w, d, top, 0.4, nil, -w / 2 - 1.3
+end
+
+local FACE_KINDS = { "house", "house", "house", "pallet", "tin", "stilt", "tall", "stack", "stack", "stack", "ply", "ply", "ply", "ply", "brick", "brick", "brick", "container" }
 local ACTIVITIES = { "cook", "tv", "sleep", "sit", "cook", "tv" }
 
 function Shacks.tent(folder, rng, x, z)
@@ -463,6 +519,96 @@ function Shacks.tent(folder, rng, x, z)
 	table.insert(queue, { cf = cf * CFrame.new(0.4, 0, 0.4), kind = "tent", activity = "tent", role = "beggar", pos = {} })
 end
 
+local CLOTHES = { C(230, 90, 120), C(70, 170, 200), C(240, 190, 60), C(110, 190, 110), C(235, 130, 50), C(240, 240, 230), C(150, 100, 200) }
+
+-- roof gear, wall posters, cable stubs, broken pipes, clotheslines and parked bikes for one building
+local function decor(folder, cf, P, rng, w, d, h)
+	local function world(v)
+		return (cf * CFrame.new(v)).Position
+	end
+	-- satellite dish and TV aerial
+	if h >= 8 and rng:NextNumber() < 0.55 then
+		local dx, dz = rng:NextNumber(-w / 3, w / 3), rng:NextNumber(-d / 3, d / 3)
+		P({ Size = Vector3.new(0.25, 1.4, 0.25), Color = C(90, 90, 94), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(dx, h + 1.1, dz))
+		P({ Name = "Dish", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.8, 2.8), Color = rng:NextNumber() < 0.5 and C(225, 225, 228) or C(200, 90, 60), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(dx, h + 2.1, dz) * CFrame.Angles(0, rng:NextNumber(0, 6), 0) * CFrame.Angles(0.7, 0, 0) * CFrame.Angles(0, 0, math.rad(90)))
+		P({ Size = Vector3.new(0.2, 0.2, 0.9), Color = C(40, 40, 44), CanCollide = false }, CFrame.new(dx, h + 2.9, dz - 0.6))
+	end
+	if h >= 8 and rng:NextNumber() < 0.45 then
+		local ax, az = rng:NextNumber(-w / 3, w / 3), rng:NextNumber(-d / 3, d / 3)
+		local mh = rng:NextNumber(5, 9)
+		P({ Size = Vector3.new(0.2, mh, 0.2), Color = C(70, 70, 74), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(ax, h + mh / 2, az))
+		for k = 1, 3 do
+			P({ Size = Vector3.new(3.2 - k * 0.5, 0.12, 0.12), Color = C(150, 150, 156), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(ax, h + mh - k * 1.2, az))
+		end
+	end
+	-- cables sticking out of the walls like sticks, a few hanging loose
+	if rng:NextNumber() < 0.85 then
+		for _ = 1, rng:NextInteger(2, 5) do
+			local sx = rng:NextNumber() < 0.5 and -1 or 1
+			local len = rng:NextNumber(3, 7)
+			P({ Name = "Cable", Size = Vector3.new(len, 0.12, 0.12), Color = C(14, 14, 16), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false }, CFrame.new(sx * (w / 2 + len / 2 - 0.2), rng:NextNumber(4, math.max(5, h - 1)), rng:NextNumber(-d / 2, d / 2)) * CFrame.Angles(0, 0, sx * rng:NextNumber(0.05, 0.4)))
+		end
+	end
+	-- open pipe jutting out of a wall, dripping
+	if rng:NextNumber() < 0.35 then
+		local sx = rng:NextNumber() < 0.5 and -1 or 1
+		local py, pz = rng:NextNumber(4, math.max(5, math.min(h - 1, 9))), rng:NextNumber(-d / 3, d / 3)
+		local len = rng:NextNumber(2.5, 4.5)
+		P({ Name = "ExposedPipe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(len, 0.8, 0.8), Color = rng:NextNumber() < 0.5 and C(122, 84, 58) or C(110, 112, 116), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(sx * (w / 2 + len / 2 - 0.3), py, pz))
+		local tipL = Vector3.new(sx * (w / 2 + len - 0.3), py - 0.3, pz)
+		local tip = P({ Name = "DripTip", Size = Vector3.new(0.3, 0.3, 0.3), Transparency = 1, CanCollide = false }, CFrame.new(tipL))
+		local em = Instance.new("ParticleEmitter")
+		em.Color = ColorSequence.new(C(96, 104, 84))
+		em.Size = NumberSequence.new(0.25, 0.15)
+		em.Lifetime = NumberRange.new(0.6, 0.9)
+		em.Rate = 3
+		em.Speed = NumberRange.new(0, 0.5)
+		em.Acceleration = Vector3.new(0, -30, 0)
+		em.EmissionDirection = Enum.NormalId.Bottom
+		em.Parent = tip
+		if #Shacks.drips < 90 then
+			table.insert(Shacks.drips, { pos = world(tipL), last = 0 })
+		end
+	end
+	-- clothesline strung to a post, with clothes on it
+	if rng:NextNumber() < 0.4 then
+		local sx = rng:NextNumber() < 0.5 and -1 or 1
+		local zl = rng:NextNumber(-d / 3, d / 3)
+		P({ Size = Vector3.new(0.3, 6, 0.3), Color = C(90, 70, 50), Material = Enum.Material.Wood, CanCollide = false }, CFrame.new(sx * (w / 2 + 6.2), 3, zl))
+		P({ Size = Vector3.new(6.2, 0.06, 0.06), Color = C(220, 210, 190), CanCollide = false }, CFrame.new(sx * (w / 2 + 3.1), 5.4, zl))
+		for k = 1, 4 do
+			P({ Size = Vector3.new(0.9, 1.5, 0.08), Color = CLOTHES[rng:NextInteger(1, #CLOTHES)], Material = Enum.Material.Fabric, CanCollide = false }, CFrame.new(sx * (w / 2 + k * 1.15), 4.6, zl))
+		end
+	end
+	-- a film poster pasted on a side wall
+	if rng:NextNumber() < 0.3 then
+		local sx = rng:NextNumber() < 0.5 and -1 or 1
+		local pd = Ads.POSTERS[rng:NextInteger(1, #Ads.POSTERS)]
+		local poster = P({ Name = "FilmPoster", Size = Vector3.new(0.12, 3.8, 2.8), Color = pd[3], Material = Enum.Material.SmoothPlastic, CanCollide = false }, CFrame.new(sx * (w / 2 + 0.1), 3.6, rng:NextNumber(-d / 4, d / 4)))
+		Ads.text(poster, pd[1] .. "\n\n" .. pd[2], sx > 0 and Enum.NormalId.Right or Enum.NormalId.Left, nil, 30)
+	end
+	-- parked bike leaning by the door
+	if rng:NextNumber() < 0.16 then
+		local p = world(Vector3.new(rng:NextNumber(-w / 3, w / 3), 0, -d / 2 - 2.8))
+		local yaw = math.atan2(-cf.LookVector.X, -cf.LookVector.Z) + math.rad(90)
+		if rng:NextNumber() < 0.5 then
+			Props.moped(folder, rng, p.X, p.Z, yaw)
+		else
+			Props.bicycle(folder, rng, p.X, p.Z, yaw)
+		end
+	end
+	-- rooftop billboard on a few tall ones
+	if h >= 12 and rooftopBoards < 26 and rng:NextNumber() < 0.12 then
+		rooftopBoards += 1
+		local ad = Ads.BOARDS[rng:NextInteger(1, #Ads.BOARDS)]
+		for _, sx in { -3.4, 3.4 } do
+			P({ Size = Vector3.new(0.4, 3.6, 0.4), Color = C(70, 68, 66), Material = Enum.Material.Metal }, CFrame.new(sx, h + 1.8, 0))
+		end
+		local panel = P({ Name = "RooftopBoard", Size = Vector3.new(9, 4.5, 0.4), Color = ad[2], Material = Enum.Material.SmoothPlastic }, CFrame.new(0, h + 5.4, 0))
+		Ads.text(panel, ad[1], Enum.NormalId.Front, nil, 30)
+	end
+end
+
 function Shacks.build(folder, rng, x, z, kind)
 	kind = kind or pick(rng, FACE_KINDS)
 	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(rng:NextNumber(-8, 8)), 0)
@@ -477,7 +623,13 @@ function Shacks.build(folder, rng, x, z, kind)
 			table.insert(ledgeQ, { pos = (cf * CFrame.new(v)).Position, look = cf.LookVector, roof = v.Y >= h })
 		end
 	end
+	if kind ~= "pallet" and kind ~= "container" then
+		pcall(decor, folder, cf, P, rng, w, d, h)
+	end
 	if ladderX then
+		local sgn = ladderX >= 0 and 1 or -1
+		local lbase = (cf * CFrame.new(sgn * (w / 2 + 0.3), 0, rng:NextNumber(-d / 3, d / 3))).Position
+		Util.ladder(folder, lbase, h + 0.8, cf.RightVector * sgn)
 		local ladder = Instance.new("TrussPart")
 		ladder.Name = "Ladder"
 		ladder.Anchored = true
@@ -573,7 +725,7 @@ function Shacks.spawnResidents()
 		end
 		local throwers, placed = {}, 0
 		for _, l in ledgeQ do
-			if placed >= 110 then
+			if placed >= 170 then
 				break
 			end
 			local ok, err = pcall(function()
@@ -607,18 +759,56 @@ function Shacks.spawnResidents()
 					end
 					if near then
 						Util.say(t.m, THROW_LINES[math.random(#THROW_LINES)], 2.5)
+						local water = math.random() < 0.35
 						local bag = Instance.new("Part")
-						bag.Name = "TossedTrash"
+						bag.Name = water and "TossedWater" or "TossedTrash"
 						bag.Shape = Enum.PartType.Ball
-						bag.Size = Vector3.new(1, 0.9, 1)
-						bag.Color = math.random() < 0.5 and C(25, 25, 28) or C(120, 110, 90)
-						bag.Material = Enum.Material.SmoothPlastic
+						bag.Size = water and Vector3.new(1.3, 1.3, 1.3) or Vector3.new(1, 0.9, 1)
+						bag.Color = water and C(110, 118, 84) or (math.random() < 0.5 and C(25, 25, 28) or C(120, 110, 90))
+						bag.Transparency = water and 0.35 or 0
+						bag.Material = water and Enum.Material.Glass or Enum.Material.SmoothPlastic
 						bag.CanCollide = false
-						bag.CanTouch = false
 						bag.CFrame = CFrame.new(t.pos + Vector3.new(0, 3.2, 0) + t.out * 1.2)
 						bag.AssemblyLinearVelocity = t.out * math.random(7, 12) + Vector3.new(0, math.random(6, 11), 0)
 						bag.Parent = workspace
+						local spent = false
+						bag.Touched:Connect(function(hit)
+							if spent then
+								return
+							end
+							local pl = Players:GetPlayerFromCharacter(hit.Parent)
+							local hum = pl and hit.Parent:FindFirstChildOfClass("Humanoid")
+							if hum then
+								spent = true
+								hum:TakeDamage(water and 2 or 5)
+								State.notify(pl, water and "Dirty water, straight from a balcony." or "Something just hit you. It was trash.", C(255, 200, 150))
+								bag:Destroy()
+							end
+						end)
 						game:GetService("Debris"):AddItem(bag, 6)
+					end
+				end
+			end
+		end
+	end)
+	task.spawn(function()
+		local told = {}
+		while true do
+			task.wait(1.2)
+			for _, pl in Players:GetPlayers() do
+				local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+				local hum = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
+				if hrp and hum then
+					for _, dp in Shacks.drips do
+						local dx, dz = hrp.Position.X - dp.pos.X, hrp.Position.Z - dp.pos.Z
+						if dx * dx + dz * dz < 4 and hrp.Position.Y < dp.pos.Y and hrp.Position.Y > dp.pos.Y - 9 and os.clock() > dp.last then
+							dp.last = os.clock() + 6
+							hum:TakeDamage(1)
+							if os.clock() > (told[pl] or 0) then
+								told[pl] = os.clock() + 15
+								State.notify(pl, "Something dripped on your head. Do not ask what.", C(200, 220, 170))
+							end
+						end
 					end
 				end
 			end
