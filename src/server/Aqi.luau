@@ -49,7 +49,7 @@ function Aqi.init(map)
 	end
 	local mz = Districts.maze
 	if mz then
-		add("MazeDistrict", 3, 360, mz.x1, mz.x2, mz.z1, mz.z2)
+		add("MazeDistrict", 2, 300, mz.x1, mz.x2, mz.z1, mz.z2)
 	end
 	local f = Landmarks.factory
 	if f then
@@ -76,6 +76,12 @@ function Aqi.init(map)
 		p:SetAttribute("ThugBonus", L.thugBonus)
 		p.Parent = folder
 		CollectionService:AddTag(p, "AqiZone")
+		-- the pollution system (Pollution.luau) reads these tags
+		if z.tier == 3 then
+			CollectionService:AddTag(p, "AQIHazardous")
+		elseif z.tier == 2 then
+			CollectionService:AddTag(p, "AQIDangerous")
+		end
 	end
 end
 

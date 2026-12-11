@@ -7,6 +7,7 @@ local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 local Tutorial = require(script.Parent.Tutorial)
 local Story = require(script.Parent.Story)
+local Pollution = require(script.Parent.Pollution)
 
 local Loot = {}
 local lastBag = {} -- [Player] = os.clock()
@@ -48,8 +49,12 @@ function Loot.roll(minOrder, player)
 	end
 	local rarity = rollRarity(minOrder or 1)
 	local pf = player and State.get(player)
+	local zone = player and Pollution.tierOf(player) or "normal"
+	if zone == "hazardous" then
+		minOrder = math.max(minOrder or 1, 2)
+	end
 	local statLuck = pf and pf.stats and pf.stats.luck > 0 and math.random() < 0.03 * pf.stats.luck
-	if statLuck or (player and Loot.lucky[player] and Loot.lucky[player] > os.clock()) then
+	if zone == "hazardous" or (zone == "dangerous" and math.random() < 0.35) or statLuck or (player and Loot.lucky[player] and Loot.lucky[player] > os.clock()) then
 		-- luck buff: roll twice, keep the better rarity
 		local second = rollRarity(minOrder or 1)
 		if Config.Rarities[second].order > Config.Rarities[rarity].order then

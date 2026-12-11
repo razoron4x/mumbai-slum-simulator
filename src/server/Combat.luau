@@ -288,6 +288,7 @@ local function dropPickup(position, id, count, life)
 		end
 	end)
 	Debris:AddItem(part, life or 25)
+	return part
 end
 Combat.dropPickup = dropPickup
 
@@ -696,6 +697,17 @@ function Combat.nearestTarget(player, range, from)
 	return best
 end
 
+-- the best melee weapon in your stash boosts your hits
+function Combat.weaponMult(player)
+	local best = 1
+	for id, mult in Config.WeaponMult do
+		if mult > best and State.count(player, id) > 0 then
+			best = mult
+		end
+	end
+	return best
+end
+
 local PUNCH_LINES = { "Ow! Hey!", "What was that for?!", "Arre! Why?!", "I'm calling the police!", "Ouch, my chai!" }
 function Combat.punchCivilian(player, model, dir)
 	model:SetAttribute("Frozen", true)
@@ -719,8 +731,8 @@ end
 function Combat.strike(player, center, radius, dmg, opts)
 	opts = opts or {}
 	local pw = power(player)
-	if State.count(player, "knife") > 0 and not opts.noKnife then
-		dmg *= 1.5
+	if not opts.noKnife then
+		dmg *= Combat.weaponMult(player)
 	end
 	local dir = opts.dir or Vector3.new(0, 0, 1)
 	local hits = 0
@@ -818,7 +830,7 @@ local function meleeSwing(player, aim)
 	s.combo = (now - (s.lastMeleeAt or 0) < 1.3) and ((s.combo or 0) % 3 + 1) or 1
 	s.lastMeleeAt = now
 	local finisher = s.combo == 3
-	local knife = State.count(player, "knife") > 0
+	local knife = Combat.weaponMult(player) > 1
 	local icon = knife and "🔪" or style.emoji
 	local bg = Util.billboard(hrp, icon .. (finisher and " COMBO!" or ""), { y = 0.5, w = 140, h = 40, onTop = true })
 	Debris:AddItem(bg, 0.3)

@@ -149,6 +149,23 @@ function Panels.refresh()
 		for _, q in state.daily or {} do
 			label(vaultList, { Size = UDim2.new(1, -6, 0, 22), Text = ("%s %s (%d/%d) ₹%d"):format(q.done and "✅" or "⬜", q.text, q.prog, q.need, q.rupees), TextScaled = false, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left })
 		end
+		label(vaultList, { Size = UDim2.new(1, -6, 0, 24), Text = "⚡ Special Ability (1 equipped, key 1)", TextScaled = false, TextSize = 17, TextColor3 = C(255, 220, 140) })
+		local anyAb = false
+		for key, def in Config.Abilities do
+			if (state.abilities or {})[key] then
+				anyAb = true
+				local row = make("Frame", { Size = UDim2.new(1, -6, 0, 46), BackgroundColor3 = C(55, 50, 45) }, vaultList)
+				corner(row, 8)
+				label(row, { Size = UDim2.new(0.65, 0, 1, 0), Position = UDim2.fromOffset(8, 0), Text = def.emoji .. " " .. def.name .. " (" .. def.cooldown .. "s)", TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 15 })
+				local on = state.ability == key
+				button(row, on and "Equipped" or "Equip", UDim2.new(0.28, 0, 0.7, 0), UDim2.new(0.7, 0, 0.15, 0), on and C(60, 170, 90) or C(230, 130, 40), function()
+					R.EquipAbility:FireServer(key)
+				end)
+			end
+		end
+		if not anyAb then
+			label(vaultList, { Size = UDim2.new(1, -6, 0, 22), Text = "None yet. Spin at the Swami of Special Powers.", TextScaled = false, TextSize = 14, TextColor3 = C(200, 200, 200) })
+		end
 		for key, def in Config.Styles do
 			local have = state.styles[key]
 			local row = make("Frame", { Size = UDim2.new(1, -6, 0, 54), BackgroundColor3 = C(55, 50, 45) }, vaultList)
@@ -277,15 +294,54 @@ spinGo.Activated:Connect(function()
 	end
 end)
 
-R.SpinResult.OnClientEvent:Connect(function(kind, labelText, emoji, symbols, data)
+R.SpinResult.OnClientEvent:Connect(function(kind, labelText, emoji, symbols, data, strip, stripAt)
 	task.spawn(function()
 		spinning = true
-		for i = 1, 22 do
-			reel.Text = symbols[math.random(#symbols)] or "🎰"
-			UI.playSound("rbxasset://sounds/electronicpingshort.wav", 0.25)
-			task.wait(0.04 + i * 0.012)
+		if strip and stripAt then
+			local CARD = 96
+			reel.Text = ""
+			reel.ClipsDescendants = true
+			local holder = make("Frame", { Size = UDim2.fromOffset(#strip * CARD, 80), BackgroundTransparency = 1, Position = UDim2.new(0.5, -CARD / 2 - 12, 0, 0) }, reel)
+			for i, c in strip do
+				local card = make("Frame", { Size = UDim2.fromOffset(CARD - 6, 74), Position = UDim2.fromOffset((i - 1) * CARD + 3, 3), BackgroundColor3 = c.rare and C(90, 60, 130) or C(50, 46, 42) }, holder)
+				corner(card, 8)
+				if c.rare then
+					make("UIStroke", { Color = C(255, 210, 90), Thickness = 2 }, card)
+				end
+				label(card, { Size = UDim2.new(1, 0, 0.6, 0), Text = c.emoji, TextScaled = false, TextSize = 32 })
+				label(card, { Size = UDim2.new(1, 0, 0.4, 0), Position = UDim2.new(0, 0, 0.6, 0), Text = c.pct .. "%", TextScaled = false, TextSize = 14, TextColor3 = C(150, 255, 160) })
+			end
+			-- centre marker
+			local mark = make("Frame", { Size = UDim2.fromOffset(4, 80), Position = UDim2.new(0.5, -2, 0, 0), BackgroundColor3 = C(255, 90, 90), ZIndex = 5 }, reel)
+			local half = reel.AbsoluteSize.X / 2
+			holder.Position = UDim2.fromOffset(half, 0)
+			local target = half - ((stripAt - 1) * CARD + CARD / 2) + math.random(-30, 30)
+			local tw = TweenService:Create(holder, TweenInfo.new(4.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(target, 0) })
+			tw:Play()
+			task.spawn(function()
+				for _ = 1, 26 do
+					UI.playSound("rbxasset://sounds/electronicpingshort.wav", 0.2)
+					task.wait(0.05 + _ * 0.006)
+				end
+			end)
+			tw.Completed:Wait()
+			local win = strip[stripAt]
+			if win.rare then
+				UI.confetti(70)
+			end
+			task.wait(0.4)
+			mark:Destroy()
+			holder:Destroy()
+			reel.Text = emoji
+			reel.TextSize = 56
+		else
+			for i = 1, 22 do
+				reel.Text = symbols[math.random(#symbols)] or "🎰"
+				UI.playSound("rbxasset://sounds/electronicpingshort.wav", 0.25)
+				task.wait(0.04 + i * 0.012)
+			end
+			reel.Text = emoji
 		end
-		reel.Text = emoji
 		UI.playSound(Config.Sounds.reveal, 0.8)
 		UI.notify("🎰 You got: " .. labelText, C(255, 230, 120))
 		UI.confetti(40)
@@ -312,6 +368,9 @@ local function showShop(data)
 		worn[id] = true
 	end
 	for _, w in data.list do
+		if w.spinOnly and not data.owned[w.id] then
+			continue
+		end
 		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 40), BackgroundColor3 = C(55, 50, 45) }, shopList)
 		corner(row, 8)
 		label(row, { Size = UDim2.new(0.55, 0, 1, 0), Position = UDim2.fromOffset(6, 0), Text = ("%s (%s)"):format(w.label, w.slot), TextXAlignment = Enum.TextXAlignment.Left })
@@ -343,6 +402,61 @@ R.OpenPanel.OnClientEvent:Connect(function(kind, data)
 		showSpin(data)
 	elseif kind == "clothes" then
 		showShop(data)
+	elseif kind == "market" then
+		showMarket(data)
+	end
+end)
+
+-- ===== Trade Bazaar (player market) =====
+local market = panel(560, 480)
+label(market, { Size = UDim2.new(1, -120, 0, 40), Position = UDim2.fromOffset(14, 8), Text = "🤝 Trade Bazaar", TextXAlignment = Enum.TextXAlignment.Left })
+button(market, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
+	market.Visible = false
+end)
+local marketInfo = label(market, { Size = UDim2.new(1, -28, 0, 22), Position = UDim2.fromOffset(14, 50), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(120, 255, 140), TextScaled = false, TextSize = 15 })
+label(market, { Size = UDim2.new(0.5, -20, 0, 22), Position = UDim2.fromOffset(14, 76), Text = "Your items (tap to pick)", TextScaled = false, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(255, 220, 140) })
+label(market, { Size = UDim2.new(0.5, -20, 0, 22), Position = UDim2.new(0.5, 6, 0, 76), Text = "For sale", TextScaled = false, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(255, 220, 140) })
+local myList = scroller(market, UDim2.new(0.5, -20, 1, -190), UDim2.fromOffset(14, 100))
+local saleList = scroller(market, UDim2.new(0.5, -20, 1, -112), UDim2.new(0.5, 6, 0, 100))
+local picked = nil
+local priceBox = make("TextBox", { Size = UDim2.new(0.5, -20, 0, 34), Position = UDim2.new(0, 14, 1, -84), BackgroundColor3 = C(55, 50, 45), TextColor3 = C(255, 255, 255), PlaceholderText = "Price in ₹", Text = "", TextSize = 18, Font = Enum.Font.GothamBold, ClearTextOnFocus = false }, market)
+corner(priceBox, 8)
+local listBtn = button(market, "List picked item", UDim2.new(0.5, -20, 0, 34), UDim2.new(0, 14, 1, -44), C(60, 170, 90), function()
+	local price = tonumber(priceBox.Text)
+	if picked and price then
+		R.MarketList:FireServer(picked, math.floor(price))
+	end
+end)
+listBtn.TextSize = 16
+local function showMarket(data)
+	marketInfo.Text = ("You have ₹%d  |  %d%% tax on sales"):format(data.rupees, data.tax * 100)
+	clear(myList)
+	clear(saleList)
+	for _, it in data.items do
+		local b = button(myList, ("%s %s x%d"):format(it.emoji, it.name, it.n), UDim2.new(1, -6, 0, 34), UDim2.new(), picked == it.id and C(230, 130, 40) or C(70, 64, 58), function()
+			picked = it.id
+			showMarket(data)
+		end)
+		b.TextSize = 14
+	end
+	for _, l in data.listings do
+		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 50), BackgroundColor3 = C(55, 50, 45) }, saleList)
+		corner(row, 8)
+		label(row, { Size = UDim2.new(1, -8, 0.5, 0), Position = UDim2.fromOffset(6, 0), Text = ("%s %s"):format(l.emoji, l.name), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 14 })
+		label(row, { Size = UDim2.new(0.5, 0, 0.45, 0), Position = UDim2.new(0, 6, 0.5, 0), Text = ("₹%d · %s"):format(l.price, l.seller), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 12, TextColor3 = C(180, 220, 180) })
+		button(row, l.mine and "Cancel" or "Buy", UDim2.new(0.38, 0, 0.45, 0), UDim2.new(0.6, 0, 0.5, 0), l.mine and C(170, 90, 60) or C(60, 130, 200), function()
+			if l.mine then
+				R.MarketCancel:FireServer(l.id)
+			else
+				R.MarketBuy:FireServer(l.id)
+			end
+		end).TextSize = 13
+	end
+	market.Visible = true
+end
+R.MarketData.OnClientEvent:Connect(function(data)
+	if market.Visible then
+		showMarket(data)
 	end
 end)
 

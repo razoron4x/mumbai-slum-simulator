@@ -432,6 +432,20 @@ local function factory(parent, rng)
 		Landmarks.factory = { pos = Vector3.new(fx, 0, fz) }
 end
 
+-- Clear spot for gameplay buildings that other modules place after the neighbourhood exists. Reserves the footprint.
+local placeRng = Random.new(2026)
+function Landmarks.place(half, rmin, rmax, fallback)
+	local x, z = findSpot(placeRng, half, rmin or 70, rmax or 150, 300)
+	if not x then
+		x, z = findSpot(placeRng, half, 70, 260, 600)
+	end
+	if not x then
+		return fallback
+	end
+	Neighborhood.addRect(x, z, half * 2, half * 2)
+	return Vector3.new(x, 0, z)
+end
+
 function Landmarks.init(map)
 	local rng = Random.new(909)
 	local folder = Instance.new("Folder")

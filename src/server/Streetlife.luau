@@ -190,7 +190,7 @@ end
 
 local ADS = {
 	{ "ESCAPE THE SLUMS!\nMove to the United States of Bloxburg 🏡", C(40, 110, 200) },
-	{ "BHAI BURGER 🍔\n100% No Beef.\n(Ask no questions.)", C(220, 80, 40) },
+	{ "McDHABA 🍔\nMaharaja Paneer Burger.\n100% No Beef. Now hiring!", C(220, 80, 40) },
 	{ "GOLDEN CHAI™\nNow with 30% more chai!", C(200, 150, 40) },
 	{ "JUGAAD BANK\nWe lend you hope.\n40% interest.", C(60, 130, 90) },
 	{ "NOW HIRING!\nCall Center Row.\nNo experience. No salary.", C(120, 70, 170) },

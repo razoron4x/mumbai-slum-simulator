@@ -190,10 +190,50 @@ function Economy.init(map, Combat)
 				end
 				if near then
 					Util.say(cow, "Moo.", 2)
-					Combat.dropPickup(Vector3.new(pos.X, 0, pos.Z) + Vector3.new(math.random(-2, 2), 0, math.random(-2, 2)), "dung_patty", 1, 150)
+					local at = Vector3.new(pos.X, 0, pos.Z) + Vector3.new(math.random(-2, 2), 0, math.random(-2, 2))
+					local patty = Combat.dropPickup(at, "dung_patty", 1, 150)
+					Economy.dungReact(patty, at)
 				end
 			end
 		end
+	end)
+end
+
+-- a nearby civilian either gets splatted (slapstick) or hurries over to collect the patty
+function Economy.dungReact(patty, at)
+	local pick, bd = nil, 22
+	for model in Util.npcs do
+		if model.Parent and not model:GetAttribute("Frozen") and model:FindFirstChild("HumanoidRootPart") then
+			local d = (model:GetPivot().Position - at).Magnitude
+			if d < bd then
+				pick, bd = model, d
+			end
+		end
+	end
+	if not pick then
+		return
+	end
+	pick:SetAttribute("Frozen", true)
+	local hrp = pick.HumanoidRootPart
+	if math.random() < 0.4 then
+		Util.say(pick, "SPLAT! Oh no, a cow!", 2.5)
+		task.delay(2.5, function()
+			pick:SetAttribute("Frozen", nil)
+		end)
+		return
+	end
+	Util.say(pick, "Free fuel for my stove!", 2)
+	task.spawn(function()
+		local goal = CFrame.lookAt(Vector3.new(at.X, hrp.Position.Y, at.Z), Vector3.new(at.X, hrp.Position.Y, at.Z) + hrp.CFrame.LookVector)
+		local tw = game:GetService("TweenService"):Create(hrp, TweenInfo.new(math.max(1, bd / 8), Enum.EasingStyle.Linear), { CFrame = goal })
+		tw:Play()
+		tw.Completed:Wait()
+		if patty and patty.Parent then
+			patty:Destroy()
+			Util.say(pick, "Mine now! 🟤", 1.5)
+		end
+		task.wait(1.5)
+		pick:SetAttribute("Frozen", nil)
 	end)
 end
 

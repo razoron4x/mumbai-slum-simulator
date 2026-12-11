@@ -39,6 +39,9 @@ function State.push(player)
 		mult = State.multiplier(p),
 		daily = State.dailyView and State.dailyView(p),
 		freeSpinAt = p.freeSpinAt,
+		abilities = p.abilities,
+		ability = p.ability,
+		crew = p.crew,
 		luckUntil = p.luckUntil,
 	})
 	if State.onPush then
