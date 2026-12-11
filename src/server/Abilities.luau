@@ -26,7 +26,7 @@ local function fartBomb(player, hrp)
 	Combat.strike(player, pos, 13, 22, { stun = 2.5, fling = 30, dir = hrp.CFrame.LookVector, text = "💨", noKnife = true })
 	for _, other in Players:GetPlayers() do
 		local oh = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-		if other ~= player and oh and (oh.Position - pos).Magnitude < 13 then
+		if other ~= player and oh and not require(script.Parent.Safe).blocked(player, other) and (oh.Position - pos).Magnitude < 13 then
 			Combat.tummyTrouble(other)
 		end
 	end

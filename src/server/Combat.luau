@@ -8,6 +8,7 @@ local R = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 local Plots = require(script.Parent.Plots)
+local Safe = require(script.Parent.Safe)
 
 local Combat = {}
 local fx = {} -- [Player] = { stunUntil, boostUntil, boostMult, lastSnatch, lastThrow, chorUntil, chorOwner, chorItem }
@@ -101,7 +102,7 @@ function Combat.blast(player, id, def)
 	local hit = 0
 	for _, other in Players:GetPlayers() do
 		local ohrp = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-		if other ~= player and ohrp and (ohrp.Position - hrp.Position).Magnitude <= def.aoe.radius * math.min(pw, 1.5) then
+		if other ~= player and ohrp and not Safe.blocked(player, other) and (ohrp.Position - hrp.Position).Magnitude <= def.aoe.radius * math.min(pw, 1.5) then
 			hit += 1
 			Combat.stun(other, def.aoe.stun * pw)
 			local away = (ohrp.Position - hrp.Position)
@@ -312,6 +313,10 @@ function Combat.snatch(thief, slot)
 	if isStunned(thief) then
 		return
 	end
+	if Safe.player(thief) or Safe.player(owner) then
+		State.notify(thief, "Safe zone! No stealing here.", Color3.fromRGB(150, 255, 160))
+		return
+	end
 	if now - ts.lastSnatch < Config.SNATCH_COOLDOWN then
 		return
 	end
@@ -479,6 +484,10 @@ function Combat.throwChappal(player, target, kind)
 		end
 		hit = true
 		chappal:Destroy()
+		if Safe.blocked(player, victim) then
+			State.notify(player, "Safe zone! No fighting here.", Color3.fromRGB(150, 255, 160))
+			return
+		end
 		if Combat.onCrime then
 			Combat.onCrime(player, victim, "assault")
 		end
@@ -667,7 +676,7 @@ end
 -- ===== Fighting core =====
 local function isSafeFromPvp(other, ohrp)
 	local slot = Plots.byPlayer[other]
-	return slot and ohrp and (ohrp.Position - slot.cf.Position).Magnitude < Config.HOME_SAFE_RADIUS
+	return (slot and ohrp and (ohrp.Position - slot.cf.Position).Magnitude < Config.HOME_SAFE_RADIUS) or (ohrp ~= nil and Safe.at(ohrp.Position))
 end
 
 -- Nearest hittable target (players, fightable NPCs, boss) within range. Returns { pos, kind, ref }.
@@ -750,7 +759,7 @@ function Combat.strike(player, center, radius, dmg, opts)
 		local oc = other.Character
 		local ohrp = oc and oc:FindFirstChild("HumanoidRootPart")
 		local ohum = oc and oc:FindFirstChildOfClass("Humanoid")
-		if other ~= player and ohrp and ohum and ohum.Health > 0 and not isSafeFromPvp(other, ohrp) then
+		if other ~= player and ohrp and ohum and ohum.Health > 0 and not isSafeFromPvp(other, ohrp) and not Safe.player(player) then
 			local d = ohrp.Position - center
 			if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 9 then
 				hits += 1
@@ -932,7 +941,10 @@ local function fireButter(player, target)
 			end
 		else
 			local victim = Players:GetPlayerFromCharacter(model)
-			if victim and victim ~= player then
+			if victim and victim ~= player and Safe.blocked(player, victim) then
+				hit = true
+				blob:Destroy()
+			elseif victim and victim ~= player then
 				hit = true
 				blob:Destroy()
 				Combat.stun(victim, 2.5)

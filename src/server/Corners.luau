@@ -104,7 +104,7 @@ local function thug(pos)
 				local p = pl and State.get(pl)
 				local hrp = pl and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
 				local hum = pl and pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
-				if pl and p and hrp and hum and hum.Health > 0 and os.clock() - (cool[pl] or 0) > 25 then
+				if pl and p and hrp and hum and hum.Health > 0 and not require(script.Parent.Safe).player(pl) and os.clock() - (cool[pl] or 0) > 25 then
 					cool[pl] = os.clock()
 					Util.say(npc, "Nice jacket. Give me your wallet or I cut you!", 3, true)
 					local home = npc:GetPivot().Position

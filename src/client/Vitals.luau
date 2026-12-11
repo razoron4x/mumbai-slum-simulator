@@ -94,6 +94,24 @@ zone.ZIndex = 5
 zone.Parent = gui
 Instance.new("UICorner", zone).CornerRadius = UDim.new(0, 8)
 
+local safe = Instance.new("TextLabel")
+safe.AnchorPoint = Vector2.new(0.5, 0)
+safe.Size = UDim2.fromOffset(190, 26)
+safe.Position = UDim2.new(0.5, 0, 0, 12)
+safe.BackgroundColor3 = C(30, 120, 60)
+safe.BackgroundTransparency = 0.15
+safe.Font = Enum.Font.FredokaOne
+safe.TextSize = 15
+safe.TextColor3 = Color3.new(1, 1, 1)
+safe.Text = "SAFE ZONE · no fighting"
+safe.Visible = false
+safe.ZIndex = 5
+safe.Parent = gui
+Instance.new("UICorner", safe).CornerRadius = UDim.new(0, 8)
+R.Safe.OnClientEvent:Connect(function(inside)
+	safe.Visible = inside == true
+end)
+
 local tier = "normal"
 R.Zone.OnClientEvent:Connect(function(t, name)
 	tier = t

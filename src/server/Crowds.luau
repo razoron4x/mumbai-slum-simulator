@@ -371,6 +371,9 @@ local function thugGang(center)
 		while members[1].model.Parent do
 			task.wait(math.random(14, 28))
 			local victim = nearPlayer(center, 32)
+			if victim and require(script.Parent.Safe).player(victim) then
+				victim = nil
+			end
 			if victim then
 				local profile = State.get(victim)
 				local slot = PlotsRef and PlotsRef.byPlayer[victim]
