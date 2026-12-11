@@ -22,7 +22,7 @@ local MUSIC = {
 }
 local MUSIC_VOLUME = 0.45
 -- Optional painted art (Roblox image asset id, "rbxassetid://..."): shown instead of the built-in scene.
-local ART_IMAGE = ""
+local ART_IMAGE = "rbxassetid://95378272589963" -- painted 16:9 loading art (Razoronblox upload)
 
 local TIPS = {
 	"Brewing chai for the whole neighbourhood...",
@@ -206,10 +206,9 @@ local function build(demo)
 	end
 	gui = make("ScreenGui", { Name = "LoadingScreen", DisplayOrder = 1000, IgnoreGuiInset = true, ResetOnSpawn = false }, lp:WaitForChild("PlayerGui"))
 	local root = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BorderSizePixel = 0, Active = true }, gui)
+	scene(root) -- the drawn scene stays underneath as a fallback while the painting loads or is under review
 	if ART_IMAGE ~= "" then
-		make("ImageLabel", { Size = UDim2.fromScale(1, 1), Image = ART_IMAGE, ScaleType = Enum.ScaleType.Crop, BackgroundTransparency = 1, ZIndex = 1 }, root)
-	else
-		scene(root)
+		make("ImageLabel", { Size = UDim2.fromScale(1, 1), Image = ART_IMAGE, ScaleType = Enum.ScaleType.Crop, BackgroundTransparency = 1, ZIndex = 12 }, root)
 	end
 	local title = text(root, { Size = UDim2.fromScale(0.8, 0.14), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.03), Text = "MUMBAI SLUM TO BILLIONAIRE", TextScaled = true, TextColor3 = C(255, 226, 90), ZIndex = 20 }, 5)
 	make("UITextSizeConstraint", { MaxTextSize = 64 }, title)
