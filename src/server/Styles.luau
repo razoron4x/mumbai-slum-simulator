@@ -233,7 +233,7 @@ local function gas(player, style, hrp, look, target)
 					Combat.strike(player, pos, 6.5, style.damage, { stun = style.stun, fling = style.fling, dir = look, text = "💨", noKnife = true })
 					for _, other in Players:GetPlayers() do
 						local oh = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-						if other ~= player and oh and (oh.Position - pos).Magnitude < 7 then
+						if other ~= player and oh and not require(script.Parent.Safe).blocked(player, other) and (oh.Position - pos).Magnitude < 7 then
 							Combat.tummyTrouble(other)
 						end
 					end

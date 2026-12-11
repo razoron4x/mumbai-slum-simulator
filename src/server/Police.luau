@@ -42,7 +42,7 @@ end
 
 local function atHome(player, hrp)
 	local slot = PlotsRef and PlotsRef.byPlayer[player]
-	return slot and hrp and (hrp.Position - slot.cf.Position).Magnitude < Config.HOME_SAFE_RADIUS
+	return (slot and hrp and (hrp.Position - slot.cf.Position).Magnitude < Config.HOME_SAFE_RADIUS) or (hrp ~= nil and require(script.Parent.Safe).at(hrp.Position))
 end
 
 local function isBlind(player)
