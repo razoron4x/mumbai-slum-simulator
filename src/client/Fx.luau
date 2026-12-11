@@ -415,7 +415,7 @@ local SOUNDS = {
 	snap = "rbxasset://sounds/snap.mp3",
 	slash = "rbxasset://sounds/swordslash.wav",
 	pop = "rbxasset://sounds/button.wav",
-	page = "rbxasset://sounds/pageturn.wav",
+	page = "rbxasset://sounds/switch.wav",
 	hit = "rbxasset://sounds/hit.wav",
 }
 Fx.sounds = SOUNDS

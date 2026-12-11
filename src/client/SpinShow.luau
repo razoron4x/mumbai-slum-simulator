@@ -385,12 +385,12 @@ local function buildSky(ctx)
 	local c = centre(ctx)
 	local col = Tiers.main[1]
 	ctx.vortex = Fx.disc(ctx.fx, "vortex", CFrame.new(c), 12, col, { alpha = 1, brightness = 3 })
-	ctx.vortex2 = Fx.disc(ctx.fx, "vortex", CFrame.new(c), 6.5, WHITE, { alpha = 1, brightness = 3 })
+	ctx.vortex2 = Fx.disc(ctx.fx, "vortex", CFrame.new(c), 5.5, col:Lerp(WHITE, 0.35), { alpha = 1, brightness = 2 })
 	for _, img in ctx.vortex.images do
-		Fx.tween(img, 0.8, { ImageTransparency = 0.35 })
+		Fx.tween(img, 0.8, { ImageTransparency = 0.45 })
 	end
 	for _, img in ctx.vortex2.images do
-		Fx.tween(img, 0.8, { ImageTransparency = 0.45 })
+		Fx.tween(img, 0.8, { ImageTransparency = 0.62 })
 	end
 	ctx.ribbons = {}
 	for i = 1, 3 do
@@ -399,7 +399,7 @@ local function buildSky(ctx)
 		local a1 = make("Attachment", {}, holder)
 		local beam = make("Beam", {
 			Attachment0 = a0, Attachment1 = a1, Texture = Assets.get("ribbon"), TextureMode = Enum.TextureMode.Stretch, TextureLength = 1,
-			TextureSpeed = 1.6, Width0 = 3.4, Width1 = 1.2, CurveSize0 = 9, CurveSize1 = 6, Segments = 28, FaceCamera = true,
+			TextureSpeed = 1.6, Width0 = 1.7, Width1 = 0.6, CurveSize0 = 9, CurveSize1 = 6, Segments = 28, FaceCamera = true,
 			LightEmission = 1, LightInfluence = 0, Brightness = 1.5, Color = ColorSequence.new(col),
 			Transparency = Fx.nseq({ { 0, 1 }, { 0.15, 0.35 }, { 0.8, 0.25 }, { 1, 1 } }),
 		}, holder)
@@ -466,6 +466,7 @@ local function recolor(ctx, tier)
 	Fx.discSet(ctx.mGlow, nil, nil, main)
 	if ctx.vortex then
 		Fx.discSet(ctx.vortex, nil, nil, main)
+		Fx.discSet(ctx.vortex2, nil, nil, main:Lerp(WHITE, 0.35))
 		for _, rb in ctx.ribbons do
 			rb.beam.Color = Fx.cseq(hot, main, Tiers.accent[tier])
 		end
@@ -502,7 +503,7 @@ local function breakthrough(ctx, tier)
 	Fx.shake(0.12 + 0.1 * tier, 0.35)
 	ctx.camNow.fov -= 3 + tier -- a little punch in; the spring eases it back
 	ctx.camGoal.ang = -ctx.camGoal.ang * 0.9 + (tier % 2 == 0 and 0.1 or -0.1)
-	ctx.camGoal.dist = math.max(11.5, ctx.camGoal.dist - 0.9)
+	ctx.camGoal.dist = math.max(13, ctx.camGoal.dist - 0.6)
 	ctx.orbit.speed = 1.2 + 0.75 * tier
 	ctx.groundWisps.Rate = 26 + 14 * tier
 	sound("thump", 0.7, 0.7 + 0.12 * tier)
@@ -800,7 +801,7 @@ local function round(ctx, info, label)
 	if rig then
 		rig:play(Clips[theme.summon], { fade = 0.35 })
 	end
-	ctx.camGoal = { ang = -0.34, dist = 16.5, h = 1.2, look = ctx.bodyH + 1.6, fov = 60 }
+	ctx.camGoal = { ang = -0.34, dist = 16.5, h = 1.4, look = ctx.bodyH + 0.6, fov = 60 }
 	ctx.camRate = 1.5
 	local rise = sound("rise", 0.25, 0.45)
 	hold(ctx, DWELL[1] + 0.09 * #ctx.orbs * 0.5)
@@ -821,7 +822,7 @@ local function round(ctx, info, label)
 		end
 		ctx.tremble = 0.6 + 0.25 * tier
 		ctx.orbit.speed = 4.5 + 1.2 * tier
-		ctx.camGoal = { ang = 0.12, dist = 12.5, h = 0.9, look = ctx.bodyH + 2.4, fov = 50 }
+		ctx.camGoal = { ang = 0.12, dist = 15, h = 1.1, look = ctx.bodyH + 0.9, fov = 56 }
 		ctx.camRate = 2.2
 		if ctx.aura then
 			ctx.aura:setLevel(0.9 + 0.1 * tier)
@@ -915,7 +916,7 @@ local function round(ctx, info, label)
 	Fx.shake(0.35 + 0.4 * tier, 0.5 + 0.12 * tier)
 	ctx.camNow.fov = 40
 	ctx.camNow.dist = ctx.camNow.dist - 2
-	ctx.camGoal = { ang = -0.22, dist = 17 + tier, h = 0.8, look = ctx.bodyH + 2 + tier * 0.4, fov = 64 + tier }
+	ctx.camGoal = { ang = -0.22, dist = 17 + tier, h = 0.8, look = ctx.bodyH + 1 + tier * 0.2, fov = 64 + tier }
 	ctx.camRate = 3.2
 	ctx.meter.hide()
 	ctx.skipButton.Visible = false
