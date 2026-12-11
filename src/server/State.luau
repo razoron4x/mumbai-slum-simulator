@@ -41,6 +41,9 @@ function State.push(player)
 		freeSpinAt = p.freeSpinAt,
 		luckUntil = p.luckUntil,
 	})
+	if State.onPush then
+		State.onPush(player)
+	end
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
 		ls.Rupees.Value = p.rupees

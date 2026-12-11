@@ -267,6 +267,9 @@ local function buildRiver(world)
 					giveLoot(player, 3)
 				else
 					local id = Loot.roll(1, player)
+					if math.random() < 0.06 then
+						id = "knife"
+					end
 					if Config.Items[id].rarity == "Common" or Config.Items[id].rarity == "Uncommon" then
 						State.addItem(player, id, 1)
 						State.notify(player, "Fished out: " .. Config.Items[id].emoji .. " " .. Config.Items[id].name .. " (every 4th catch is RARE!)", Color3.fromRGB(180, 235, 255))

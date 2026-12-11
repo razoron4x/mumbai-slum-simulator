@@ -21,7 +21,6 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 5
 gui.Parent = lp:WaitForChild("PlayerGui")
-
 local function make(class, props, parent)
 	local i = Instance.new(class)
 	for k, v in props do
@@ -30,6 +29,16 @@ local function make(class, props, parent)
 	i.Parent = parent
 	return i
 end
+local scaleObj = make("UIScale", { Scale = 1 }, gui)
+local function fitScale()
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	scaleObj.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.62, 1)
+end
+fitScale()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScale)
+end
+
 local function corner(p, r)
 	make("UICorner", { CornerRadius = UDim.new(0, r or 10) }, p)
 end
@@ -68,11 +77,11 @@ local function scroller(parent, size, pos)
 end
 
 -- ===== XP bar =====
-local xpBar = make("Frame", { Size = UDim2.fromOffset(250, 22), Position = UDim2.fromOffset(14, 104), BackgroundColor3 = C(30, 25, 20), BackgroundTransparency = 0.15 }, gui)
+local xpBar = make("Frame", { Size = UDim2.fromOffset(210, 16), Position = UDim2.fromOffset(10, 66), BackgroundColor3 = C(30, 25, 20), BackgroundTransparency = 0.15 }, gui)
 corner(xpBar, 8)
 local xpFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C(90, 200, 255) }, xpBar)
 corner(xpFill, 8)
-local xpText = label(xpBar, { Size = UDim2.fromScale(1, 1), Text = "Lv 1", TextScaled = false, TextSize = 15 })
+local xpText = label(xpBar, { Size = UDim2.fromScale(1, 1), Text = "Lv 1", TextScaled = false, TextSize = 12 })
 
 R.StateUpdate.OnClientEvent:Connect(function(s)
 	state = s
@@ -97,7 +106,7 @@ R.LevelUp.OnClientEvent:Connect(function(level, reward)
 end)
 
 -- ===== Vault / Skills panel =====
-local vault = panel(520, 440)
+local vault = panel(440, 380)
 label(vault, { Size = UDim2.new(1, -120, 0, 40), Position = UDim2.fromOffset(14, 8), Text = "🏠 Vault & Skills", TextXAlignment = Enum.TextXAlignment.Left })
 button(vault, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
 	vault.Visible = false
@@ -185,46 +194,25 @@ function Panels.refresh()
 end
 
 -- ===== Side buttons =====
-local function sideButton(txt, y, onClick)
-	local b = button(gui, txt, UDim2.fromOffset(150, 48), UDim2.new(1, -322, 1, y), C(40, 35, 30), onClick)
-	b.TextSize = 20
-	return b
+local function sideButton(txt, _, onClick)
+	return UI.addAction(txt, onClick)
 end
-sideButton("🏠 Vault", -330, function()
+sideButton("🏠\nVault (V)", -330, function()
 	vault.Visible = not vault.Visible
 	Panels.refresh()
 end)
-sideButton("🔒 Shutter", -388, function()
+sideButton("🔒\nShutter", -388, function()
 	R.Shutter:FireServer()
 end)
-sideButton("👊 Strike (Q)", -272, function()
-	R.Melee:FireServer(mouse.Hit.Position)
-end)
-sideButton("🍗 Butter (T)", -214, function()
-	local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
-	if hrp then
-		R.ThrowChappal:FireServer(UserInputService.TouchEnabled and hrp.Position + camera.CFrame.LookVector * 80 or mouse.Hit.Position, "butter")
-	end
-end)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
-		return
-	end
-	if input.KeyCode == Enum.KeyCode.Q then
-		R.Melee:FireServer(mouse.Hit.Position)
-	elseif input.KeyCode == Enum.KeyCode.T then
-		local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
-		if hrp then
-			R.ThrowChappal:FireServer(mouse.Hit.Position, "butter")
-		end
-	elseif input.KeyCode == Enum.KeyCode.V then
+	if not processed and input.KeyCode == Enum.KeyCode.V then
 		vault.Visible = not vault.Visible
 		Panels.refresh()
 	end
 end)
 
 -- ===== Dealer spin panel =====
-local spin = panel(480, 560)
+local spin = panel(440, 520)
 local spinTitle = label(spin, { Size = UDim2.new(1, -80, 0, 44), Position = UDim2.fromOffset(14, 8), TextXAlignment = Enum.TextXAlignment.Left })
 button(spin, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
 	spin.Visible = false
@@ -309,7 +297,7 @@ R.SpinResult.OnClientEvent:Connect(function(kind, labelText, emoji, symbols, dat
 end)
 
 -- ===== Clothes shop =====
-local shop = panel(520, 480)
+local shop = panel(440, 400)
 label(shop, { Size = UDim2.new(1, -120, 0, 40), Position = UDim2.fromOffset(14, 8), Text = "🧵 Fashion Tailor", TextXAlignment = Enum.TextXAlignment.Left })
 button(shop, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
 	shop.Visible = false
@@ -359,7 +347,7 @@ R.OpenPanel.OnClientEvent:Connect(function(kind, data)
 end)
 
 -- ===== Character creator =====
-local creator = panel(560, 520)
+local creator = panel(520, 480)
 R.ShowCreator.OnClientEvent:Connect(function(opts)
 	clear(creator)
 	creator.Visible = true
@@ -402,7 +390,7 @@ R.ShowCreator.OnClientEvent:Connect(function(opts)
 end)
 
 -- ===== AQI meter (information only) =====
-local aqiLabel = label(gui, { Size = UDim2.fromOffset(250, 24), Position = UDim2.fromOffset(14, 130), BackgroundColor3 = C(30, 25, 20), BackgroundTransparency = 0.25, Text = "💨 AQI ...", TextScaled = false, TextSize = 15 })
+local aqiLabel = label(gui, { Size = UDim2.fromOffset(210, 18), Position = UDim2.fromOffset(10, 86), BackgroundColor3 = C(30, 25, 20), BackgroundTransparency = 0.25, Text = "💨 AQI ...", TextScaled = false, TextSize = 12 })
 corner(aqiLabel, 8)
 R.AQI.OnClientEvent:Connect(function(v, name)
 	aqiLabel.Text = ("💨 AQI %d · %s"):format(v, name)

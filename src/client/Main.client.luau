@@ -7,7 +7,6 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local R = require(ReplicatedStorage.Shared.Remotes)
 local UI = require(script.Parent.UI)
 require(script.Parent.Sway).start()
-require(script.Parent.Panels)
 
 local lp = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -47,7 +46,17 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		throwChappal(false, "chappal")
 	elseif not processed and input.KeyCode == Enum.KeyCode.G then
 		throwChappal(false, "puri")
+	elseif not processed and input.KeyCode == Enum.KeyCode.Q then
+		R.Melee:FireServer(mouse.Hit.Position)
+	elseif not processed and input.KeyCode == Enum.KeyCode.T then
+		throwChappal(false, "butter")
 	end
+end)
+UI.addAction("👊\nQ Strike", function()
+	R.Melee:FireServer(mouse.Hit.Position)
+end, Color3.fromRGB(150, 50, 40))
+UI.addAction("🍗\nT Butter", function()
+	throwChappal(true, "butter")
 end)
 UI.chappalButton.Activated:Connect(function()
 	throwChappal(true, "chappal")
@@ -77,3 +86,12 @@ for _, d in workspace:GetDescendants() do
 	applyPrompt(d)
 end
 workspace.DescendantAdded:Connect(applyPrompt)
+
+-- Progression UI (inventory vault/skills, spins, dialog, pointer). Loaded last and protected so a UI
+-- error can never take the core controls down with it.
+local ok, err = pcall(function()
+	require(script.Parent.Panels)
+end)
+if not ok then
+	warn("[Panels] failed to load: " .. tostring(err))
+end

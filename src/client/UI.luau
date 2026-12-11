@@ -48,29 +48,53 @@ end
 UI.playSound = playSound
 
 -- ===== HUD =====
-local hud = make("Frame", { Size = UDim2.fromOffset(250, 84), Position = UDim2.fromOffset(14, 14), BackgroundColor3 = Color3.fromRGB(30, 25, 20), BackgroundTransparency = 0.15 }, gui)
+local hud = make("Frame", { Size = UDim2.fromOffset(210, 52), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromRGB(30, 25, 20), BackgroundTransparency = 0.15 }, gui)
 corner(hud, 14)
-local rupeeLabel = text(hud, { Size = UDim2.new(1, -16, 0.6, 0), Position = UDim2.fromOffset(8, 4), Text = "₹ 0", TextColor3 = Color3.fromRGB(120, 255, 140), TextXAlignment = Enum.TextXAlignment.Left })
-local titleLabel = text(hud, { Size = UDim2.new(1, -16, 0.3, 0), Position = UDim2.new(0, 8, 0.64, 0), Text = "", TextColor3 = Color3.fromRGB(255, 215, 90), TextXAlignment = Enum.TextXAlignment.Left })
+local rupeeLabel = text(hud, { Size = UDim2.new(1, -16, 0.62, 0), Position = UDim2.fromOffset(8, 2), Text = "₹ 0", TextColor3 = Color3.fromRGB(120, 255, 140), TextXAlignment = Enum.TextXAlignment.Left })
+local titleLabel = text(hud, { Size = UDim2.new(1, -16, 0.3, 0), Position = UDim2.new(0, 8, 0.66, 0), Text = "", TextColor3 = Color3.fromRGB(255, 215, 90), TextXAlignment = Enum.TextXAlignment.Left })
 
-local objFrame = make("Frame", { Size = UDim2.fromOffset(560, 58), Position = UDim2.new(0.5, -280, 0, 12), BackgroundColor3 = Color3.fromRGB(255, 160, 40), BackgroundTransparency = 0.1 }, gui)
+local objFrame = make("Frame", { Size = UDim2.fromOffset(440, 40), Position = UDim2.new(0.5, -220, 0, 8), BackgroundColor3 = Color3.fromRGB(255, 160, 40), BackgroundTransparency = 0.1 }, gui)
 corner(objFrame, 14)
 local objLabel = text(objFrame, { Size = UDim2.new(1, -20, 1, -10), Position = UDim2.fromOffset(10, 5), Text = "", TextColor3 = Color3.fromRGB(40, 20, 0) })
 objFrame.Visible = false
 
-local toastHolder = make("Frame", { Size = UDim2.fromOffset(520, 200), Position = UDim2.new(0.5, -260, 1, -300), BackgroundTransparency = 1 }, gui)
+local toastHolder = make("Frame", { Size = UDim2.fromOffset(460, 160), Position = UDim2.new(0.5, -230, 1, -230), BackgroundTransparency = 1 }, gui)
 make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center }, toastHolder)
 
--- ===== Buttons =====
-local function bigButton(label, y, onClick)
-	local b = make("TextButton", { Size = UDim2.fromOffset(150, 48), Position = UDim2.new(1, -164, 1, y), BackgroundColor3 = Color3.fromRGB(40, 35, 30), Text = label, TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextSize = 20, AutoButtonColor = true }, gui)
-	corner(b, 12)
+-- ===== Compact action bar (collapsible, bottom right) =====
+local scaleObj = make("UIScale", { Scale = 1 }, gui)
+local function fitScale()
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	scaleObj.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.62, 1)
+end
+fitScale()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScale)
+end
+UI.fitScale = fitScale
+
+local toggle = make("TextButton", { Size = UDim2.fromOffset(40, 28), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), BackgroundColor3 = Color3.fromRGB(40, 35, 30), Text = "☰", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextSize = 18 }, gui)
+corner(toggle, 8)
+local actionBar = make("Frame", { Size = UDim2.fromOffset(212, 100), AutomaticSize = Enum.AutomaticSize.Y, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -42), BackgroundTransparency = 1 }, gui)
+make("UIGridLayout", { CellSize = UDim2.fromOffset(66, 40), CellPadding = UDim2.fromOffset(4, 4), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, actionBar)
+toggle.Activated:Connect(function()
+	actionBar.Visible = not actionBar.Visible
+end)
+local actionOrder = 0
+function UI.addAction(label, onClick, color)
+	actionOrder += 1
+	local b = make("TextButton", { LayoutOrder = actionOrder, BackgroundColor3 = color or Color3.fromRGB(40, 35, 30), BackgroundTransparency = 0.1, Text = label, TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextScaled = true, AutoButtonColor = true }, actionBar)
+	make("UITextSizeConstraint", { MaxTextSize = 15 }, b)
+	corner(b, 9)
 	b.Activated:Connect(onClick)
 	return b
 end
+local function bigButton(label, _, onClick)
+	return UI.addAction(label, onClick)
+end
 
 -- ===== Inventory panel =====
-local invPanel = make("Frame", { Size = UDim2.fromOffset(380, 440), Position = UDim2.new(1, -400, 0.5, -230), BackgroundColor3 = Color3.fromRGB(30, 25, 20), Visible = false }, gui)
+local invPanel = make("Frame", { Size = UDim2.fromOffset(340, 380), Position = UDim2.new(1, -360, 0.5, -250), BackgroundColor3 = Color3.fromRGB(30, 25, 20), Visible = false }, gui)
 corner(invPanel, 14)
 text(invPanel, { Size = UDim2.new(1, 0, 0, 40), Text = "🎒 Your Stash" })
 local invList = make("ScrollingFrame", { Size = UDim2.new(1, -16, 1, -56), Position = UDim2.fromOffset(8, 48), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6 }, invPanel)
@@ -180,22 +204,22 @@ function UI.setState(state)
 	end
 end
 
-bigButton("🎒 Stash", -330, function()
+bigButton("🎒\nStash", -330, function()
 	invPanel.Visible = not invPanel.Visible
 	tradePanel.Visible = false
 	if invPanel.Visible then
 		refreshInventory()
 	end
 end)
-bigButton("🤝 Trade", -272, function()
+bigButton("🤝\nTrade", -272, function()
 	tradePanel.Visible = not tradePanel.Visible
 	invPanel.Visible = false
 	if tradePanel.Visible then
 		refreshTrade()
 	end
 end)
-UI.chappalButton = bigButton("🩴 Chappal (F)", -214, function() end)
-UI.puriButton = bigButton("🌶️ Puri (G)", -156, function() end)
+UI.chappalButton = bigButton("🩴\nF Chappal", -214, function() end)
+UI.puriButton = bigButton("🌶️\nG Puri", -156, function() end)
 
 -- ===== Toasts / banners =====
 function UI.notify(msg, color)
@@ -210,8 +234,8 @@ end
 function UI.setObjective(msg)
 	objFrame.Visible = true
 	objLabel.Text = msg
-	objFrame.Size = UDim2.fromOffset(500, 50)
-	TweenService:Create(objFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(560, 58) }):Play()
+	objFrame.Size = UDim2.fromOffset(400, 34)
+	TweenService:Create(objFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(440, 40) }):Play()
 end
 
 local KIND_COLORS = {

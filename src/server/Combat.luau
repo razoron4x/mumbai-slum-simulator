@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
@@ -535,6 +536,40 @@ function Combat.spice(shooter, victim, model)
 	end)
 end
 
+-- A knife in your stash shows up in your hand
+local function refreshKnife(player)
+	local char = player.Character
+	local hand = char and char:FindFirstChild("RightHand")
+	if not hand then
+		return
+	end
+	local existing = char:FindFirstChild("HeldKnife")
+	local has = State.count(player, "knife") > 0
+	if has and not existing then
+		local k = Instance.new("Model")
+		k.Name = "HeldKnife"
+		local function piece(size, color, off, mat)
+			local p = Instance.new("Part")
+			p.Size = size
+			p.Color = color
+			p.Material = mat or Enum.Material.Metal
+			p.CanCollide = false
+			p.Massless = true
+			p.CFrame = hand.CFrame * off
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = hand
+			w.Part1 = p
+			w.Parent = p
+			p.Parent = k
+		end
+		piece(Vector3.new(0.18, 0.18, 1.7), Color3.fromRGB(215, 220, 230), CFrame.new(0, -0.3, -1.3))
+		piece(Vector3.new(0.3, 0.3, 0.7), Color3.fromRGB(80, 50, 30), CFrame.new(0, -0.3, -0.3), Enum.Material.Wood)
+		k.Parent = char
+	elseif not has and existing then
+		existing:Destroy()
+	end
+end
+
 local function dropAll(player, char)
 	local p = State.get(player)
 	local hrp = char:FindFirstChild("HumanoidRootPart")
@@ -580,6 +615,9 @@ function Combat.onCharacter(player, char)
 		hum.Health = hum.MaxHealth
 	end
 	Combat.refreshSpeed(player)
+	task.delay(1, function()
+		refreshKnife(player)
+	end)
 	hum.Died:Connect(function()
 		dropAll(player, char)
 		task.wait(Players.RespawnTime)
@@ -658,6 +696,25 @@ function Combat.nearestTarget(player, range, from)
 	return best
 end
 
+local PUNCH_LINES = { "Ow! Hey!", "What was that for?!", "Arre! Why?!", "I'm calling the police!", "Ouch, my chai!" }
+function Combat.punchCivilian(player, model, dir)
+	model:SetAttribute("Frozen", true)
+	Util.say(model, PUNCH_LINES[math.random(#PUNCH_LINES)], 2.5, true)
+	local at = model:GetPivot()
+	model:PivotTo(at * CFrame.Angles(math.rad(-80), 0, 0) * CFrame.new(0, 0, 1))
+	task.delay(1.4, function()
+		if model.Parent then
+			model:PivotTo(at)
+			model:SetAttribute("Frozen", nil)
+		end
+	end)
+	local s = S(player)
+	if os.clock() - (s.lastPunchReport or 0) > 8 and Combat.onCrime then
+		s.lastPunchReport = os.clock()
+		Combat.onCrime(player, nil, "assault")
+	end
+end
+
 -- Damage everything hostile around `center`. opts: stun, fling, dir, tag
 function Combat.strike(player, center, radius, dmg, opts)
 	opts = opts or {}
@@ -698,6 +755,17 @@ function Combat.strike(player, center, radius, dmg, opts)
 				if Combat.onNpcHit then
 					Combat.onNpcHit(player, model, opts.tag or "melee", dmg * pw)
 				end
+				puff(model:GetPivot().Position, opts.text)
+			end
+		end
+	end
+	-- ordinary NPCs can be punched too: they flop over, complain, and bystanders may call the cops
+	for model in Util.npcs do
+		if model.Parent and not model:GetAttribute("Fightable") and not model:GetAttribute("Hittable") and not model:GetAttribute("Frozen") then
+			local d = model:GetPivot().Position - center
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 9 then
+				hits += 1
+				Combat.punchCivilian(player, model, dir)
 				puff(model:GetPivot().Position, opts.text)
 			end
 		end
@@ -754,6 +822,11 @@ local function meleeSwing(player, aim)
 	local icon = knife and "🔪" or style.emoji
 	local bg = Util.billboard(hrp, icon .. (finisher and " COMBO!" or ""), { y = 0.5, w = 140, h = 40, onTop = true })
 	Debris:AddItem(bg, 0.3)
+	do
+		local slash = Util.part({ Name = "Slash", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, style.range * 1.3, style.range * 1.3), Color = knife and Color3.fromRGB(220, 230, 255) or Color3.fromRGB(255, 240, 150), Material = Enum.Material.Neon, Transparency = 0.35, CanCollide = false, CFrame = CFrame.new(hrp.Position + look * (style.range * 0.45) + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)) }, workspace)
+		TweenService:Create(slash, TweenInfo.new(0.25), { Transparency = 1, Size = Vector3.new(0.15, style.range * 1.8, style.range * 1.8) }):Play()
+		Debris:AddItem(slash, 0.3)
+	end
 	-- little lunge forward
 	hrp.AssemblyLinearVelocity = look * (finisher and 28 or 14) + Vector3.new(0, 2, 0)
 	local dmg = style.damage * (finisher and 1.7 or 1)
@@ -763,6 +836,10 @@ local function meleeSwing(player, aim)
 		dir = look,
 		text = finisher and "💥 BAM!" or "👊",
 	})
+	if hits == 0 then
+		local miss = Util.billboard(hrp, "whiff", { y = 3.2, w = 80, h = 22, color = Color3.fromRGB(200, 200, 200), onTop = true })
+		Debris:AddItem(miss, 0.4)
+	end
 	if hits > 0 then
 		local snd = Instance.new("Sound")
 		snd.SoundId = Config.Sounds.oof
@@ -855,6 +932,7 @@ function Combat.init()
 		vaultMove(player, id, n, toVault == true)
 	end)
 	R.Melee.OnServerEvent:Connect(meleeSwing)
+	State.onPush = refreshKnife
 	Combat.styles = require(script.Parent.Styles)
 	Combat.styles.init(Combat)
 	R.EquipStyle.OnServerEvent:Connect(function(player, name)

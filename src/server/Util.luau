@@ -373,12 +373,17 @@ function Util.walkNpc(model, hum, cf, seconds)
 			local goal = CFrame.lookAt(target, target + Vector3.new(flat.X, 0, flat.Z))
 			local t0, dur = os.clock(), math.max(seconds, 0.1)
 			while model.Parent do
-				local a = (os.clock() - t0) / dur
-				if a >= 1 then
-					break
+				if model:GetAttribute("Frozen") then
+					t0 += 0.1 -- punched / busy: pause the walk
+					task.wait(0.1)
+				else
+					local a = (os.clock() - t0) / dur
+					if a >= 1 then
+						break
+					end
+					model:PivotTo(startCf:Lerp(goal, a))
+					task.wait(0.05)
 				end
-				model:PivotTo(startCf:Lerp(goal, a))
-				task.wait(0.05)
 			end
 			if model.Parent then
 				model:PivotTo(goal)
