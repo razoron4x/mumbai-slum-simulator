@@ -43,27 +43,64 @@ end
 function Util.billboard(adornee, text, opts)
 	opts = opts or {}
 	local landmark = opts.maxDist and opts.maxDist >= 120
-	local scale = landmark and 1 or 0.55
+	local clean = Util.cleanLabel(text)
+	local function styled(tl)
+		tl.BackgroundTransparency = 1
+		tl.Text = clean
+		tl.TextScaled = true
+		tl.TextWrapped = true
+		tl.RichText = false
+		tl.Font = Enum.Font.GothamBold
+		tl.TextColor3 = opts.color or Color3.new(1, 1, 1)
+		tl.TextStrokeTransparency = 1
+		local stroke = Instance.new("UIStroke") -- clean outline (the built-in stroke smears on scaled text)
+		stroke.Thickness = 1.5
+		stroke.Transparency = 0.35
+		stroke.Color = Color3.fromRGB(20, 14, 10)
+		stroke.Parent = tl
+	end
+	-- Place names and big signs live ON a physical board (SurfaceGui), never floating in the air.
+	if landmark and adornee:IsA("BasePart") and adornee.Name ~= "Head" and not opts.onTop and (opts.y or 3) <= 6 then
+		if adornee.Transparency >= 1 then
+			-- invisible anchor point: give it a real board with a post so the text has something to sit on
+			adornee.Size = Vector3.new(math.max((opts.w or 240) / 12, 4), math.max((opts.h or 50) / 12, 1.4), 0.4)
+			adornee.Transparency = 0
+			adornee.Color = Color3.fromRGB(44, 34, 26)
+			adornee.Material = Enum.Material.WoodPlanks
+			adornee.CanCollide = false
+			local gy = adornee.Position.Y - adornee.Size.Y / 2
+			if gy > 2 then
+				Util.part({ Name = "SignPost", Size = Vector3.new(0.5, gy, 0.5), Color = Color3.fromRGB(70, 54, 40), Material = Enum.Material.Wood, CFrame = CFrame.new(adornee.Position.X, gy / 2, adornee.Position.Z) }, adornee.Parent)
+			end
+		end
+		local first, firstLabel
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = face
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			sg.PixelsPerStud = 40
+			sg.LightInfluence = 0.2
+			local tl = Instance.new("TextLabel")
+			tl.Size = UDim2.fromScale(0.94, 0.86)
+			tl.Position = UDim2.fromScale(0.03, 0.07)
+			styled(tl)
+			tl.Parent = sg
+			sg.Parent = adornee
+			first, firstLabel = first or sg, firstLabel or tl
+		end
+		return first, firstLabel
+	end
+	-- Everything else (NPC names, prompts, price tags): small, short range, never on top unless it is a pop-up.
+	local scale = 0.55
 	local bg = Instance.new("BillboardGui")
 	bg.Size = UDim2.fromOffset((opts.w or 240) * scale, (opts.h or 50) * scale)
-	bg.StudsOffset = Vector3.new(0, opts.y or 3, 0)
+	bg.StudsOffset = Vector3.new(0, math.max(opts.y or 3, 1.5), 0)
 	bg.AlwaysOnTop = opts.onTop or false
-	bg.MaxDistance = landmark and opts.maxDist or math.min(opts.maxDist or 24, 24)
+	bg.MaxDistance = math.min(opts.maxDist or 24, landmark and 60 or 24)
+	bg.LightInfluence = 0
 	local tl = Instance.new("TextLabel")
 	tl.Size = UDim2.fromScale(1, 1)
-	tl.BackgroundTransparency = 1
-	tl.Text = Util.cleanLabel(text)
-	tl.TextScaled = true
-	tl.TextWrapped = true
-	tl.RichText = false
-	tl.Font = Enum.Font.GothamBold
-	tl.TextColor3 = opts.color or Color3.new(1, 1, 1)
-	tl.TextStrokeTransparency = 1
-	local stroke = Instance.new("UIStroke") -- a clean outline (the built-in text stroke smears on scaled text)
-	stroke.Thickness = 1.5
-	stroke.Transparency = 0.35
-	stroke.Color = Color3.fromRGB(20, 14, 10)
-	stroke.Parent = tl
+	styled(tl)
 	tl.Parent = bg
 	bg.Adornee = adornee
 	bg.Parent = adornee

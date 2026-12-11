@@ -276,7 +276,7 @@ local function haveli(parent, rng)
 	end
 	-- faded sign over the north gate side and bunting-ish laundry cables across the courtyard
 	local sign = P({ Size = Vector3.new(26, 3.2, 0.5), Color = C(60, 44, 36), Material = Enum.Material.WoodPlanks }, CFrame.new(0, 14.5, -IN - 4.4) * CFrame.Angles(0, math.pi, 0))
-	Util.billboard(sign, "CHAI CHOWK HAVELI  (est. 1951, roof pending)", { y = 0, w = 420, h = 54, color = C(255, 226, 160), maxDist = 140 })
+	Util.billboard(sign, "CHAI CHOWK HAVELI", { y = 0, w = 420, h = 54, color = C(255, 226, 160), maxDist = 140 })
 	for i = 1, 7 do
 		local y = 17 + rng:NextNumber(-2, 4)
 		local x0 = -IN - 3
