@@ -123,6 +123,7 @@ Config.MAX_LEVEL = 50
 Config.LEVEL_REWARD = 60 -- rupees per level reached x level
 Config.DEATH_DROP_CAP = 25 -- max pickups spawned when you die
 Config.VAULT_RADIUS = 30
+Config.AUTOS_ENABLED = false -- auto-rickshaw traffic + potholes, off for now
 Config.SPIN_COST = 1 -- Bazaar Tickets. Tickets are earned in game only, never sold for Robux.
 Config.THUG_HP = 40
 Config.GANGLEADER_HP = 80

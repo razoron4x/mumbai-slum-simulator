@@ -56,7 +56,7 @@ Street life: a dense neighborhood of shacks and alleys (good for hiding during c
 | Rag-pickers | Sell scrap (metal, bottles, cardboard, paper, wire) for x1.5. |
 | Gangs | Thugs now have HP; beat them (F, G, Q, T) for rupees, XP and better loot. They get back up after a minute. |
 | Character creator / Tailor | First join: pick preset name and look. Fashion Tailor sells clothes. |
-| Autos and potholes | Auto-rickshaws zip along the lanes and bump you (slapstick stun, no damage). |
+| Autos and potholes (off, `Config.AUTOS_ENABLED`) | Auto-rickshaws zip along the lanes and bump you (slapstick stun, no damage). |
 | Police | Portly patrol cops with batons. They shake you down for a "tea fee" (pay with E or get a fake charge fine). Bribe a cop for a 90s blind eye. Stealing/assault gets reported by bystanders; running from a cop radios a 60s swarm. Caught = fine + 12s in the Chai Cell. Home is safe. |
 
 ## Project layout
