@@ -133,6 +133,39 @@ local function setPortrait(speaker, model)
 end
 
 -- frame the speaker: three-quarter shot from beside the player, eased in, handed back on close
+-- a conversation owns the screen: the HUD and chat step aside until it ends
+local hiddenHud = {}
+local function hideHud()
+	if #hiddenHud > 0 or lp:GetAttribute("Cinematic") then
+		return
+	end
+	for _, g in lp.PlayerGui:GetChildren() do
+		if g:IsA("ScreenGui") and g.Enabled and g ~= gui then
+			g.Enabled = false
+			table.insert(hiddenHud, g)
+		end
+	end
+	lp:SetAttribute("Cinematic", true)
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+	end)
+end
+local function showHud()
+	if #hiddenHud == 0 then
+		return
+	end
+	for _, g in hiddenHud do
+		if g.Parent then
+			g.Enabled = true
+		end
+	end
+	table.clear(hiddenHud)
+	lp:SetAttribute("Cinematic", nil)
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.All, true)
+	end)
+end
+
 local function frameShot(model)
 	local cam = workspace.CurrentCamera
 	local head = model and model:FindFirstChild("Head")
@@ -147,8 +180,8 @@ local function frameShot(model)
 	end
 	local dir = toPlayer.Unit
 	local side = dir:Cross(Vector3.yAxis)
-	local eye = head.Position + dir * 7.2 + side * 2.6 + Vector3.new(0, 0.5, 0)
-	local goal = CFrame.lookAt(eye, head.Position + Vector3.new(0, -0.5, 0) - side * 0.9)
+	local eye = head.Position + dir * 8.6 + side * 2.8 + Vector3.new(0, 0.4, 0)
+	local goal = CFrame.lookAt(eye, head.Position + Vector3.new(0, -1.1, 0) - side * 0.9)
 	shot = { from = cam.CFrame, goal = goal, fov = cam.FieldOfView, type = cam.CameraType, t = 0, out = false }
 	cam.CameraType = Enum.CameraType.Scriptable
 	shot.dof = make("DepthOfFieldEffect", { FarIntensity = 0, NearIntensity = 0, FocusDistance = 7.5, InFocusRadius = 5 }, game:GetService("Lighting"))
@@ -226,6 +259,7 @@ local function close()
 	end
 	task.delay(0.25, function()
 		if not open then
+			showHud()
 			root.Visible = false
 		end
 	end)
@@ -312,6 +346,7 @@ R.Dialog.OnClientEvent:Connect(function(speaker, dlines)
 		end
 	end
 	open = true
+	hideHud()
 	root.Visible = true
 	local s = fit()
 	root.Position = UDim2.new(0.5, 0, 1.5, 0)
