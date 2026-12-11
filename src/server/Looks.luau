@@ -210,7 +210,7 @@ end
 -- ===== dressing =====
 local WIDTH = { thin = { 0.78, 0.8 }, average = { 1, 1 }, heavy = { 1.2, 1.25 }, veryheavy = { 1.38, 1.5 } }
 
-function Looks.dress(model, cfg)
+function Looks.dress(model, cfg, catalogMode)
 	local function part(name)
 		return model:FindFirstChild(name)
 	end
@@ -235,6 +235,24 @@ function Looks.dress(model, cfg)
 		if bd then
 			bd.Value = w[2]
 		end
+	end
+
+	if catalogMode then
+		-- real catalog items already dress this character; only add small accents on top
+		local up = part("UpperTorso")
+		if cfg.chain and up then
+			for i = 0, 7 do
+				local a = i / 8 * math.pi
+				attach(model, up, Vector3.new(0.22, 0.22, 0.22), C(240, 200, 60), CFrame.new(math.cos(a) * 0.6, 0.5 - math.sin(a) * 0.5, -0.58), BALL, Enum.Material.Metal)
+			end
+		end
+		if cfg.beads and up then
+			for i = 0, 8 do
+				local a = i / 9 * math.pi
+				attach(model, up, Vector3.new(0.2, 0.2, 0.2), C(110, 70, 40), CFrame.new(math.cos(a) * 0.6, 0.55 - math.sin(a) * 0.55, -0.58), BALL)
+			end
+		end
+		return cfg.height or 1
 	end
 
 	-- skin everywhere first

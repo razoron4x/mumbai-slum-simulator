@@ -21,6 +21,7 @@ local Police = require(script.Parent.Police)
 local Spinners = require(script.Parent.Spinners)
 local Creator = require(script.Parent.Creator)
 local Autos = require(script.Parent.Autos)
+local Visuals = require(script.Parent.Visuals)
 
 Players.CharacterAutoLoads = false
 
@@ -38,6 +39,7 @@ Spinners.init()
 Creator.init()
 Autos.Combat = Combat
 Autos.init()
+Visuals.init()
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)

@@ -290,20 +290,22 @@ function Util.person(cf, opts)
 	if not tpl then
 		return Util.blockPerson(cf, opts)
 	end
-	local m = tpl:Clone()
+	local looks = require(script.Parent.Looks)
+	local cfg = opts.role and looks.random(opts.role) or nil
+	local catalogModel = cfg and require(script.Parent.Avatars).get(opts.role, cfg) or nil
+	local m = catalogModel or tpl:Clone()
 	m.Name = opts.name or "NPC"
 	local skin = opts.skin or Color3.fromRGB(196, 140, 98)
 	local shirt = opts.shirt or Color3.fromRGB(230, 120, 40)
 	local pants = opts.pants or Color3.fromRGB(50, 50, 80)
 	local scaleH = 1
-	local looks = require(script.Parent.Looks)
-	local cfg = opts.role and looks.random(opts.role) or nil
 	local function col(name, c)
 		local p = m:FindFirstChild(name)
 		if p then
 			p.Color = c
 		end
 	end
+	if not catalogModel then
 	col("Head", skin)
 	col("UpperTorso", shirt)
 	col("LowerTorso", pants)
@@ -315,9 +317,10 @@ function Util.person(cf, opts)
 		col(side .. "LowerLeg", pants)
 		col(side .. "Foot", Color3.fromRGB(70, 50, 40))
 	end
+	end
 	local head = m:FindFirstChild("Head")
 	if cfg then
-		scaleH = looks.dress(m, cfg)
+		scaleH = looks.dress(m, cfg, catalogModel ~= nil)
 	end
 	if head and not head:FindFirstChildOfClass("Decal") then
 		local face = Instance.new("Decal")
