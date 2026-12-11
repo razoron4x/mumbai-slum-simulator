@@ -175,8 +175,22 @@ local function run(info, ctx)
 	local base = Vector3.new(focus.X, ground, focus.Z)
 	local CENTER = base + Vector3.new(0, 11.5, 0)
 
+	-- the prize banner stands between the dealer and the camera: hide it for the show
+	ctx.banner = {}
+	local bp = info.id and workspace:FindFirstChild("Banner_" .. info.id)
+	if bp then
+		for _, g in bp:GetChildren() do
+			if g:IsA("SurfaceGui") and g.Enabled then
+				g.Enabled = false
+				table.insert(ctx.banner, g)
+			end
+		end
+		bp.LocalTransparencyModifier = 1
+		table.insert(ctx.banner, bp)
+	end
+
 	-- dealer: hover and channel
-	local dealer = findDealer(focus, info.name or "")
+	local dealer = (info.model and info.model.Parent) and info.model or findDealer(focus, info.name or "")
 	local dealerHome = dealer and dealer:GetPivot()
 	ctx.dealer, ctx.dealerHome = dealer, dealerHome
 	local sadhu = info.kind == "guru" or info.kind == "ability"
@@ -443,7 +457,8 @@ local function run(info, ctx)
 				end
 				RunService.RenderStepped:Wait()
 			end
-			TweenService:Create(banner, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
+			TweenService:Create(banner, TweenInfo.new(0.2), { TextTransparency = 1 }):Play()
+			Debris:AddItem(banner, 0.2)
 		else
 			task.wait(0.4)
 		end
@@ -477,6 +492,13 @@ local function cleanup(ctx)
 	end
 	for _, g in ctx.hidden or {} do
 		g.Enabled = true
+	end
+	for _, b in ctx.banner or {} do
+		if b:IsA("SurfaceGui") then
+			b.Enabled = true
+		else
+			b.LocalTransparencyModifier = 0
+		end
 	end
 end
 

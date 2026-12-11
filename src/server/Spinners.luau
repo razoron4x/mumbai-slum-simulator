@@ -431,7 +431,7 @@ local function doSpin(player, id, method)
 		end
 	end
 	local focus = d.model:GetPivot().Position
-	R.SpinResult:FireClient(player, d.kind, label, emoji, symbols, panelData(id, player), strip, stripAt, { tier = tier, icon = icon, focus = focus, name = d.model.Name })
+	R.SpinResult:FireClient(player, d.kind, label, emoji, symbols, panelData(id, player), strip, stripAt, { tier = tier, icon = icon, focus = focus, name = d.model.Name, model = d.model, id = id })
 end
 
 -- Flip-phone delivery: registers an already-built NPC as a private dealer for `owner`.
@@ -480,7 +480,7 @@ function Spinners.demo(player, kind, wantTier)
 	local e = best[math.random(#best)]
 	local label, emoji = prizeInfo(e)
 	local strip, at = buildStrip(kind, player, "tickets", e, label)
-	R.SpinResult:FireClient(player, kind, label, emoji, {}, nil, strip, at, { tier = tierOf(e), icon = iconKey(e), focus = pos, name = d.model.Name, demo = true })
+	R.SpinResult:FireClient(player, kind, label, emoji, {}, nil, strip, at, { tier = tierOf(e), icon = iconKey(e), focus = pos, name = d.model.Name, model = d.model, id = id, demo = true })
 	return true
 end
 

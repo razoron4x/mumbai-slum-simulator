@@ -197,7 +197,7 @@ R.SpinResult.OnClientEvent:Connect(function(kind, labelText, emoji, symbols, dat
 		win.Visible = false
 		local info = {
 			tier = meta.tier or 1, focus = meta.focus, name = meta.name, kind = kind,
-			icon = meta.icon, emoji = emoji, cards = cards, demo = meta.demo,
+			icon = meta.icon, emoji = emoji, cards = cards, demo = meta.demo, model = meta.model, id = meta.id,
 			winner = { emoji = emoji, icon = meta.icon, tier = meta.tier or 1 },
 		}
 		if meta.focus then
