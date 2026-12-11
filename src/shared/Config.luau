@@ -316,6 +316,14 @@ Config.Wardrobe = {
 	{ id = "gold_turban", slot = "head", label = "Solid Gold Turban", price = 0, spinOnly = true, cfg = { head = "turban", headColor = Color3.fromRGB(255, 205, 40) } },
 	{ id = "diamond_chain", slot = "extra", label = "Diamond Chain", price = 0, spinOnly = true, cfg = { chain = true, beads = true } },
 	{ id = "bling_shades", slot = "extra", label = "Bling Shades", price = 0, spinOnly = true, cfg = { sunglasses = true, glasses = false } },
+	-- Cloud Island exclusives (only spun at the Sky Boutique)
+	{ id = "cloud_kurta", slot = "top", label = "Cloud Silk Kurta", price = 0, spinOnly = true, skyOnly = true, cfg = { top = "kurta", topColor = Color3.fromRGB(214, 232, 255) } },
+	{ id = "peacock_sari", slot = "top", label = "Peacock Silk Sari", price = 0, spinOnly = true, skyOnly = true, cfg = { top = "sari", topColor = Color3.fromRGB(0, 150, 150), blouse = Color3.fromRGB(30, 60, 170), bottom = "sari" } },
+	{ id = "marigold_sherwani", slot = "top", label = "Marigold Sherwani", price = 0, spinOnly = true, skyOnly = true, cfg = { top = "kurta", topColor = Color3.fromRGB(255, 150, 20), chain = true } },
+	{ id = "sunrise_turban", slot = "head", label = "Sunrise Turban", price = 0, spinOnly = true, skyOnly = true, cfg = { head = "turban", headColor = Color3.fromRGB(255, 120, 60) } },
+	{ id = "jaipur_turban", slot = "head", label = "Jaipur Pink Pagri", price = 0, spinOnly = true, skyOnly = true, cfg = { head = "turban", headColor = Color3.fromRGB(240, 90, 150) } },
+	{ id = "raja_haar", slot = "extra", label = "Sky Raja Haar", price = 0, spinOnly = true, skyOnly = true, cfg = { chain = true, beads = true } },
+	{ id = "gold_aviators", slot = "extra", label = "Gold Aviators", price = 0, spinOnly = true, skyOnly = true, cfg = { sunglasses = true } },
 }
 Config.FashionPool = {
 	{ kind = "fashion", key = "neon_kurta", weight = 30 },
@@ -326,6 +334,19 @@ Config.FashionPool = {
 	{ kind = "fashion", key = "maharaja_top", weight = 4, rare = true },
 	{ kind = "fashion", key = "gold_turban", weight = 1.4, rare = true },
 	{ kind = "fashion", key = "billionaire_suit", weight = 0.6, rare = true },
+}
+-- Cloud Island (parkour reward): rare odds multiplier at the sky dealers, exclusive outfits
+Config.SKY_RARE_BOOST = 2.5
+Config.SkyFashionPool = {
+	{ kind = "fashion", key = "cloud_kurta", weight = 24 },
+	{ kind = "fashion", key = "peacock_sari", weight = 20 },
+	{ kind = "fashion", key = "sunrise_turban", weight = 18 },
+	{ kind = "fashion", key = "gold_aviators", weight = 16 },
+	{ kind = "fashion", key = "jaipur_turban", weight = 12, rare = true },
+	{ kind = "fashion", key = "marigold_sherwani", weight = 8, rare = true },
+	{ kind = "fashion", key = "raja_haar", weight = 4, rare = true },
+	{ kind = "fashion", key = "gold_turban", weight = 1.5, rare = true },
+	{ kind = "fashion", key = "billionaire_suit", weight = 1, rare = true },
 }
 Config.WeaponPool = {
 	{ kind = "item", key = "brass_knuckles", weight = 38 },
