@@ -3,6 +3,7 @@
 -- Costs a fee on top of normal prices, with per-service cooldowns and one active order per player,
 -- so it never replaces the Spin Bazaar. Reuses Spinners (spin panels) and Crew (hiring).
 local Players = game:GetService("Players")
+local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
@@ -67,6 +68,38 @@ local function startPoint(hrp)
 	return hrp.Position + hrp.CFrame.LookVector * -14
 end
 
+-- Walk the model to `goal` along a PathfindingService route; falls back to a straight walk if no path.
+local function walkTo(m, goal, speed)
+	local pts = {}
+	local okPath, path = pcall(function()
+		local pth = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = false })
+		pth:ComputeAsync(m:GetPivot().Position, goal)
+		return pth
+	end)
+	if okPath and path.Status == Enum.PathStatus.Success then
+		for _, w in path:GetWaypoints() do
+			table.insert(pts, w.Position)
+		end
+	end
+	if #pts == 0 then
+		pts = { goal }
+	end
+	for _, pt in pts do
+		if not m.Parent then
+			return
+		end
+		local here = m:GetPivot().Position
+		local tgt = Vector3.new(pt.X, here.Y, pt.Z)
+		local d = (tgt - here).Magnitude
+		if d > 0.5 then
+			local tw = Util.tweenModel(m, CFrame.lookAt(tgt, tgt + (tgt - here)), math.max(0.15, d / speed))
+			if tw then
+				tw.Completed:Wait()
+			end
+		end
+	end
+end
+
 local function finish(player, a, id, sayBye)
 	if a.done then
 		return
@@ -82,13 +115,7 @@ local function finish(player, a, id, sayBye)
 			task.wait(1.2)
 		end
 		local pos = m:GetPivot().Position
-		local away = (a.leaveDir or Vector3.new(1, 0, 0)) * 60
-		if m.Parent then
-			local tw = Util.tweenModel(m, CFrame.new(pos + away), 4)
-			if tw then
-				tw.Completed:Wait()
-			end
-		end
+		walkTo(m, pos + (a.leaveDir or Vector3.new(1, 0, 0)) * 45, 14)
 		if m.Parent then
 			m:Destroy()
 		end
@@ -119,9 +146,9 @@ local function deliver(player, a, s)
 	local flat = from - hrp.Position
 	a.leaveDir = flat.Magnitude > 1 and (flat * Vector3.new(1, 0, 1)).Unit or Vector3.new(1, 0, 0)
 	local stop = hrp.Position + a.leaveDir * 5
-	local tw = Util.tweenModel(m, CFrame.lookAt(Vector3.new(stop.X, from.Y, stop.Z), hrp.Position), math.max(2, (from - stop).Magnitude / 14))
-	if tw then
-		tw.Completed:Wait()
+	walkTo(m, Vector3.new(stop.X, from.Y, stop.Z), 14)
+	if m.Parent then
+		m:PivotTo(CFrame.lookAt(m:GetPivot().Position, Vector3.new(hrp.Position.X, m:GetPivot().Position.Y, hrp.Position.Z)))
 	end
 	if not m.Parent or not player.Parent then
 		return finish(player, a, nil, false)
