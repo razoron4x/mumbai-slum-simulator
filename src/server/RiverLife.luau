@@ -57,7 +57,6 @@ local function carve(map, folder)
 	tiles.Parent = map.world
 	local base, mat = ground.Color, ground.Material
 	local x0, x1, z0, z1 = ground.Position.X - ground.Size.X / 2, ground.Position.X + ground.Size.X / 2, ground.Position.Z - ground.Size.Z / 2, ground.Position.Z + ground.Size.Z / 2
-	ground:Destroy()
 	local function slab(cx, cz, w, d, top, color)
 		Util.part({ Name = "Ground", Size = Vector3.new(w, top + 14, d), Color = color or base, Material = mat, CFrame = CFrame.new(cx, (top - 14) / 2, cz) }, tiles)
 	end
@@ -96,6 +95,7 @@ local function carve(map, folder)
 		x += COARSE
 		task.wait()
 	end
+	ground:Destroy() -- only now, so nobody falls through while the tiles are being laid
 end
 
 -- the client pushes the player along this heading (set as attributes so there is no per-frame network traffic)
