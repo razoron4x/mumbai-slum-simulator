@@ -1,4 +1,4 @@
--- Air pollution zones. Hazardous air slowly poisons (about 4 minutes to die), dangerous air is slower
+-- Air pollution zones. Hazardous air slowly poisons (about 20 minutes to die), dangerous air is slower
 -- (about 7 minutes), normal air is safe, and you heal when you leave. Hazardous zones also give
 -- rarer loot (see Loot.roll). Zones come from CollectionService tags / attributes set by the visuals
 -- thread ("AQIHazardous", "AQIDangerous" on parts) plus built-in defaults for the districts.
