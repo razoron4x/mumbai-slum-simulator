@@ -45,7 +45,22 @@ def key(img):
     bg = np.median(corners, axis=0)
     m = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]  # how magenta a pixel is
     bgm = max(float(min(bg[0], bg[2]) - bg[1]), 150.0)
-    lo, hi = bgm * 0.5, bgm * 0.88
+    hi = bgm * 0.88
+    # Soft glows fade straight into the background, so anything magenta-tinted that is reachable from the
+    # background without crossing an ink outline is keyed softly; purple or pink art inside an outline is kept.
+    tinted = (m > bgm * -0.3) & (a.max(axis=2) > 110)
+    region = m > hi
+    for _ in range(400):
+        grown = region.copy()
+        grown[1:, :] |= region[:-1, :]
+        grown[:-1, :] |= region[1:, :]
+        grown[:, 1:] |= region[:, :-1]
+        grown[:, :-1] |= region[:, 1:]
+        grown &= tinted
+        if (grown == region).all():
+            break
+        region = grown
+    lo = np.where(region, bgm * -0.3, bgm * 0.5)
     alpha = 1.0 - np.clip((m - lo) / (hi - lo), 0, 1)
     edge = (alpha > 0.02) & (alpha < 0.999)
     rgb = a.copy()
