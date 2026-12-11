@@ -379,7 +379,7 @@ local function impact(pos, dir, power, color)
 	local anchor = Fx.anchor(workspace, at)
 	Debris:AddItem(anchor, 0.9)
 	-- white-hot star flash that pops and shrinks in two frames
-	local _, star = Fx.sprite(anchor, "star4", 2.2 + 1.6 * power, WHITE, { brightness = 5 })
+	local _, star = Fx.sprite(anchor, "star4", 1.8 + 1.0 * power, WHITE, { brightness = 5 })
 	star.Rotation = math.random(0, 90)
 	Fx.tween(star, 0.14, { ImageTransparency = 1, Rotation = star.Rotation + 40 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	-- flipbook hit burst, streaks thrown along the blow, and a ring standing on edge facing the attacker
@@ -387,12 +387,12 @@ local function impact(pos, dir, power, color)
 	local sparks = Fx.anchor(workspace, CFrame.lookAt(at, at + flat))
 	Debris:AddItem(sparks, 0.8)
 	Fx.emitter(sparks, "sparks", Fx.cseq(WHITE, color), { Rate = 0, EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(38, 38) }):Emit(math.floor(8 + 9 * power))
-	Fx.shockwave(workspace, CFrame.lookAt(at, at + flat) * CFrame.Angles(math.rad(90), 0, 0), color, 1, 4.5 + 3 * power, 0.22)
+	Fx.shockwave(workspace, CFrame.lookAt(at, at + flat) * CFrame.Angles(math.rad(90), 0, 0), color, 1, 3.5 + 2 * power, 0.22)
 	Fx.light(anchor, color, 3 + 3 * power, 16, 0.2)
 	if power >= 1.4 then
 		-- heavy hits also kick up a dust ring at the feet
 		Fx.shockwave(workspace, CFrame.new(pos + Vector3.new(0, 0.2, 0)), WHITE, 2, 9 + 3 * power, 0.35, "ring_thin", 2)
-		Fx.burst(workspace, pos + Vector3.new(0, 0.6, 0), "smoke", Fx.cseq(C(235, 225, 205), C(200, 190, 170)), 6)
+		Fx.burst(workspace, pos + Vector3.new(0, 0.6, 0), "smoke", Fx.cseq(C(235, 225, 205), C(200, 190, 170)), 3, { Lifetime = NumberRange.new(0.35, 0.6) })
 	end
 	-- comic word: slams in oversized, settles, then floats off
 	if power >= 0.9 then
@@ -462,6 +462,22 @@ R.Demo.OnClientEvent:Connect(function(what, style)
 	local kind = camera.CameraType
 	camera.CameraType = Enum.CameraType.Scriptable
 	lp:SetAttribute("Cinematic", true)
+	local hidden = {}
+	for _, g in lp.PlayerGui:GetChildren() do
+		if g:IsA("ScreenGui") and g.Enabled then
+			g.Enabled = false
+			table.insert(hidden, g)
+		end
+	end
+	local function restore()
+		camera.CameraType = kind
+		lp:SetAttribute("Cinematic", nil)
+		for _, g in hidden do
+			if g.Parent then
+				g.Enabled = true
+			end
+		end
+	end
 	local t, done = 0, false
 	local conn = RunService.RenderStepped:Connect(function(dt)
 		t += dt
@@ -471,7 +487,7 @@ R.Demo.OnClientEvent:Connect(function(what, style)
 	end)
 	task.spawn(function()
 		local combo = { { "jab", 0.9 }, { "hook", 1 }, { "sidekick", 1.2 }, { "roundhouse", 1.5 }, { "haymaker", 2.2 }, { "flipkick", 2.5 } }
-		task.wait(0.8)
+		task.wait(1.6)
 		for _, step in combo do
 			if not root.Parent then
 				break
@@ -493,14 +509,13 @@ R.Demo.OnClientEvent:Connect(function(what, style)
 		task.wait(0.8)
 		done = true
 		conn:Disconnect()
-		camera.CameraType = kind
-		lp:SetAttribute("Cinematic", nil)
+		restore()
 	end)
 	task.delay(12, function()
 		if not done then
+			done = true
 			conn:Disconnect()
-			camera.CameraType = kind
-			lp:SetAttribute("Cinematic", nil)
+			restore()
 		end
 	end)
 end)
