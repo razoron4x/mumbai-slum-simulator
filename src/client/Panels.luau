@@ -58,6 +58,18 @@ local function button(parent, txt, size, pos, color, onClick)
 	return b
 end
 local allPanels = {}
+local function registerPanel(f)
+	table.insert(allPanels, f)
+	f:GetPropertyChangedSignal("Visible"):Connect(function()
+		if f.Visible then
+			for _, other in allPanels do
+				if other ~= f and other.Visible then
+					other.Visible = false
+				end
+			end
+		end
+	end)
+end
 local function panel(w, h)
 	local f = make("Frame", { Size = UDim2.fromOffset(w, h), Position = UDim2.new(0.5, -w / 2, 0.5, -h / 2), BackgroundColor3 = C(34, 28, 24), BackgroundTransparency = 0.05, Visible = false }, gui)
 	corner(f, 16)
@@ -245,129 +257,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
--- ===== Dealer spin panel =====
-local spin = panel(440, 520)
-local spinTitle = label(spin, { Size = UDim2.new(1, -80, 0, 44), Position = UDim2.fromOffset(14, 8), TextXAlignment = Enum.TextXAlignment.Left })
-button(spin, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
-	spin.Visible = false
-end)
-local spinCost = label(spin, { Size = UDim2.new(1, -28, 0, 26), Position = UDim2.fromOffset(14, 56), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(255, 220, 140), TextScaled = false, TextSize = 18 })
-local reel = label(spin, { Size = UDim2.new(1, -28, 0, 80), Position = UDim2.fromOffset(14, 88), BackgroundColor3 = C(20, 16, 14), BackgroundTransparency = 0, Text = "🎰", TextSize = 56, TextScaled = false })
-corner(reel, 12)
-local oddsList = scroller(spin, UDim2.new(1, -28, 1, -300), UDim2.fromOffset(14, 176))
-local spinNote = label(spin, { Size = UDim2.new(1, -28, 0, 36), Position = UDim2.new(0, 14, 1, -112), TextScaled = false, TextSize = 13, TextColor3 = C(200, 200, 200), Text = "", TextWrapped = true })
-local spinGo = button(spin, "SPIN", UDim2.new(1, -28, 0, 56), UDim2.new(0, 14, 1, -66), C(60, 170, 90))
-local methodHolder = make("Frame", { Size = UDim2.new(1, -28, 0, 150), Position = UDim2.new(0, 14, 1, -160), BackgroundTransparency = 1, Visible = false }, spin)
-make("UIListLayout", { Padding = UDim.new(0, 4) }, methodHolder)
-local current, spinning = nil, false
-
-local function showSpin(data)
-	current = data
-	spinTitle.Text = data.title
-	local unit = data.currency == "tickets" and (" 🎟️ Bazaar Ticket" .. (data.cost > 1 and "s" or "")) or " rupees"
-	spinCost.Text = ("Cost: %s%s   |   You have: %d%s"):format(data.cost, unit, data.have, data.stock and ("   |   Stock: " .. data.stock) or "")
-	clear(oddsList)
-	label(oddsList, { Size = UDim2.new(1, -6, 0, 24), Text = "ODDS", TextColor3 = C(255, 220, 140), TextScaled = false, TextSize = 16 })
-	for _, o in data.odds do
-		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 28), BackgroundColor3 = C(55, 50, 45) }, oddsList)
-		corner(row, 6)
-		label(row, { Size = UDim2.new(0.78, 0, 1, 0), Position = UDim2.fromOffset(6, 0), Text = o.label, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 15 })
-		label(row, { Size = UDim2.new(0.2, 0, 1, 0), Position = UDim2.new(0.78, 0, 0, 0), Text = o.pct .. "%", TextScaled = false, TextSize = 15, TextColor3 = C(150, 255, 160) })
-	end
-	spinNote.Text = data.note or ""
-	for _, c in methodHolder:GetChildren() do
-		if c:IsA("TextButton") then
-			c:Destroy()
-		end
-	end
-	methodHolder.Visible = data.methods ~= nil
-	spinGo.Visible = data.methods == nil
-	oddsList.Size = data.methods and UDim2.new(1, -28, 1, -360) or UDim2.new(1, -28, 1, -300)
-	spinNote.Position = data.methods and UDim2.new(0, 14, 1, -200) or UDim2.new(0, 14, 1, -112)
-	if data.methods then
-		for _, m in data.methods do
-			local b = button(methodHolder, m.label, UDim2.new(1, 0, 0, 34), UDim2.new(), C(60, 130, 200), function()
-				if current and not spinning then
-					spinning = true
-					R.Spin:FireServer(current.id, m.id)
-					task.delay(3, function()
-						spinning = false
-					end)
-				end
-			end)
-			b.TextSize = 15
-		end
-	end
-	spin.Visible = true
-end
-
-spinGo.Activated:Connect(function()
-	if current and not spinning then
-		spinning = true
-		R.Spin:FireServer(current.id)
-		task.delay(3, function()
-			spinning = false
-		end)
-	end
-end)
-
-R.SpinResult.OnClientEvent:Connect(function(kind, labelText, emoji, symbols, data, strip, stripAt)
-	task.spawn(function()
-		spinning = true
-		if strip and stripAt then
-			local CARD = 96
-			reel.Text = ""
-			reel.ClipsDescendants = true
-			local holder = make("Frame", { Size = UDim2.fromOffset(#strip * CARD, 80), BackgroundTransparency = 1, Position = UDim2.new(0.5, -CARD / 2 - 12, 0, 0) }, reel)
-			for i, c in strip do
-				local card = make("Frame", { Size = UDim2.fromOffset(CARD - 6, 74), Position = UDim2.fromOffset((i - 1) * CARD + 3, 3), BackgroundColor3 = c.rare and C(90, 60, 130) or C(50, 46, 42) }, holder)
-				corner(card, 8)
-				if c.rare then
-					make("UIStroke", { Color = C(255, 210, 90), Thickness = 2 }, card)
-				end
-				label(card, { Size = UDim2.new(1, 0, 0.6, 0), Text = c.emoji, TextScaled = false, TextSize = 32 })
-				label(card, { Size = UDim2.new(1, 0, 0.4, 0), Position = UDim2.new(0, 0, 0.6, 0), Text = c.pct .. "%", TextScaled = false, TextSize = 14, TextColor3 = C(150, 255, 160) })
-			end
-			-- centre marker
-			local mark = make("Frame", { Size = UDim2.fromOffset(4, 80), Position = UDim2.new(0.5, -2, 0, 0), BackgroundColor3 = C(255, 90, 90), ZIndex = 5 }, reel)
-			local half = reel.AbsoluteSize.X / 2
-			holder.Position = UDim2.fromOffset(half, 0)
-			local target = half - ((stripAt - 1) * CARD + CARD / 2) + math.random(-30, 30)
-			local tw = TweenService:Create(holder, TweenInfo.new(4.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(target, 0) })
-			tw:Play()
-			task.spawn(function()
-				for _ = 1, 26 do
-					UI.playSound("rbxasset://sounds/electronicpingshort.wav", 0.2)
-					task.wait(0.05 + _ * 0.006)
-				end
-			end)
-			tw.Completed:Wait()
-			local win = strip[stripAt]
-			if win.rare then
-				UI.confetti(70)
-			end
-			task.wait(0.4)
-			mark:Destroy()
-			holder:Destroy()
-			reel.Text = emoji
-			reel.TextSize = 56
-		else
-			for i = 1, 22 do
-				reel.Text = symbols[math.random(#symbols)] or "🎰"
-				UI.playSound("rbxasset://sounds/electronicpingshort.wav", 0.25)
-				task.wait(0.04 + i * 0.012)
-			end
-			reel.Text = emoji
-		end
-		UI.playSound(Config.Sounds.reveal, 0.8)
-		UI.notify("🎰 You got: " .. labelText, C(255, 230, 120))
-		UI.confetti(40)
-		spinning = false
-		if data and spin.Visible then
-			showSpin(data)
-		end
-	end)
-end)
+-- ===== Dealer spin window lives in SpinUI (cinematic spin in SpinFx) =====
+local SpinUI = require(script.Parent.SpinUI)
+SpinUI.register(registerPanel)
 
 -- ===== Clothes shop =====
 local shop = panel(440, 400)
@@ -417,7 +309,7 @@ end)
 local showMarket -- defined further down; declared here so the handler below can see it
 R.OpenPanel.OnClientEvent:Connect(function(kind, data)
 	if kind == "spin" then
-		showSpin(data)
+		SpinUI.show(data)
 	elseif kind == "clothes" then
 		showShop(data)
 	elseif kind == "market" then
@@ -573,59 +465,7 @@ task.spawn(function()
 	end
 end)
 
--- ===== Dialog box: speaker plate, typewriter text, tap to skip, line counter =====
-local dialogFrame = make("Frame", { Size = UDim2.new(0.62, 0, 0, 160), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -66), BackgroundColor3 = C(24, 20, 18), BackgroundTransparency = 0.04, Visible = false }, gui)
-make("UISizeConstraint", { MaxSize = Vector2.new(720, 200), MinSize = Vector2.new(320, 140) }, dialogFrame)
-corner(dialogFrame, 14)
-make("UIStroke", { Color = C(255, 210, 80), Thickness = 2 }, dialogFrame)
-local plate = make("Frame", { Size = UDim2.fromOffset(240, 32), Position = UDim2.fromOffset(18, -16), BackgroundColor3 = C(230, 130, 40) }, dialogFrame)
-corner(plate, 10)
-local dName = label(plate, { Size = UDim2.fromScale(1, 1), TextColor3 = C(255, 255, 255), TextScaled = false, TextSize = 18 })
-local dText = label(dialogFrame, { Size = UDim2.new(1, -36, 1, -80), Position = UDim2.fromOffset(18, 24), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextScaled = false, TextSize = 20, TextWrapped = true })
-local dCount = label(dialogFrame, { Size = UDim2.fromOffset(80, 20), Position = UDim2.new(0, 18, 1, -34), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 13, TextColor3 = C(170, 170, 170) })
-local dLines, dIndex, dTyping = {}, 0, false
-local dNext = button(dialogFrame, "Next", UDim2.fromOffset(110, 32), UDim2.new(1, -126, 1, -42), C(230, 130, 40))
-local dToken = 0
-local function showLine()
-	if dTyping then
-		dToken += 1 -- finish the current line instantly
-		dText.MaxVisibleGraphemes = -1
-		dTyping = false
-		return
-	end
-	dIndex += 1
-	if dIndex > #dLines then
-		dialogFrame.Visible = false
-		return
-	end
-	dText.Text = dLines[dIndex]
-	dCount.Text = dIndex .. " / " .. #dLines
-	dNext.Text = dIndex == #dLines and "Got it" or "Next"
-	dToken += 1
-	local my = dToken
-	dTyping = true
-	task.spawn(function()
-		local n = utf8.len(dLines[dIndex]) or #dLines[dIndex]
-		for i = 1, n do
-			if dToken ~= my then
-				return
-			end
-			dText.MaxVisibleGraphemes = i
-			task.wait(0.018)
-		end
-		if dToken == my then
-			dText.MaxVisibleGraphemes = -1
-			dTyping = false
-		end
-	end)
-end
-dNext.Activated:Connect(showLine)
-R.Dialog.OnClientEvent:Connect(function(speaker, lines)
-	dName.Text = speaker
-	dLines, dIndex, dTyping = lines, 0, false
-	dToken += 1
-	dialogFrame.Visible = true
-	showLine()
-end)
+-- ===== Story dialogue lives in DialogUI =====
+require(script.Parent.DialogUI)
 
 return Panels

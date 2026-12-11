@@ -163,6 +163,50 @@ local POSES = {
 	end,
 }
 
+-- Spin show: the dealer channels power (arms raised and trembling), then throws the reveal.
+POSES.channel = function(j, t, _, k)
+	k = k or 1 -- intensity 0..2
+	local sh = math.sin(t * (9 + 5 * k)) * 0.04 * k
+	set(j, "RightShoulder", A(-2.55 + sh, 0, -0.55 - 0.15 * k))
+	set(j, "LeftShoulder", A(-2.55 - sh, 0, 0.55 + 0.15 * k))
+	set(j, "RightElbow", A(-0.25 + sh * 3, 0, 0))
+	set(j, "LeftElbow", A(-0.25 - sh * 3, 0, 0))
+	set(j, "Neck", A(-0.35, 0, sh))
+	set(j, "Waist", A(-0.18 + sh, 0, 0))
+end
+POSES.reveal = function(j, t, _, k)
+	-- k: 0..1 over the throw. Arms snap forward and down, then spread wide.
+	local u = math.clamp(k or 0, 0, 1)
+	set(j, "RightShoulder", A(-1.5 - 1.3 * u, 0, -0.2 - 0.9 * u))
+	set(j, "LeftShoulder", A(-1.5 - 1.3 * u, 0, 0.2 + 0.9 * u))
+	set(j, "RightElbow", A(-0.15, 0, 0))
+	set(j, "LeftElbow", A(-0.15, 0, 0))
+	set(j, "Neck", A(-0.4 * u, 0, 0))
+	set(j, "Waist", A(0.25 - 0.45 * u, 0, 0))
+end
+POSES.celebrate = function(j, t)
+	local s = math.sin(t * 7)
+	set(j, "RightShoulder", A(-2.9 + 0.2 * s, 0, -0.35))
+	set(j, "LeftShoulder", A(-2.9 - 0.2 * s, 0, 0.35))
+	set(j, "RightElbow", A(-0.2, 0, 0))
+	set(j, "LeftElbow", A(-0.2, 0, 0))
+	set(j, "Waist", A(-0.1, 0.12 * s, 0))
+end
+
+-- Drive one pose by hand (used by the spin cinematic). Pass nil to clear nothing; the caller stops calling it.
+function Anim.pose(model, name, t, k)
+	local pose = POSES[name]
+	if pose and model then
+		pose(joints(model), t, model, k)
+	end
+end
+
+function Anim.reset(model)
+	for _, m in joints(model) do
+		m.Transform = CFrame.new()
+	end
+end
+
 function Anim.start()
 	local cam = workspace.CurrentCamera
 	RunService.RenderStepped:Connect(function()

@@ -57,6 +57,24 @@ local function isRare(e)
 	return false
 end
 
+-- Rarity tier 1..5 (Common..Legendary) drives how big the client-side spin show is.
+local function tierOf(e)
+	if e.kind == "item" then
+		local def = Config.Items[e.key]
+		return Config.Rarities[def.rarity] and Config.Rarities[def.rarity].order or 1
+	end
+	if e.rare then
+		return e.weight <= 1.5 and 5 or 4
+	end
+	if e.kind == "xp" then
+		return 1
+	end
+	return 2
+end
+local function iconKey(e)
+	return e.kind .. ":" .. tostring(e.key)
+end
+
 -- weight after blessing / glove boosts
 local function weightOf(e, player, method)
 	local w = e.weight
@@ -95,7 +113,7 @@ local function oddsFor(kind, player, method)
 	end
 	for _, e in pool(kind) do
 		local label = prizeInfo(e)
-		table.insert(list, { label = (isRare(e) and "✨ " or "") .. label, pct = math.floor(weightOf(e, player, method) / total * 1000 + 0.5) / 10 })
+		table.insert(list, { label = (isRare(e) and "✨ " or "") .. label, pct = math.floor(weightOf(e, player, method) / total * 1000 + 0.5) / 10, tier = tierOf(e), icon = iconKey(e), emoji = select(2, prizeInfo(e)) })
 	end
 	return list
 end
@@ -107,7 +125,7 @@ local function buildStrip(kind, player, method, winner, winLabel)
 	end
 	local function card(e)
 		local label, emoji = prizeInfo(e)
-		return { emoji = emoji, label = label, pct = math.floor(weightOf(e, player, method) / total * 1000 + 0.5) / 10, rare = isRare(e) }
+		return { emoji = emoji, label = label, pct = math.floor(weightOf(e, player, method) / total * 1000 + 0.5) / 10, rare = isRare(e), tier = tierOf(e), icon = iconKey(e) }
 	end
 	local strip = {}
 	for i = 1, 36 do
@@ -274,6 +292,7 @@ local function doSpin(player, id, method)
 	end
 	local label, emoji, symbols = nil, nil, {}
 	local strip, stripAt
+	local tier, icon = 1, nil
 	if d.kind == "curry" then
 		if d.stock <= 0 then
 			State.notify(player, "Sold out! Come back soon.", Color3.fromRGB(255, 200, 120))
@@ -304,6 +323,8 @@ local function doSpin(player, id, method)
 			table.insert(symbols, Config.Items[k].emoji)
 		end
 		State.addXp(player, 8)
+		tier = Config.Rarities[def.rarity] and Config.Rarities[def.rarity].order or 1
+		icon = "item:" .. item
 	else
 		if d.kind ~= "guru" and method ~= "free" then
 			method = "tickets"
@@ -363,6 +384,7 @@ local function doSpin(player, id, method)
 			Story.event(player, "stylespin")
 		end
 		label, emoji = prizeInfo(e)
+		tier, icon = tierOf(e), iconKey(e)
 		if e.kind == "item" then
 			State.addItem(player, e.key, 1)
 			if Config.Rarities[Config.Items[e.key].rarity].order >= 4 then
@@ -408,7 +430,8 @@ local function doSpin(player, id, method)
 			table.insert(symbols, em)
 		end
 	end
-	R.SpinResult:FireClient(player, d.kind, label, emoji, symbols, panelData(id, player), strip, stripAt)
+	local focus = d.model:GetPivot().Position
+	R.SpinResult:FireClient(player, d.kind, label, emoji, symbols, panelData(id, player), strip, stripAt, { tier = tier, icon = icon, focus = focus, name = d.model.Name })
 end
 
 -- Flip-phone delivery: registers an already-built NPC as a private dealer for `owner`.
