@@ -64,7 +64,7 @@ end)
 local btn
 btn = UI.addAction("💨\nSprint", function()
 	setWant(not want)
-	btn.BackgroundColor3 = want and C(40, 120, 190) or C(40, 35, 30)
+	UI.setActive(btn, want)
 end)
 
 R.Stamina.OnClientEvent:Connect(function(value, on)
@@ -73,7 +73,7 @@ R.Stamina.OnClientEvent:Connect(function(value, on)
 	fill.BackgroundColor3 = value < 20 and C(230, 80, 70) or C(80, 190, 255)
 	if value <= 0 and want and UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
 		want = false
-		btn.BackgroundColor3 = C(40, 35, 30)
+		UI.setActive(btn, false)
 	end
 end)
 

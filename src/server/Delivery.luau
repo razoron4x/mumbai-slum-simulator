@@ -12,12 +12,135 @@ local Util = require(script.Parent.Util)
 local Spinners = require(script.Parent.Spinners)
 local Crew = require(script.Parent.Crew)
 local Creator = require(script.Parent.Creator)
+local Pois = require(script.Parent.Pois)
+local Walls = require(ReplicatedStorage.Shared.Walls)
 
 local Delivery = {}
 local C = Color3.fromRGB
+
+local RIDE_QUIPS = {
+	"Meter chalu, boss! Hold the rod, this auto has no seatbelts and no regrets.",
+	"Traffic is a circus today, but I know a shortcut. (I do not.)",
+	"Radio on, windows open, AQI free of charge!",
+	"Sit tight! We are going over the pothole. Both of them.",
+	"Rs per kilometre, smiles per minute: all included.",
+	"Boss, you tip well. I can tell. Please prove me right.",
+}
+local RIDE_FIXED = {
+	{ name = "Chai Chowk (home plaza)", emoji = "☕", pos = Vector3.new(0, 0, 14) },
+	{ name = "Bazaar Lane", emoji = "🛍️", pos = Vector3.new(0, 0, -110) },
+}
+local rideBusy, rideCd = {}, {}
+
+-- ===== Jugaad Auto: pay a few rupees, the rickshaw wala drives you to a place =====
+local function rideFee(player, pos)
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local d = hrp and (hrp.Position - pos).Magnitude or 100
+	return math.clamp(5 + math.floor(d / 20), 5, 45)
+end
+
+function Delivery.rideList(player)
+	local out, seen = {}, {}
+	local function add(name, emoji, pos)
+		if seen[name] then
+			return
+		end
+		seen[name] = true
+		table.insert(out, { name = name, emoji = emoji, pos = pos })
+	end
+	local slot = Pois.plots and Pois.plots.byPlayer[player]
+	if slot then
+		add("My home", "🏠", slot.cf.Position)
+	end
+	for _, f in RIDE_FIXED do
+		add(f.name, f.emoji, f.pos)
+	end
+	for _, e in Pois.list do
+		add(e.name, e.emoji, e.pos)
+	end
+	local list = {}
+	for _, d in out do
+		table.insert(list, { id = d.name, name = d.name, emoji = d.emoji, fee = rideFee(player, d.pos), pos = d.pos })
+	end
+	return list
+end
+
+-- standing spot near pos that is not inside a wall
+local function landing(pos, char)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { char }
+	local function ground(x, z)
+		local hit = workspace:Raycast(Vector3.new(x, pos.Y + 14, z), Vector3.new(0, -60, 0), params)
+		return hit and hit.Position
+	end
+	local g = ground(pos.X, pos.Z)
+	if g and not Walls.solidAt(g, { char }) then
+		return g + Vector3.new(0, 3.5, 0)
+	end
+	for r = 5, 35, 5 do
+		for i = 0, 7 do
+			local a = i / 8 * math.pi * 2 + r
+			local gg = ground(pos.X + math.cos(a) * r, pos.Z + math.sin(a) * r)
+			if gg and not Walls.solidAt(gg, { char }) then
+				return gg + Vector3.new(0, 3.5, 0)
+			end
+		end
+	end
+	return pos + Vector3.new(0, 4, 0)
+end
+
+-- free = true for the showcase demo (no fare, no cooldown)
+function Delivery.ride(player, destId, free)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum or hum.Health <= 0 or rideBusy[player] then
+		return
+	end
+	if not free and (rideCd[player] or 0) > os.clock() then
+		State.notify(player, "🛺 The auto is still catching its breath. One moment!", C(255, 200, 120))
+		return
+	end
+	local dest
+	for _, d in Delivery.rideList(player) do
+		if d.id == destId then
+			dest = d
+			break
+		end
+	end
+	if not dest then
+		return
+	end
+	local fee = free and 0 or dest.fee
+	if fee > 0 and not State.spend(player, fee) then
+		State.notify(player, "🛺 The fare to " .. dest.name .. " is ₹" .. fee .. ". Not enough rupees!", C(255, 200, 120))
+		return
+	end
+	rideBusy[player] = true
+	rideCd[player] = os.clock() + 12
+	R.Ride:FireClient(player, "start", dest.name, fee, RIDE_QUIPS[math.random(#RIDE_QUIPS)])
+	pcall(function()
+		player:RequestStreamAroundAsync(dest.pos, 3)
+	end)
+	task.delay(3.6, function()
+		rideBusy[player] = nil
+		if not player.Parent then
+			return
+		end
+		local c2 = player.Character
+		local r2 = c2 and c2:FindFirstChild("HumanoidRootPart")
+		if r2 then
+			r2.AssemblyLinearVelocity = Vector3.zero
+			r2.CFrame = CFrame.new(landing(dest.pos, c2)) * CFrame.Angles(0, math.random() * 6, 0)
+		end
+		R.Ride:FireClient(player, "arrive", dest.name)
+	end)
+end
 local ROLE = { arms = "thug", guru = "sadhu", weapons = "thug", fashion = "vendor", ability = "sadhu", crew = "gangleader", tailor = "shopkeeper" }
 local ARRIVE = { "Delivery for you, boss! No tip needed. (Tip needed.)", "Your order has arrived, hot and ready!", "Jugaad Dial reporting for duty!", "Sorry for the delay, traffic was a circus." }
 local BYE = { "Five stars please, boss!", "Rate us on the phone! Bye!", "Off to the next customer!" }
+
 
 local byService = {}
 for _, s in Config.DELIVERY do
@@ -41,7 +164,7 @@ local function menuFor(player)
 	if a then
 		pending = { name = byService[a.id].emoji .. " " .. byService[a.id].name, eta = math.max(0, math.ceil(a.arriveAt - os.clock())), here = a.model ~= nil }
 	end
-	return { rupees = p and p.rupees or 0, services = list, pending = pending, wait = Config.DELIVERY_WAIT }
+	return { rupees = p and p.rupees or 0, services = list, pending = pending, wait = Config.DELIVERY_WAIT, dests = Delivery.rideList(player) }
 end
 
 local function sendMenu(player)
@@ -193,6 +316,13 @@ function Delivery.init()
 			sendMenu(player)
 			return
 		end
+		if action == "ride" then
+			if type(id) == "string" then
+				Delivery.ride(player, id, false)
+				sendMenu(player)
+			end
+			return
+		end
 		if action ~= "order" or type(id) ~= "string" then
 			return
 		end
@@ -246,6 +376,8 @@ function Delivery.init()
 		end
 		active[pl] = nil
 		cooldowns[pl] = nil
+		rideBusy[pl] = nil
+		rideCd[pl] = nil
 	end)
 end
 

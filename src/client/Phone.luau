@@ -39,9 +39,8 @@ if workspace.CurrentCamera then
 end
 
 -- HUD button
-local hud = make("TextButton", { Size = UDim2.fromOffset(58, 58), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), BackgroundColor3 = C(40, 40, 50), Text = "📱\nPhone (H)", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextSize = 13 }, gui)
-corner(hud, 12)
-make("UIStroke", { Color = C(255, 190, 90), Thickness = 2 }, hud)
+local UI = require(script.Parent.UI)
+local hud = UI.addAction("Phone (H)", function() end)
 
 -- Phone body
 local body = make("Frame", { Size = UDim2.fromOffset(300, 470), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C(55, 58, 70), Visible = false }, gui)
@@ -53,9 +52,16 @@ make("UIStroke", { Color = C(20, 30, 20), Thickness = 3 }, screen)
 make("TextLabel", { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.fromOffset(6, 2), BackgroundTransparency = 1, Text = "▂▄▆ 2G   JUGAAD DIAL", Font = Enum.Font.Code, TextSize = 14, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left }, screen)
 local cash = make("TextLabel", { Size = UDim2.new(1, -10, 0, 18), Position = UDim2.fromOffset(6, 22), BackgroundTransparency = 1, Text = "", Font = Enum.Font.Code, TextSize = 14, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left }, screen)
 local status = make("TextLabel", { Size = UDim2.new(1, -12, 0, 36), Position = UDim2.fromOffset(6, 42), BackgroundColor3 = INK, BackgroundTransparency = 0.8, Text = "", Font = Enum.Font.Code, TextSize = 13, TextColor3 = INK, TextWrapped = true }, screen)
-local list = make("ScrollingFrame", { Size = UDim2.new(1, -12, 1, -86), Position = UDim2.fromOffset(6, 80), BackgroundTransparency = 1, ScrollBarThickness = 4, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, screen)
+local mode = "order" -- "order" (deliveries) or "ride" (Jugaad Auto fare teleport)
+local tabs = {}
+for i, t in { { "order", "Delivery" }, { "ride", "Auto ride" } } do
+	local b = make("TextButton", { Size = UDim2.new(0.5, -9, 0, 22), Position = UDim2.new((i - 1) * 0.5, i == 1 and 6 or 3, 0, 80), BackgroundColor3 = INK, BackgroundTransparency = 0.8, Text = t[2], Font = Enum.Font.Code, TextSize = 13, TextColor3 = INK, BorderSizePixel = 0 }, screen)
+	corner(b, 4)
+	tabs[t[1]] = b
+end
+local list = make("ScrollingFrame", { Size = UDim2.new(1, -12, 1, -112), Position = UDim2.fromOffset(6, 106), BackgroundTransparency = 1, ScrollBarThickness = 4, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, screen)
 make("UIListLayout", { Padding = UDim.new(0, 3) }, list)
-local endCall = make("TextButton", { Size = UDim2.fromOffset(120, 44), Position = UDim2.new(0.5, -60, 1, -64), BackgroundColor3 = C(190, 50, 50), Text = "📵 End", Font = Enum.Font.FredokaOne, TextSize = 18, TextColor3 = Color3.new(1, 1, 1) }, body)
+local endCall = make("TextButton", { Size = UDim2.fromOffset(120, 44), Position = UDim2.new(0.5, -60, 1, -64), BackgroundColor3 = C(190, 50, 50), Text = "End call", Font = Enum.Font.FredokaOne, TextSize = 18, TextColor3 = Color3.new(1, 1, 1) }, body)
 corner(endCall, 22)
 make("TextLabel", { Size = UDim2.fromOffset(150, 20), Position = UDim2.new(0.5, -75, 1, -16), BackgroundTransparency = 1, Text = "1 2 3  4 5 6  7 8 9", Font = Enum.Font.Code, TextSize = 12, TextColor3 = C(190, 190, 200) }, body)
 
@@ -70,6 +76,25 @@ local function render()
 		if c:IsA("TextButton") then
 			c:Destroy()
 		end
+	end
+	for k, b in tabs do
+		b.BackgroundTransparency = k == mode and 0.45 or 0.85
+	end
+	if mode == "ride" then
+		for _, d in data.dests or {} do
+			local can = data.rupees >= d.fee
+			local b = make("TextButton", { Size = UDim2.new(1, -6, 0, 34), BackgroundColor3 = can and C(120, 160, 95) or C(130, 150, 120), AutoButtonColor = can, Text = "", BorderSizePixel = 0 }, list)
+			corner(b, 4)
+			make("TextLabel", { Size = UDim2.new(0.72, 0, 1, 0), Position = UDim2.fromOffset(4, 0), BackgroundTransparency = 1, Text = d.name, Font = Enum.Font.Code, TextSize = 13, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, b)
+			make("TextLabel", { Size = UDim2.new(0.28, -4, 1, 0), Position = UDim2.new(0.72, 0, 0, 0), BackgroundTransparency = 1, Text = "Rs " .. d.fee, Font = Enum.Font.Code, TextSize = 13, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Right }, b)
+			b.Activated:Connect(function()
+				if can then
+					R.PhoneOrder:FireServer("ride", d.id)
+					body.Visible = false
+				end
+			end)
+		end
+		return
 	end
 	local busy = data.pending ~= nil
 	for _, s in data.services do
@@ -93,7 +118,9 @@ local function tickStatus()
 		return
 	end
 	local p = data.pending
-	if not p then
+	if mode == "ride" then
+		status.Text = "Auto wala on speed dial. Pick where to go. Fare is paid now (a few rupees)."
+	elseif not p then
 		status.Text = "Pick a service. Fee is paid now, price extra on arrival."
 	elseif p.here then
 		status.Text = p.name .. " has ARRIVED. Go find them!"
@@ -110,7 +137,13 @@ local function setOpen(open)
 		R.PhoneOrder:FireServer("menu")
 	end
 end
-hud.Activated:Connect(function()
+for k, b in tabs do
+	b.Activated:Connect(function()
+		mode = k
+		render()
+	end)
+end
+UI.onPress(hud, function()
 	setOpen(not body.Visible)
 end)
 endCall.Activated:Connect(function()

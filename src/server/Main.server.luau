@@ -78,6 +78,7 @@ require(script.Parent.Meditate).init(Combat)
 require(script.Parent.Jobs).init(Combat)
 require(script.Parent.Market).init()
 require(script.Parent.Pois).init(Plots)
+require(script.Parent.Pickups).init()
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)

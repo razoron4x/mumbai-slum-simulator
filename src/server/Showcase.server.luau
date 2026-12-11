@@ -1,6 +1,9 @@
 -- Private recording helper. Chat commands, only for the game owner (or anyone in Studio).
 -- /cash 5000000  /tier 5  /level 30  /give <itemId> [n]  /heal  /speed 40  /god
 -- /tour (cinematic flythrough, /tour stop to cancel)
+-- /demo loading | map | ride [place] | pickup (feature clips)
+-- /demo spin <1-5> [guru|arms|weapons|fashion|ability]  /demo dialogue  /demo window [dealer]
+-- /demo aura <1-5>  /demo pose <clip> [dealer]
 -- /tp x y z  /tp <playerName>  /here (prints position)  /items (lists ids)  /help
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +16,10 @@ local Plots = require(script.Parent.Plots)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local Extras = require(script.Parent.Extras)
 local Districts = require(script.Parent.Districts)
+local Story = require(script.Parent.Story)
 local Spinners = require(script.Parent.Spinners)
+local Delivery = require(script.Parent.Delivery)
+local Pickups = require(script.Parent.Pickups)
 local touring = {}
 
 local function allowed(player)
@@ -161,16 +167,62 @@ local function hook(player)
 				local want = names[string.lower(args[3] or "")] or tonumber(args[3]) or 5
 				task.spawn(Spinners.demo, player, args[4] or "guru", math.clamp(math.floor(want), 1, 5))
 			elseif what == "dialogue" then
-				if Spinners.demo then
-					local ok = pcall(function()
-						task.spawn(Spinners.demoDialogue, player)
-					end)
-					if not ok then
-						say(player, "demo dialogue failed")
+				task.spawn(Spinners.demoDialogue, player)
+			elseif what == "intro" then
+				-- /demo intro: the first-meeting welcome and sky tour, without touching story progress
+				Story.intro(player, true)
+			elseif what == "fight" then
+				-- /demo fight [style]: a six-hit combo with a side camera
+				R.Demo:FireClient(player, "fight", string.lower(args[3] or "kalari"))
+			elseif what == "pose" or what == "aura" or what == "window" then
+				-- /demo pose <clip> [dealer]   /demo aura <1-5>   /demo window [dealer]
+				task.spawn(function()
+					if what == "aura" then
+						R.Demo:FireClient(player, "aura", tonumber(args[3]) or 5)
+						return
+					end
+					local kind = what == "pose" and args[4] or args[3]
+					local model, id = Spinners.demoVisit(player, kind or "guru", what == "pose" and 11 or 12)
+					if not model then
+						say(player, "No such dealer")
+						return
+					end
+					task.wait(1)
+					if what == "pose" then
+						R.Demo:FireClient(player, "pose", model, args[3] or "guru_lotus")
+					else
+						R.OpenPanel:FireClient(player, "spin", Spinners.panel(id, player))
+					end
+				end)
+			elseif what == "loading" then
+				R.Demo:FireClient(player, "loading", tonumber(args[3]) or 8)
+			elseif what == "map" then
+				R.Demo:FireClient(player, "map", tonumber(args[3]) or 8)
+			elseif what == "ride" then
+				-- /demo ride [place words], free ride; default Call Center Row
+				local want = string.lower(table.concat(args, " ", 3))
+				local pick
+				for _, d in Delivery.rideList(player) do
+					if want == "" and d.name == "Call Center Row" or want ~= "" and string.find(string.lower(d.name), want, 1, true) then
+						pick = d
+						break
 					end
 				end
+				pick = pick or Delivery.rideList(player)[1]
+				if pick then
+					Delivery.ride(player, pick.id, true)
+				end
+			elseif what == "pickup" then
+				-- stands you beside the first garbage bag, then prints the wall-sweep stats
+				local bag = workspace:FindFirstChild("GarbageBags", true)
+				local first = bag and bag:GetChildren()[1]
+				if first and root then
+					root.CFrame = CFrame.new(first:GetPivot().Position + Vector3.new(0, 4, 6))
+				end
+				Pickups.sweep()
+				say(player, string.format("Pickups: checked %d, moved %d, removed %d", Pickups.stats.checked, Pickups.stats.moved, Pickups.stats.removed))
 			else
-				say(player, "/demo spin <rarity 1-5> [guru|arms|weapons|fashion|ability]  or  /demo dialogue")
+				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | loading | map | ride | pickup")
 			end
 		elseif cmd == "/help" then
 			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour /demo")

@@ -184,6 +184,60 @@ local INSPECTOR_REPORT = {
 	"Stay sharp. There is always another case.",
 }
 
+-- First meeting: a short welcome and sky tour of the city (client Intro.luau), then the mission talk.
+local introPending = {}
+local function finishIntro(player)
+	if not introPending[player] then
+		return
+	end
+	local real = introPending[player] == "story"
+	introPending[player] = nil
+	if real then
+		local p = State.get(player)
+		local step = p and STEPS[p.storyStep]
+		if step and step.ev == "talk_mentor" then
+			dialog(player, "Dhoom Dada", MENTOR_INTRO)
+			Story.event(player, "talk_mentor")
+		end
+	end
+end
+R.IntroDone.OnServerEvent:Connect(finishIntro)
+Players.PlayerRemoving:Connect(function(player)
+	introPending[player] = nil
+end)
+
+function Story.intro(player, demo)
+	if introPending[player] then
+		return
+	end
+	introPending[player] = demo and "demo" or "story"
+	local t = Story.targets
+	local m = t.mentor + Vector3.new(0, 4.5, 0)
+	local plaza = Vector3.new(0, 6, -70)
+	local guru = (t.guru or Vector3.new(0, 0, -120)) + Vector3.new(0, 6, 0)
+	local cc = (t.callcenter or Vector3.new(244, 0, -150)) + Vector3.new(0, 20, 0)
+	local shots = {
+		{ at = m, from = m + Vector3.new(2.5, 0.5, 9), to = m + Vector3.new(12, 30, 46), secs = 4, text = "Welcome to Chai Chowk, chotu. I am Dhoom Dada." },
+		{ at = plaza, from = plaza + Vector3.new(-70, 95, 120), to = plaza + Vector3.new(50, 80, 70), secs = 5, text = "This city runs on hustle. Trash is cash, and somebody always pays." },
+		{ at = guru, from = guru + Vector3.new(-45, 42, 55), to = guru + Vector3.new(28, 26, 38), secs = 4.5, text = "Sell your finds, spin with Guru Ji, and earn a fighting style." },
+		{ at = cc, from = cc + Vector3.new(-90, 70, 80), to = cc + Vector3.new(-20, 40, 70), secs = 4.5, text = "Then climb to Call Center Row. That is where the real money is." },
+	}
+	task.spawn(function()
+		for _, s in shots do
+			pcall(function()
+				player:RequestStreamAroundAsync(s.at, 1.5)
+			end)
+		end
+		if introPending[player] then
+			R.Demo:FireClient(player, "intro", "Dhoom Dada", shots)
+		end
+	end)
+	-- never leave the story stuck if the client does not answer
+	task.delay(45, function()
+		finishIntro(player)
+	end)
+end
+
 local function talkMentor(player)
 	local p = State.get(player)
 	if not p then
@@ -191,8 +245,7 @@ local function talkMentor(player)
 	end
 	local step = STEPS[p.storyStep]
 	if step and step.ev == "talk_mentor" then
-		dialog(player, "Dhoom Dada", MENTOR_INTRO)
-		Story.event(player, "talk_mentor")
+		Story.intro(player)
 	elseif step and step.ev == "report" then
 		dialog(player, "Dhoom Dada", MENTOR_REPORT)
 		Story.event(player, "report")

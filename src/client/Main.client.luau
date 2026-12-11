@@ -71,10 +71,10 @@ end, Color3.fromRGB(110, 60, 170))
 UI.addAction("🍗\nT Butter", function()
 	throwChappal(true, "butter")
 end)
-UI.chappalButton.Activated:Connect(function()
+UI.onPress(UI.chappalButton, function()
 	throwChappal(true, "chappal")
 end)
-UI.puriButton.Activated:Connect(function()
+UI.onPress(UI.puriButton, function()
 	throwChappal(true, "puri")
 end)
 
@@ -102,7 +102,7 @@ workspace.DescendantAdded:Connect(applyPrompt)
 
 -- Progression UI (inventory vault/skills, spins, dialog, pointer). Loaded last and protected so a UI
 -- error can never take the core controls down with it.
-for _, name in { "Panels", "Minimap", "Vitals", "Sprint", "Phone", "Fighting" } do
+for _, name in { "Panels", "Minimap", "Vitals", "Sprint", "Phone", "Fighting", "Signs", "DemoFx", "PickupGuard", "Ride", "Intro" } do
 	local ok, err = pcall(function()
 		require(script.Parent[name])
 	end)

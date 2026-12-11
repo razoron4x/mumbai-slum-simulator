@@ -17,7 +17,16 @@ local function send(player)
 	if slot then
 		home = slot.cf.Position
 	end
-	R.MapData:FireClient(player, Pois.list, home)
+	local river = {}
+	local ok, Extras = pcall(require, script.Parent.Extras)
+	if ok and Extras.riverPath then
+		for i, pt in Extras.riverPath() do
+			if i % 2 == 1 then
+				table.insert(river, { math.floor(pt.X), math.floor(pt.Z) })
+			end
+		end
+	end
+	R.MapData:FireClient(player, Pois.list, home, river)
 end
 
 local STORY_POIS = {
