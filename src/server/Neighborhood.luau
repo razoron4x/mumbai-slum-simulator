@@ -353,10 +353,10 @@ local function diggable(folder, rng, pos, kind)
 	local hub = Util.part({ Name = "Hub", Size = Vector3.new(5, 4, 5), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 2, 0)) }, model)
 	local lastDig = {}
 	local until_ = 0
-	local pp = Util.prompt(hub, "Dig through junk", "Might be something good in here", { hold = 1.2, dist = 10 })
+	local pp = Util.prompt(hub, "Dig through junk", "Might be something good in here", { hold = 1.2, dist = 10, pickup = true })
 	pp.Triggered:Connect(function(player)
 		local now = os.clock()
-		if now < until_ then
+		if now < until_ or not Util.canGrab(player, hub) then
 			return
 		end
 		if lastDig[player] and now - lastDig[player] < Config.DIG_COOLDOWN then

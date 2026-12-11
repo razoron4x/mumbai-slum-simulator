@@ -25,9 +25,9 @@ local function bin(folder, pos)
 	Util.part({ Size = Vector3.new(1.2, 0.8, 1.2), Color = C(110, 90, 60), CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0.8, 3.6, 0.3)) * CFrame.Angles(0.3, 0.5, 0.2) }, m) -- spilling junk
 	local cd = {}
 	local ready = true
-	local pp = Util.prompt(body, "Search bin", "Maybe some edible leftovers?", { hold = 0.8, dist = 8 })
+	local pp = Util.prompt(body, "Search bin", "Maybe some edible leftovers?", { hold = 0.8, dist = 8, pickup = true })
 	pp.Triggered:Connect(function(player)
-		if not ready or (cd[player] and os.clock() - cd[player] < 15) then
+		if not ready or (cd[player] and os.clock() - cd[player] < 15) or not Util.canGrab(player, body) then
 			return
 		end
 		cd[player] = os.clock()
@@ -98,9 +98,9 @@ local function knifeSpot(folder, pos)
 	glow.Brightness = 2
 	glow.Parent = base
 	local bg = Util.billboard(base, "🔪 KNIFE", { y = 2.5, w = 160, h = 30, color = C(255, 230, 120), maxDist = 60, onTop = true })
-	local pp = Util.prompt(base, "Pick up knife", "Melee damage boost", { hold = 0.3, dist = 9 })
+	local pp = Util.prompt(base, "Pick up knife", "Melee damage boost", { hold = 0.3, dist = 9, pickup = true })
 	pp.Triggered:Connect(function(player)
-		if not pp.Enabled then
+		if not pp.Enabled or not Util.canGrab(player, base) then
 			return
 		end
 		State.addItem(player, "knife", 1)

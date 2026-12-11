@@ -330,9 +330,9 @@ local function dropPickup(position, id, count, life)
 	local color = Config.Rarities[def.rarity].color
 	local part = Util.part({ Name = "DroppedItem", Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), Color = color, Material = Enum.Material.Neon, CanCollide = false, CFrame = CFrame.new(position + Vector3.new(0, 2, 0)) }, workspace)
 	Util.billboard(part, def.emoji .. " " .. def.name .. (count > 1 and (" x" .. count) or ""), { y = 2, w = 220, h = 36, color = color })
-	local pp = Util.prompt(part, "Grab!", def.name, { dist = 10 })
+	local pp = Util.prompt(part, "Grab!", def.name, { dist = 10, pickup = true })
 	pp.Triggered:Connect(function(player)
-		if part.Parent then
+		if part.Parent and Util.canGrab(player, part) then
 			part:Destroy()
 			State.addItem(player, id, count)
 			State.notify(player, "Grabbed the dropped " .. def.name .. "! " .. def.emoji, Color3.fromRGB(180, 255, 190))

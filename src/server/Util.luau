@@ -107,6 +107,28 @@ function Util.billboard(adornee, text, opts)
 	return bg, tl
 end
 
+-- server-side wall check for pickups: false when a wall sits between the player and the thing they grabbed
+function Util.canGrab(player, target)
+	local char = player.Character
+	local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+	if not head then
+		return false
+	end
+	local pos = target:IsA("BasePart") and target.Position or target:GetPivot().Position
+	local Walls = require(game:GetService("ReplicatedStorage").Shared.Walls)
+	local ignore = { char }
+	local model = target:FindFirstAncestorOfClass("Model")
+	if model then
+		table.insert(ignore, model)
+	end
+	if Walls.blocked(head.Position, pos + Vector3.new(0, 1.2, 0), ignore) then
+		local State = require(script.Parent.State)
+		State.notify(player, "A wall is in the way, bhaiya!", Color3.fromRGB(255, 200, 120))
+		return false
+	end
+	return true
+end
+
 function Util.prompt(parent, action, object, opts)
 	opts = opts or {}
 	local pp = Instance.new("ProximityPrompt")
@@ -117,6 +139,11 @@ function Util.prompt(parent, action, object, opts)
 	pp.RequiresLineOfSight = false
 	if opts.key then
 		pp.KeyboardKeyCode = opts.key
+	end
+	if opts.pickup then
+		-- junk, bags, bins: the client hides the prompt when a wall is in the way, and Util.canGrab re-checks on the server
+		pp:SetAttribute("Pickup", true)
+		pp:SetAttribute("Dist", pp.MaxActivationDistance)
 	end
 	-- The client reads these to hide owner-only / thief-only prompts
 	if opts.role then
