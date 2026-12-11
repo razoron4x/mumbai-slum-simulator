@@ -396,6 +396,10 @@ local function doSpin(player, id, method)
 		end
 		label, emoji = prizeInfo(e)
 		tier, icon = tierOf(e), iconKey(e)
+		local auraTier = e.rare and tier or 1 -- every style/fashion/ability prize gives at least a Common aura; rare prizes give Epic or Legendary
+		if e.kind ~= "item" and e.kind ~= "xp" and State.grantAura(player, auraTier) then
+			State.notify(player, "Your aura grew! You now have " .. Config.AURA_NAMES[auraTier] .. ".", Color3.fromRGB(255, 220, 120))
+		end
 		if e.kind == "item" then
 			State.addItem(player, e.key, 1)
 			if Config.Rarities[Config.Items[e.key].rarity].order >= 4 then
