@@ -41,6 +41,19 @@ local function rollRarity(minOrder)
 	return "Common"
 end
 
+-- Karma: stat points + temple blessing. Used by every roll and the spin machines.
+function Loot.karmaMult(player)
+	local p = player and State.get(player)
+	if not p then
+		return 1
+	end
+	local m = 1 + 0.03 * ((p.stats and p.stats.luck) or 0)
+	if (p.luckUntil or 0) > os.time() then
+		m *= Config.TEMPLE_RARE_BOOST
+	end
+	return m
+end
+
 Loot.lucky = {} -- [Player] = os.clock() expiry of the luck buff
 
 function Loot.roll(minOrder, player)
@@ -53,7 +66,7 @@ function Loot.roll(minOrder, player)
 	if zone == "hazardous" then
 		minOrder = math.max(minOrder or 1, 2)
 	end
-	local statLuck = pf and pf.stats and pf.stats.luck > 0 and math.random() < 0.03 * pf.stats.luck
+	local statLuck = pf and pf.stats and (pf.stats.luck or 0) > 0 and math.random() < 0.03 * pf.stats.luck
 	if zone == "hazardous" or (zone == "dangerous" and math.random() < 0.35) or statLuck or (player and Loot.lucky[player] and Loot.lucky[player] > os.clock()) then
 		-- luck buff: roll twice, keep the better rarity
 		local second = rollRarity(minOrder or 1)

@@ -9,6 +9,7 @@ local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 local Story = require(script.Parent.Story)
 local Pois = require(script.Parent.Pois)
+local Loot = require(script.Parent.Loot)
 local POI_EMOJI = { arms = "🎯", guru = "🥋", weapons = "🗡️", fashion = "💎", ability = "⚡", curry = "🍛" }
 
 local Spinners = {}
@@ -58,9 +59,7 @@ local function weightOf(e, player, method)
 	local w = e.weight
 	if isRare(e) then
 		local p = State.get(player)
-		if p and (p.luckUntil or 0) > os.time() then
-			w *= Config.TEMPLE_RARE_BOOST
-		end
+		w *= Loot.karmaMult(player)
 		if method == "glove" then
 			w *= Config.GLOVE_RARE_BOOST
 		end
@@ -354,7 +353,7 @@ local function doSpin(player, id, method)
 		if e.kind == "item" then
 			State.addItem(player, e.key, 1)
 			if Config.Rarities[Config.Items[e.key].rarity].order >= 4 then
-				R.Announce:FireAllClients("🎰 " .. player.DisplayName .. " spun " .. label .. "!!", "funny")
+				R.Announce:FireAllClients("🎰 " .. player.DisplayName .. " spun " .. label .. "!", "funny")
 			end
 		elseif e.kind == "style" then
 			if p.styles[e.key] then
@@ -372,7 +371,7 @@ local function doSpin(player, id, method)
 				label = label .. " (duplicate → ₹250)"
 			else
 				p.wardrobe[e.key] = true
-				R.Announce:FireAllClients("💎 " .. player.DisplayName .. " spun " .. label .. "!!", "funny")
+				R.Announce:FireAllClients("💎 " .. player.DisplayName .. " spun " .. label .. "!", "funny")
 			end
 		elseif e.kind == "ability" then
 			p.abilities = p.abilities or {}
@@ -399,16 +398,25 @@ local function doSpin(player, id, method)
 	R.SpinResult:FireClient(player, d.kind, label, emoji, symbols, panelData(id, player), strip, stripAt)
 end
 
-function Spinners.init()
-	local Landmarks = require(script.Parent.Landmarks) -- finds clear ground in the finished layout
-	local function spot(fx, fz)
-		return Landmarks.place(6, 70, 125, Vector3.new(fx, 0, fz))
+-- The visuals thread can tag any part "SpinSpot" with a string attribute SpinKind
+-- (arms / guru / weapons / fashion / ability) to place that machine; otherwise defaults are used.
+local function spot(kind, default)
+	for _, part in game:GetService("CollectionService"):GetTagged("SpinSpot") do
+		if part:GetAttribute("SpinKind") == kind then
+			return Vector3.new(part.Position.X, part.Position.Y - part.Size.Y / 2, part.Position.Z)
+		end
 	end
-	addDealer("arms", "arms", spot(36, 36), "Arms Dealer 'Bhai'", "thug")
-	addDealer("guru", "guru", spot(-36, 36), "Guru Ji (Martial Arts)", "sadhu")
-	addDealer("weapons", "weapons", spot(58, 26), "Weapon Walla", "thug")
-	addDealer("fashion", "fashion", spot(-58, 26), "Boutique Begum", "vendor")
-	addDealer("ability", "ability", spot(24, -46), "Swami of Special Powers", "sadhu")
+	return default
+end
+
+function Spinners.init()
+	local armsPos, guruPos = spot("arms", Vector3.new(36, 0, 36)), spot("guru", Vector3.new(-36, 0, 36))
+	Story.targets.arms, Story.targets.guru = armsPos, guruPos
+	addDealer("arms", "arms", armsPos, "Arms Dealer 'Bhai'", "thug")
+	addDealer("guru", "guru", guruPos, "Guru Ji (Martial Arts)", "sadhu")
+	addDealer("weapons", "weapons", spot("weapons", Vector3.new(58, 0, 26)), "Weapon Walla", "thug")
+	addDealer("fashion", "fashion", spot("fashion", Vector3.new(-58, 0, 26)), "Boutique Begum", "vendor")
+	addDealer("ability", "ability", spot("ability", Vector3.new(24, 0, -46)), "Swami of Special Powers", "sadhu")
 	local curry = { Vector3.new(-62, 0, -150), Vector3.new(-20, 0, -235), Vector3.new(10, 0, -250) }
 	for i, pos in curry do
 		addDealer("curry" .. i, "curry", pos, "Curry Walla", "vendor")

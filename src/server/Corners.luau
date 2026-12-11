@@ -121,7 +121,7 @@ local function thug(pos)
 						if npc.Parent and h2 and hm2 and (flat(h2.Position) - flat(npc:GetPivot().Position)).Magnitude < 6.5 then
 							local dmg = 14
 							if hm2.Health > dmg + 20 then
-								hm2:TakeDamage(dmg)
+								hm2:TakeDamage(dmg * State.damageTaken(pl))
 							end
 							h2.AssemblyLinearVelocity = (flat(h2.Position) - flat(npc:GetPivot().Position)).Unit * 30 + Vector3.new(0, 25, 0)
 							local lost = math.min(math.floor(p.rupees * 0.08), 60)

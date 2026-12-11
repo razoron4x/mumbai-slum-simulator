@@ -112,7 +112,7 @@ local function fireball(player, style, hrp, look)
 end
 
 local function dragon(player, style, hrp, look)
-	R.Announce:FireAllClients("🎬🐉 " .. player.DisplayName .. " summoned an EDITED DRAGON!!", "epic")
+	R.Announce:FireAllClients("🎬🐉 " .. player.DisplayName .. " summoned an EDITED DRAGON!", "epic")
 	local folder = Instance.new("Model")
 	folder.Name = "EditedDragon"
 	folder.Parent = workspace

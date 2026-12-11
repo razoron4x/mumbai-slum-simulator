@@ -471,7 +471,7 @@ function Extras.init(map, Combat)
 			return
 		end
 		bossHp -= kind == "puri" and 12 or 8
-		Util.say(bossModel, kind == "puri" and "TOO SPICY!! BLUB!" or "OW! My fins!", 2, true)
+		Util.say(bossModel, kind == "puri" and "TOO SPICY! BLUB!" or "OW! My fins!", 2, true)
 	end
 	clutter(map.world)
 	buildScrapyard(map.world)

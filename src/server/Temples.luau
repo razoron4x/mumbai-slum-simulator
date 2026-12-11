@@ -64,7 +64,7 @@ local function build(world, pos, big, name)
 	local priest = Util.person(CFrame.lookAt(pp, pp + Vector3.new(0, 0, -1)), { name = "Temple Priest", role = "sadhu" })
 	Util.billboard(priest.Head, "🪔 Priest", { y = 2.6, w = 160, h = 26, color = C(255, 230, 160), maxDist = 70 })
 	local cd = {}
-	Util.prompt(priest.HumanoidRootPart, "Seek blessing", "Luck for your spins and finds", { hold = 0.8, dist = 10 }).Triggered:Connect(function(player)
+	Util.prompt(priest.HumanoidRootPart, "Seek blessing", "Karma for spins, bags and every find", { hold = 0.8, dist = 10 }).Triggered:Connect(function(player)
 		local p = State.get(player)
 		if not p then
 			return
@@ -77,7 +77,7 @@ local function build(world, pos, big, name)
 		p.luckUntil = os.time() + Config.TEMPLE_LUCK_SECS
 		Loot.lucky[player] = os.clock() + Config.TEMPLE_LUCK_SECS
 		Util.say(priest, "May fortune walk beside you.", 3, true)
-		State.notify(player, "🪔 Blessed! Better spin and loot luck for " .. Config.TEMPLE_LUCK_SECS // 60 .. " minutes.", C(255, 220, 130))
+		State.notify(player, "🪔 Karma blessing! Rarer finds everywhere for " .. Config.TEMPLE_LUCK_SECS // 60 .. " minutes.", C(255, 220, 130))
 		State.addXp(player, big and 40 or 20)
 		Story.event(player, "temple")
 		State.push(player)
