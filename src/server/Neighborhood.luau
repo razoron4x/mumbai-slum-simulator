@@ -234,7 +234,7 @@ local function block(folder, rng, x1, x2, z1, z2, skip, outer)
 		local z = z1
 		while z < z2 do
 			local px, pz = x + rng:NextNumber(-2, 2), z + rng:NextNumber(-2, 2)
-			if rng:NextNumber() < 0.9 and not inRect(px, pz) and not onRoad(px, pz, 10) and not nearRiver(px, pz, 24) and not (skip and skip(px, pz)) then
+			if rng:NextNumber() < 0.855 and not inRect(px, pz) and not onRoad(px, pz, 10) and not nearRiver(px, pz, 24) and not (skip and skip(px, pz)) then
 				local roll = rng:NextNumber()
 				if outer then
 					if roll < 0.5 then
