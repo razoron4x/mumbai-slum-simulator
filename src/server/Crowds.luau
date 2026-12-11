@@ -479,10 +479,37 @@ function Crowds.init(map, Combat, Plots)
 				table.insert(ZONES, g) -- double weight: busy gully
 			end
 		end)
-		for _ = 1, Config.WALKERS or 210 do
-			walker()
+		for i = 1, Config.WALKERS or 210 do
+			if i % 10 < 6 then
+				if not tileWalker() then
+					walker()
+				end
+			else
+				walker()
+			end
 			task.wait(0.05)
 		end
+		-- debug: head-count per 60-stud cell so clumping shows up in Output
+		task.wait(40)
+		local cells, n = {}, 0
+		for npc in Util.npcs do
+			if npc.Parent then
+				local p = npc:GetPivot().Position
+				local k = math.floor(p.X / 60) .. "," .. math.floor(p.Z / 60)
+				cells[k] = (cells[k] or 0) + 1
+				n += 1
+			end
+		end
+		local list = {}
+		for k, c in cells do
+			table.insert(list, { k = k, c = c })
+		end
+		table.sort(list, function(a, b) return a.c > b.c end)
+		local out = {}
+		for i = 1, math.min(8, #list) do
+			table.insert(out, list[i].k .. "=" .. list[i].c)
+		end
+		print(("[Crowds] %d NPCs in %d cells; densest: %s"):format(n, #list, table.concat(out, "  ")))
 	end)
 	for _, def in VENDORS do
 		task.spawn(vendor, def)

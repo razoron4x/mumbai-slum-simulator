@@ -45,7 +45,7 @@ local waypoint -- Vector3
 
 -- ===== small map =====
 local MINI = 150
-local mini = make("TextButton", { Size = UDim2.fromOffset(MINI, MINI), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), BackgroundColor3 = C(28, 36, 30), BackgroundTransparency = 0.1, Text = "", AutoButtonColor = false, ClipsDescendants = true }, gui)
+local mini = make("TextButton", { Size = UDim2.fromOffset(MINI, MINI), Position = UDim2.fromOffset(10, 160), BackgroundColor3 = C(28, 36, 30), BackgroundTransparency = 0.1, Text = "", AutoButtonColor = false, ClipsDescendants = true }, gui)
 make("UICorner", { CornerRadius = UDim.new(0, 10) }, mini)
 make("UIStroke", { Color = C(255, 200, 90), Thickness = 2 }, mini)
 local miniLayer = make("Frame", { Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }, mini)

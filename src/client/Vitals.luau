@@ -73,3 +73,5 @@ RunService.Heartbeat:Connect(function()
 	fill.BackgroundColor3 = tier == "hazardous" and C(190, 60, 200) or tier == "dangerous" and C(230, 140, 40) or C(220, 60, 60)
 	txt.Text = ("❤ %d / %d"):format(math.ceil(hum.Health), hum.MaxHealth)
 end)
+
+return {}
