@@ -202,6 +202,11 @@ end
 
 -- The dealer's signboard. The server only places the board and describes the prizes; each client
 -- builds the artwork on it (src/client/Signs.luau) so it uses the same UI kit and item art as the windows.
+local SIGN_GLOW = {
+	guru = Color3.fromRGB(255, 140, 30), arms = Color3.fromRGB(50, 150, 255), weapons = Color3.fromRGB(255, 60, 70),
+	fashion = Color3.fromRGB(255, 90, 170), ability = Color3.fromRGB(160, 90, 255),
+}
+
 function Spinners.banner(pos, kind, id)
 	local list = pool(kind)
 	local total = 0
@@ -230,13 +235,41 @@ function Spinners.banner(pos, kind, id)
 	post:SetAttribute("Prizes", game:GetService("HttpService"):JSONEncode(prizes))
 	post.Parent = workspace
 	game:GetService("CollectionService"):AddTag(post, "DealerSign")
-	for _, dx in { -6.6, 6.6 } do
+	-- glowing trim in the dealer's colour, a wash of light on the stall, and two sturdy posts
+	local glow = SIGN_GLOW[kind] or Color3.fromRGB(255, 200, 30)
+	local function bar(size, offset, color, material)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CastShadow = false
+		p.Size = size
+		p.CFrame = post.CFrame * offset
+		p.Material = material or Enum.Material.Neon
+		p.Color = color or glow
+		p.Parent = post
+		return p
+	end
+	bar(Vector3.new(15.9, 0.42, 0.7), CFrame.new(0, 4.4, 0))
+	bar(Vector3.new(15.9, 0.42, 0.7), CFrame.new(0, -4.4, 0))
+	bar(Vector3.new(0.42, 9.2, 0.7), CFrame.new(-7.74, 0, 0))
+	bar(Vector3.new(0.42, 9.2, 0.7), CFrame.new(7.74, 0, 0))
+	bar(Vector3.new(16.6, 9.9, 0.3), CFrame.new(0, 0, -0.3), Color3.fromRGB(14, 10, 26), Enum.Material.SmoothPlastic)
+	local light = Instance.new("SurfaceLight")
+	light.Face = Enum.NormalId.Back
+	light.Color = glow
+	light.Brightness = 1.6
+	light.Range = 18
+	light.Angle = 120
+	light.Shadows = false
+	light.Parent = post
+	for _, dx in { -6.9, 6.9 } do
 		local leg = Instance.new("Part")
 		leg.Anchored = true
-		leg.Size = Vector3.new(0.5, 7, 0.5)
-		leg.Position = pos + Vector3.new(dx, 3.5, -4.9)
-		leg.Material = Enum.Material.Wood
-		leg.Color = Color3.fromRGB(92, 62, 36)
+		leg.CastShadow = false
+		leg.Size = Vector3.new(0.7, 7.4, 0.7)
+		leg.Position = pos + Vector3.new(dx, 3.7, -5)
+		leg.Material = Enum.Material.Metal
+		leg.Color = Color3.fromRGB(40, 36, 60)
 		leg.Parent = post
 	end
 	return post

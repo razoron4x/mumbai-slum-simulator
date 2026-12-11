@@ -39,7 +39,8 @@ if workspace.CurrentCamera then
 end
 
 -- HUD button
-local hud = require(script.Parent.UI).addAction("Phone (H)", function() end)
+local UI = require(script.Parent.UI)
+local hud = UI.addAction("Phone (H)", function() end)
 
 -- Phone body
 local body = make("Frame", { Size = UDim2.fromOffset(300, 470), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C(55, 58, 70), Visible = false }, gui)
@@ -108,7 +109,7 @@ local function setOpen(open)
 		R.PhoneOrder:FireServer("menu")
 	end
 end
-hud.Activated:Connect(function()
+UI.onPress(hud, function()
 	setOpen(not body.Visible)
 end)
 endCall.Activated:Connect(function()

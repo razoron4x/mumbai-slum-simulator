@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -124,7 +125,7 @@ function UI.setObjective(msg)
 end
 
 -- ===== toasts =====
-local toastHolder = make("Frame", { Size = UDim2.fromOffset(560, 190), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -110), BackgroundTransparency = 1 }, gui)
+local toastHolder = make("Frame", { Size = UDim2.fromOffset(560, 190), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -176), BackgroundTransparency = 1 }, gui)
 make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 7), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, toastHolder)
 local toastOrder = 0
 
@@ -144,13 +145,21 @@ function UI.notify(msg, color)
 	end)
 end
 
--- ===== action buttons (bottom right): square art buttons with a caption and key hint =====
+-- ===== actions. Menu buttons (stash, trade, vault, sound, shutter) sit bottom right. Things you use in
+-- play live on a numbered hotbar: 1 ability, 2 phone, then your throwables and the food you carry.
+-- Moves that only need a key (strike, block, sprint, meditate) get on-screen buttons on touch devices only.
 local ICONS = {
 	{ "sound", "ui:sound" }, { "stash", "ui:stash" }, { "trade", "ui:trade" }, { "chappal", "ui:chappal" }, { "puri", "ui:puri" },
 	{ "strike", "ui:fist" }, { "meditate", "ui:lotus" }, { "ability", "ui:energy" }, { "butter", "item:butter_launcher" },
 	{ "block", "style:guardian" }, { "sprint", "ui:sprint" }, { "vault", "item:gold_bar" }, { "shutter", "ui:lock" },
 	{ "phone", "item:nokia_3310" }, { "map", "ui:map" }, { "quest", "ui:quest" }, { "shop", "ui:shop" },
 }
+local MENU = { sound = true, stash = true, trade = true, vault = true, shutter = true, map = true, shop = true }
+local HOT_ORDER = { "ability", "phone", "chappal", "puri", "butter" }
+local HOT_NEEDS = { puri = "pani_puri_blaster", butter = "butter_launcher" }
+local HOT_COLOR = { ability = "purple", phone = "dark", chappal = "orange", puri = "green", butter = "red" }
+local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
 local function parseAction(raw)
 	local s = Kit.clean(raw)
 	local key = string.match(s, "^(%w) ")
@@ -162,15 +171,15 @@ local function parseAction(raw)
 		key = inBrackets
 		s = string.gsub(s, "%s*%(%w+%)", "")
 	end
-	local icon
+	local icon, word
 	local low = string.lower(s)
 	for _, pair in ICONS do
 		if string.find(low, pair[1], 1, true) then
-			icon = pair[2]
+			word, icon = pair[1], pair[2]
 			break
 		end
 	end
-	return s, key, icon
+	return s, key, icon, word
 end
 
 local toggle = Kit.button(gui, "MENU", UDim2.fromOffset(64, 30), "dark")
@@ -182,15 +191,54 @@ make("UIGridLayout", { CellSize = UDim2.fromOffset(62, 62), CellPadding = UDim2.
 toggle.Activated:Connect(function()
 	actionBar.Visible = not actionBar.Visible
 end)
+local hotbar = make("Frame", { Name = "Hotbar", Size = UDim2.fromOffset(0, 64), AutomaticSize = Enum.AutomaticSize.X, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -98), BackgroundTransparency = 1 }, gui)
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, hotbar)
+local keyOnly = make("Frame", { Name = "KeyOnly", Visible = false, Size = UDim2.fromOffset(62, 62) }, gui)
 
 local actionOrder = 0
 local actionColor = {}
+local presses = {} -- [button] = { callbacks }
+local hot = {} -- [word] = { cell, button, badge }
+local refreshHotbar
+
+local function squash(b)
+	local s = make("UIScale", { Scale = 1 }, b)
+	b.MouseEnter:Connect(function()
+		Kit.tween(s, 0.12, { Scale = 1.07 }, Enum.EasingStyle.Back)
+	end)
+	b.MouseLeave:Connect(function()
+		Kit.tween(s, 0.12, { Scale = 1 })
+	end)
+	b.MouseButton1Down:Connect(function()
+		Kit.tween(s, 0.05, { Scale = 0.9 })
+	end)
+	b.MouseButton1Up:Connect(function()
+		Kit.tween(s, 0.25, { Scale = 1 }, Enum.EasingStyle.Elastic)
+	end)
+end
+
+local function keyBadge(b, text)
+	local badge = make("Frame", { Name = "Key", Size = UDim2.fromOffset(#text > 1 and 34 or 20, 18), Position = UDim2.fromOffset(-5, -6), BackgroundColor3 = C(255, 214, 60), BorderSizePixel = 0, ZIndex = 5 }, b)
+	Kit.corner(badge, 5)
+	Kit.stroke(badge, 2.5)
+	return make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = string.upper(text), Font = Kit.FONT, TextSize = 13, TextColor3 = Kit.INK, ZIndex = 6 }, badge)
+end
+
+-- extra handler for a button, also run when its hotbar number key is pressed
+function UI.onPress(button, fn)
+	presses[button] = presses[button] or {}
+	table.insert(presses[button], fn)
+	button.Activated:Connect(fn)
+end
+
 function UI.addAction(label, onClick, color)
 	actionOrder += 1
-	local name, key, icon = parseAction(label)
-	local base = color or "dark"
-	-- the grid lays out a fixed cell; the button inside it can squash on press without the layout moving it
-	local cell = make("Frame", { LayoutOrder = actionOrder, BackgroundTransparency = 1 }, actionBar)
+	local name, key, icon, word = parseAction(label)
+	local isHot = word and table.find(HOT_ORDER, word) ~= nil
+	local parent = isHot and hotbar or ((word and MENU[word] or touchOnly) and actionBar or keyOnly)
+	local base = color or (isHot and HOT_COLOR[word]) or "dark"
+	-- the layout owns a fixed cell; the button inside it can squash on press without being moved
+	local cell = make("Frame", { LayoutOrder = actionOrder, Size = UDim2.fromOffset(62, 62), BackgroundTransparency = 1 }, parent)
 	local b = make("TextButton", { Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = WHITE, Text = label, TextTransparency = 1, AutoButtonColor = false }, cell)
 	actionColor[b] = base
 	Kit.corner(b, 12)
@@ -205,29 +253,21 @@ function UI.addAction(label, onClick, color)
 		Text = name, TextWrapped = true, Outline = 2, ZIndex = 4,
 	})
 	Kit.fit(caption, art and 12 or 14, 7)
-	if key then
-		local badge = make("Frame", { Name = "Key", Size = UDim2.fromOffset(#key > 1 and 34 or 20, 18), Position = UDim2.fromOffset(-5, -6), BackgroundColor3 = C(255, 214, 60), BorderSizePixel = 0, ZIndex = 5 }, b)
-		Kit.corner(badge, 5)
-		Kit.stroke(badge, 2.5)
-		make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = string.upper(key), Font = Kit.FONT, TextSize = 13, TextColor3 = Kit.INK, ZIndex = 6 }, badge)
+	local badge
+	if isHot or key then
+		badge = keyBadge(b, key or "1")
 	end
 	b:GetPropertyChangedSignal("Text"):Connect(function()
 		caption.Text = (parseAction(b.Text))
 	end)
-	local s = make("UIScale", { Scale = 1 }, b)
-	b.MouseEnter:Connect(function()
-		Kit.tween(s, 0.12, { Scale = 1.07 }, Enum.EasingStyle.Back)
-	end)
-	b.MouseLeave:Connect(function()
-		Kit.tween(s, 0.12, { Scale = 1 })
-	end)
-	b.MouseButton1Down:Connect(function()
-		Kit.tween(s, 0.05, { Scale = 0.9 })
-	end)
-	b.MouseButton1Up:Connect(function()
-		Kit.tween(s, 0.25, { Scale = 1 }, Enum.EasingStyle.Elastic)
-	end)
-	b.Activated:Connect(onClick)
+	squash(b)
+	UI.onPress(b, onClick)
+	if isHot then
+		hot[word] = { cell = cell, button = b, badge = badge }
+		if refreshHotbar then
+			refreshHotbar(true)
+		end
+	end
 	return b
 end
 
@@ -405,6 +445,85 @@ sendBtn.AnchorPoint = Vector2.new(1, 1)
 sendBtn.Position = UDim2.new(1, -2, 1, 2)
 sendBtn.TextSize = 20
 
+-- ===== hotbar contents: fixed slots first, then every usable thing you carry, numbered left to right =====
+local slotPress = {}
+local itemCells = {}
+local hotKey = ""
+function refreshHotbar(force)
+	local ids = {}
+	for _, id in sortedIds(UI.state.items) do
+		if Config.Items[id].use then
+			table.insert(ids, id)
+		end
+	end
+	local sig = {}
+	for _, word in HOT_ORDER do
+		local need = HOT_NEEDS[word]
+		table.insert(sig, (hot[word] and (not need or (UI.state.items[need] or 0) > 0)) and "1" or "0")
+	end
+	for _, id in ids do
+		table.insert(sig, id .. UI.state.items[id])
+	end
+	local key = table.concat(sig, ",")
+	if key == hotKey and not force then
+		return
+	end
+	hotKey = key
+	table.clear(slotPress)
+	local n = 0
+	for _, word in HOT_ORDER do
+		local slot = hot[word]
+		if slot then
+			local need = HOT_NEEDS[word]
+			local show = not need or (UI.state.items[need] or 0) > 0
+			slot.cell.Visible = show
+			if show then
+				n += 1
+				slot.cell.LayoutOrder = n
+				slot.badge.Text = tostring(n)
+				local button = slot.button
+				slotPress[n] = function()
+					for _, fn in presses[button] or {} do
+						fn()
+					end
+				end
+			end
+		end
+	end
+	for _, c in itemCells do
+		c:Destroy()
+	end
+	table.clear(itemCells)
+	for _, id in ids do
+		if n >= 9 then
+			break
+		end
+		n += 1
+		local def = Config.Items[id]
+		local cell = make("Frame", { LayoutOrder = n, Size = UDim2.fromOffset(62, 62), BackgroundTransparency = 1 }, hotbar)
+		local b = make("TextButton", { Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, cell)
+		local count = UI.state.items[id]
+		Kit.tile(b, "item:" .. id, def.emoji, UI.itemTier(def), UDim2.fromScale(1, 1), count > 1 and ("x" .. count) or nil)
+		keyBadge(b, tostring(n))
+		squash(b)
+		local function use()
+			R.Eat:FireServer(id)
+		end
+		b.Activated:Connect(use)
+		slotPress[n] = use
+		table.insert(itemCells, cell)
+	end
+end
+
+local NUMBER_KEYS = { Two = 2, Three = 3, Four = 4, Five = 5, Six = 6, Seven = 7, Eight = 8, Nine = 9 }
+UserInputService.InputBegan:Connect(function(input, processed)
+	-- key 1 (the ability) is handled where the ability is fired
+	local n = not processed and NUMBER_KEYS[input.KeyCode.Name]
+	if n and slotPress[n] and gui.Enabled then
+		slotPress[n]()
+	end
+end)
+
 function UI.setState(state)
 	local first = UI.state.rupees == 0 and shown == 0
 	if state.rupees > target and not first then
@@ -424,6 +543,7 @@ function UI.setState(state)
 	if tradePanel.Visible then
 		refreshTrade()
 	end
+	refreshHotbar()
 end
 
 UI.addAction("Stash", function()
