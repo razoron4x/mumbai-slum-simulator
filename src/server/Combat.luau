@@ -50,6 +50,42 @@ local function power(player)
 	return (s.powerUntil > os.clock() and s.powerMult or 1) * statBonus
 end
 
+local function isBlocking(player)
+	local s = S(player)
+	return s.blocking == true and (s.blockUntil or 0) > os.clock() and s.stunUntil <= os.clock()
+end
+
+function Combat.setBlock(player, on)
+	local s = S(player)
+	local char = player.Character
+	if not char then
+		return
+	end
+	if on then
+		if s.blocking or os.clock() < (s.blockReady or 0) or s.stunUntil > os.clock() or s.meditating then
+			return
+		end
+		s.blocking = true
+		s.blockUntil = os.clock() + Config.BLOCK_MAX
+		char:SetAttribute("Blocking", true)
+		local mark = s.blockUntil
+		task.delay(Config.BLOCK_MAX, function()
+			if s.blocking and s.blockUntil == mark then
+				Combat.setBlock(player, false)
+			end
+		end)
+	elseif s.blocking then
+		local held = os.clock() - (s.blockUntil - Config.BLOCK_MAX)
+		s.blocking = false
+		s.blockReady = os.clock() + (held >= Config.BLOCK_MAX - 0.1 and 2 or 0.4)
+		char:SetAttribute("Blocking", nil)
+	end
+end
+
+local function fxHit(player, pos, dir, power, victim, stop)
+	R.CombatFx:FireAllClients("hit", pos, dir, power, victim, player.Character, stop or 0.05)
+end
+
 local function isStunned(player)
 	local s = S(player)
 	return s.stunUntil > os.clock() or s.meditating == true
@@ -629,6 +665,9 @@ local function dropAll(player, char)
 end
 
 function Combat.onCharacter(player, char)
+	local bs = S(player)
+	bs.blocking = false
+	bs.blockUntil = 0
 	local hum = char:WaitForChild("Humanoid", 10)
 	if not hum then
 		return
@@ -775,10 +814,13 @@ function Combat.strike(player, center, radius, dmg, opts)
 				if Combat.onCrime and not (Combat.inDuel and Combat.inDuel(player, other)) then
 					Combat.onCrime(player, other, "assault")
 				end
-				ohum:TakeDamage(dmg * pw * State.damageTaken(other))
-				Combat.stun(other, (opts.stun or 1) * pw)
-				ohrp.AssemblyLinearVelocity = dir * (opts.fling or 40) * pw + Vector3.new(0, 38, 0)
-				puff(ohrp.Position, opts.text)
+				local blocked = isBlocking(other)
+				local bm = blocked and Config.BLOCK_DAMAGE or 1
+				ohum:TakeDamage(dmg * pw * State.damageTaken(other) * bm)
+				Combat.stun(other, (opts.stun or 1) * pw * (blocked and 0.15 or 1))
+				ohrp.AssemblyLinearVelocity = dir * (opts.fling or 40) * pw * (blocked and 0.25 or 1) + Vector3.new(0, blocked and 4 or 38, 0)
+				puff(ohrp.Position, blocked and "🛡️ BLOCKED" or opts.text)
+				fxHit(player, ohrp.Position, dir, math.clamp(dmg / 12, 0.5, 2.5) * (blocked and 0.4 or 1), other.Character, opts.hitstop)
 			end
 		end
 	end
@@ -791,6 +833,7 @@ function Combat.strike(player, center, radius, dmg, opts)
 					Combat.onNpcHit(player, model, opts.tag or "melee", dmg * pw)
 				end
 				puff(model:GetPivot().Position, opts.text)
+				fxHit(player, model:GetPivot().Position, dir, math.clamp(dmg / 12, 0.5, 2.5), model, opts.hitstop)
 			end
 		end
 	end
@@ -802,6 +845,7 @@ function Combat.strike(player, center, radius, dmg, opts)
 				hits += 1
 				Combat.punchCivilian(player, model, dir)
 				puff(model:GetPivot().Position, opts.text)
+				fxHit(player, model:GetPivot().Position, dir, math.clamp(dmg / 12, 0.5, 2.5), model, opts.hitstop)
 			end
 		end
 	end
@@ -821,7 +865,7 @@ local function meleeSwing(player, aim)
 	local s, now = S(player), os.clock()
 	local p = State.get(player)
 	local style = Config.Styles[p and p.style or "brawl"] or Config.Styles.brawl
-	if now - (s.lastMelee or 0) < style.cooldown or isStunned(player) then
+	if now - (s.lastMelee or 0) < style.cooldown or isStunned(player) or s.blocking then
 		return
 	end
 	s.lastMelee = now
@@ -846,44 +890,58 @@ local function meleeSwing(player, aim)
 		end
 	end
 	hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + Vector3.new(look.X, 0, look.Z))
+	local styleKey = p and p.style or "brawl"
 	if style.special and Combat.styles then
+		if style.anim then
+			R.CombatFx:FireAllClients("anim", char, style.anim, styleKey, 1)
+		end
 		return Combat.styles.cast(player, style, look, target)
 	end
-	-- basic styles: combo of three, third hit lands harder
-	s.combo = (now - (s.lastMeleeAt or 0) < 1.3) and ((s.combo or 0) % 3 + 1) or 1
+	-- basic styles: combo of three, third hit lands harder. The hit lands after a short wind-up
+	-- (anticipation), then a recovery pause after the finisher so strings have rhythm.
+	s.combo = (now - (s.lastMeleeAt or 0) < 1.0) and ((s.combo or 0) % 3 + 1) or 1
 	s.lastMeleeAt = now
-	local finisher = s.combo == 3
-	local knife = Combat.weaponMult(player) > 1
-	local icon = knife and "🔪" or style.emoji
-	local bg = Util.billboard(hrp, icon .. (finisher and " COMBO!" or ""), { y = 0.5, w = 140, h = 40, onTop = true })
-	Debris:AddItem(bg, 0.3)
-	do
-		local slash = Util.part({ Name = "Slash", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, style.range * 1.3, style.range * 1.3), Color = knife and Color3.fromRGB(220, 230, 255) or Color3.fromRGB(255, 240, 150), Material = Enum.Material.Neon, Transparency = 0.35, CanCollide = false, CFrame = CFrame.new(hrp.Position + look * (style.range * 0.45) + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)) }, workspace)
-		TweenService:Create(slash, TweenInfo.new(0.25), { Transparency = 1, Size = Vector3.new(0.15, style.range * 1.8, style.range * 1.8) }):Play()
-		Debris:AddItem(slash, 0.3)
+	local combo = s.combo
+	local finisher = combo == 3
+	local moveKey = style.anims and style.anims[combo] or "jab"
+	local mv = Config.Moves[moveKey] or Config.Moves.jab
+	if finisher then
+		s.lastMelee = now + 0.3
 	end
-	-- little lunge forward
-	hrp.AssemblyLinearVelocity = look * (finisher and 28 or 14) + Vector3.new(0, 2, 0)
-	local dmg = style.damage * (finisher and 1.7 or 1)
-	local hits = Combat.strike(player, hrp.Position + look * (style.range * 0.45), style.range * 0.75, dmg, {
-		stun = style.stun * (finisher and 1.4 or 0.6),
-		fling = style.fling * (finisher and 1.6 or 0.5),
-		dir = look,
-		text = finisher and "💥 BAM!" or "👊",
-	})
-	if hits == 0 then
-		local miss = Util.billboard(hrp, "whiff", { y = 3.2, w = 80, h = 22, color = Color3.fromRGB(200, 200, 200), onTop = true })
-		Debris:AddItem(miss, 0.4)
-	end
-	if hits > 0 then
-		local snd = Instance.new("Sound")
-		snd.SoundId = Config.Sounds.oof
-		snd.Volume = 0.4
-		snd.PlaybackSpeed = finisher and 0.8 or 1.2
-		snd.Parent = hrp
-		snd:Play()
-		Debris:AddItem(snd, 1.5)
-	end
+	R.CombatFx:FireAllClients("anim", char, moveKey, styleKey, 1)
+	task.delay(mv.windup, function()
+		local h = char.Parent and char:FindFirstChild("HumanoidRootPart")
+		if not h or not player.Parent or isStunned(player) or isBlocking(player) then
+			return
+		end
+		local knife = Combat.weaponMult(player) > 1
+		if finisher then
+			local bg = Util.billboard(h, (knife and "🔪" or style.emoji) .. " COMBO!", { y = 0.5, w = 140, h = 40, onTop = true })
+			Debris:AddItem(bg, 0.3)
+		end
+		-- step into the hit
+		h.AssemblyLinearVelocity = look * mv.lunge + Vector3.new(0, 2, 0)
+		local dmg = style.damage * (finisher and 1.7 or 1)
+		local hits = Combat.strike(player, h.Position + look * (style.range * 0.45), style.range * 0.75, dmg, {
+			stun = style.stun * (finisher and 1.4 or 0.6),
+			fling = style.fling * (finisher and 1.6 or 0.5),
+			dir = look,
+			text = finisher and "💥 BAM!" or "👊",
+			hitstop = mv.hitstop,
+		})
+		if hits == 0 then
+			local miss = Util.billboard(h, "whiff", { y = 3.2, w = 80, h = 22, color = Color3.fromRGB(200, 200, 200), onTop = true })
+			Debris:AddItem(miss, 0.4)
+		else
+			local snd = Instance.new("Sound")
+			snd.SoundId = Config.Sounds.oof
+			snd.Volume = 0.4
+			snd.PlaybackSpeed = finisher and 0.8 or 1.2
+			snd.Parent = h
+			snd:Play()
+			Debris:AddItem(snd, 1.5)
+		end
+	end)
 end
 
 -- Butter Chicken Launcher (T): fires a butter chicken, stuns, big damage to thugs
@@ -970,6 +1028,9 @@ function Combat.init()
 		vaultMove(player, id, n, toVault == true)
 	end)
 	R.Melee.OnServerEvent:Connect(meleeSwing)
+	R.Block.OnServerEvent:Connect(function(player, on)
+		Combat.setBlock(player, on == true)
+	end)
 	State.onPush = refreshKnife
 	Combat.styles = require(script.Parent.Styles)
 	Combat.styles.init(Combat)

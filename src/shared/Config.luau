@@ -200,6 +200,39 @@ Config.Styles = {
 	guardian = { name = "Guardian Spirit", emoji = "👻", range = 12, damage = 6, cooldown = 2.2, stun = 1.2, fling = 35, rare = true, blurb = "A spirit pal unleashes a DHISHOOM flurry", special = "guardian" },
 	gas_attack = { name = "Gas Attack", emoji = "💨", range = 70, damage = 8, cooldown = 1.4, stun = 1.6, fling = 30, rare = true, blurb = "Homing fart missiles. Slapstick, never lethal", special = "gas" },
 }
+-- Move timing (shared by server damage and client animation). windup = seconds before the hit lands,
+-- total = animation length, hitstop = freeze-frame on impact, lunge = forward step speed, limb = trail part.
+Config.Moves = {
+	jab = { windup = 0.09, total = 0.34, hitstop = 0.05, lunge = 12, limb = { "RightHand" } },
+	hook = { windup = 0.1, total = 0.38, hitstop = 0.06, lunge = 12, limb = { "LeftHand" } },
+	haymaker = { windup = 0.22, total = 0.64, hitstop = 0.12, lunge = 28, limb = { "RightHand" }, shake = true },
+	roundhouse = { windup = 0.1, total = 0.42, hitstop = 0.06, lunge = 10, limb = { "RightFoot" } },
+	sidekick = { windup = 0.09, total = 0.38, hitstop = 0.06, lunge = 14, limb = { "LeftFoot" } },
+	flipkick = { windup = 0.2, total = 0.7, hitstop = 0.12, lunge = 32, limb = { "RightFoot", "LeftFoot" }, shake = true },
+	stick1 = { windup = 0.16, total = 0.5, hitstop = 0.07, lunge = 10, limb = { "RightHand" } },
+	stick2 = { windup = 0.14, total = 0.46, hitstop = 0.07, lunge = 10, limb = { "RightHand" } },
+	stick3 = { windup = 0.28, total = 0.82, hitstop = 0.14, lunge = 22, limb = { "RightHand", "LeftHand" }, shake = true },
+	shove = { windup = 0.2, total = 0.55, hitstop = 0.08, lunge = 14, limb = { "RightHand", "LeftHand" } },
+	grapple = { windup = 0.2, total = 0.58, hitstop = 0.09, lunge = 14, limb = { "RightHand", "LeftHand" } },
+	bodyslam = { windup = 0.34, total = 0.92, hitstop = 0.18, lunge = 26, limb = { "RightHand", "LeftHand" }, shake = true },
+	-- specials (no wind-up delay, the animation plays alongside the effect)
+	spin = { windup = 0, total = 0.7 },
+	dash = { windup = 0, total = 0.5 },
+	cast = { windup = 0, total = 0.6 },
+	summon = { windup = 0, total = 0.8 },
+}
+Config.Styles.brawl.anims = { "jab", "hook", "haymaker" }
+Config.Styles.kalari.anims = { "roundhouse", "sidekick", "flipkick" }
+Config.Styles.gatka.anims = { "stick1", "stick2", "stick3" }
+Config.Styles.pehlwani.anims = { "shove", "grapple", "bodyslam" }
+Config.Styles.mallakhamb.anim = "spin"
+Config.Styles.kabaddi.anim = "dash"
+Config.Styles.vfx_editor.anim = "cast"
+Config.Styles.guardian.anim = "summon"
+Config.Styles.gas_attack.anim = "cast"
+Config.BLOCK_MAX = 4 -- seconds you can hold a block (R)
+Config.BLOCK_DAMAGE = 0.25 -- damage multiplier while blocking
+
 -- Spin prizes. weight = relative chance. kind: item or style or xp
 Config.ArmsPool = {
 	{ kind = "item", key = "masala_bomb", weight = 30 },
