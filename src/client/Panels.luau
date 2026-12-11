@@ -57,10 +57,22 @@ local function button(parent, txt, size, pos, color, onClick)
 	end
 	return b
 end
+local allPanels = {}
 local function panel(w, h)
 	local f = make("Frame", { Size = UDim2.fromOffset(w, h), Position = UDim2.new(0.5, -w / 2, 0.5, -h / 2), BackgroundColor3 = C(34, 28, 24), BackgroundTransparency = 0.05, Visible = false }, gui)
 	corner(f, 16)
 	make("UIStroke", { Color = C(255, 190, 90), Thickness = 2 }, f)
+	-- only one big panel open at a time (stops overlapping windows)
+	table.insert(allPanels, f)
+	f:GetPropertyChangedSignal("Visible"):Connect(function()
+		if f.Visible then
+			for _, other in allPanels do
+				if other ~= f and other.Visible then
+					other.Visible = false
+				end
+			end
+		end
+	end)
 	return f
 end
 local function clear(f)
@@ -94,7 +106,7 @@ end)
 R.LevelUp.OnClientEvent:Connect(function(level, reward)
 	UI.confetti(120)
 	UI.playSound(Config.Sounds.reveal, 1)
-	local b = label(gui, { Size = UDim2.fromOffset(520, 90), Position = UDim2.new(0.5, -260, 0.2, 0), BackgroundColor3 = C(255, 200, 60), BackgroundTransparency = 0.05, Text = ("⭐ LEVEL %d! +₹%d ⭐"):format(level, reward), TextColor3 = C(60, 30, 0) })
+	local b = label(gui, { Size = UDim2.fromOffset(520, 90), Position = UDim2.new(0.5, -260, 0.2, 0), BackgroundColor3 = C(255, 200, 60), BackgroundTransparency = 0.05, Text = ("LEVEL %d   +₹%d   +3 skill points"):format(level, reward), TextColor3 = C(60, 30, 0) })
 	corner(b, 18)
 	TweenService:Create(b, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -260, 0.14, 0) }):Play()
 	task.delay(3, function()

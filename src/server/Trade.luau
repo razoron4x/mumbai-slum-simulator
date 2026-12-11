@@ -11,6 +11,14 @@ local nextId = 0
 local lastSend = {}
 
 function Trade.init()
+	Players.PlayerRemoving:Connect(function(pl)
+		lastSend[pl] = nil
+		for id, o in offers do
+			if o.from == pl or o.to == pl or os.clock() > o.expires then
+				offers[id] = nil
+			end
+		end
+	end)
 	R.TradeSend.OnServerEvent:Connect(function(from, toUserId, itemId, price)
 		if type(toUserId) ~= "number" or type(itemId) ~= "string" or type(price) ~= "number" then
 			return
@@ -56,7 +64,10 @@ function Trade.init()
 			State.notify(player, "Not enough rupees!", Color3.fromRGB(255, 120, 120))
 			return
 		end
-		State.removeItem(o.from, o.itemId, 1)
+		if not State.removeItem(o.from, o.itemId, 1) then
+			State.addRupees(player, o.price) -- refund: the item vanished mid-trade
+			return
+		end
 		State.addItem(player, o.itemId, 1)
 		local tax = math.floor(o.price * Config.BAZAAR_TAX)
 		State.addRupees(o.from, o.price - tax)

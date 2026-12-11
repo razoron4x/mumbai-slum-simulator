@@ -82,6 +82,19 @@ function Data.load(player)
 			profile[k] = base[k]
 		end
 	end
+	for k, v in base.stats do
+		if type(profile.stats[k]) ~= "number" then
+			profile.stats[k] = v
+		end
+	end
+	if type(profile.ability) ~= "string" then
+		profile.ability = ""
+	end
+	for id in profile.abilities do
+		if not Config.Abilities[id] then
+			profile.abilities[id] = nil
+		end
+	end
 	if type(profile.daily.prog) ~= "table" then
 		profile.daily.prog = {}
 	end

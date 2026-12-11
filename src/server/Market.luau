@@ -111,7 +111,7 @@ function Market.init()
 		end
 		listings[id] = nil
 		State.addItem(player, l.item, 1)
-		State.pay(l.seller, math.floor(l.price * (1 - TAX)), "Market sale")
+		State.addRupees(l.seller, math.floor(l.price * (1 - TAX)))
 		local def = Config.Items[l.item]
 		State.notify(player, "🛍️ Bought " .. def.emoji .. " " .. def.name .. " for ₹" .. l.price, C(150, 255, 160))
 		State.notify(l.seller, "💰 Sold " .. def.emoji .. " " .. def.name .. " to " .. player.DisplayName .. "! (5% tax)", C(150, 255, 160))

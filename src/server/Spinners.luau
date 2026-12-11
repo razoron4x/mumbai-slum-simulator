@@ -40,7 +40,10 @@ local function prizeInfo(e)
 		local d = Config.Abilities[e.key]
 		return d.emoji .. " " .. d.name, d.emoji
 	end
-	return "⭐ " .. e.amount .. " XP", "⭐"
+	if e.amount then
+		return "⭐ " .. e.amount .. " XP", "⭐"
+	end
+	return "🎁 Mystery prize", "🎁"
 end
 
 local function isRare(e)
