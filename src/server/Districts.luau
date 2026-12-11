@@ -303,6 +303,18 @@ local function buildCallCenter(world, rng, H)
 	local folder = Instance.new("Folder")
 	folder.Name = "CallCenterRow"
 	folder.Parent = world
+	-- the Kowloon-style megablock replaces the old tower rows (falls back to them if it fails)
+	do
+		local ok, res = pcall(function()
+			local avoid = { Vector3.new(210, 0, -130), Vector3.new(260, 0, -200), Vector3.new(220, 0, -270), Vector3.new(300, 0, -150), Vector3.new(180, 0, -190) }
+			return require(script.Parent.Megablock).build(folder, rng, { addRect = H.addRect, nearRiver = H.nearRiver, zones = Districts.zones }, B, { lootCrate = lootCrate, zapper = zapper }, avoid)
+		end)
+		if ok then
+			return
+		end
+		warn("[Districts] megablock failed, using towers: " .. tostring(res))
+		folder:ClearAllChildren()
+	end
 	local PITCH = 34
 	local rowZ = {}
 	local z = B.z2 - 20

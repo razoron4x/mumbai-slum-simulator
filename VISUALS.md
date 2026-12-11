@@ -16,3 +16,6 @@ If you ever want even more polish: UGC-style meshes made with Blender/Meshy-type
 - Landmarks.factory: Raju Chemical Works (smoke, sewage pipe into the river, workers).
 - Streetlife: potholes, patchy grass, mopeds, bus stops (+bus), fictional billboards.
 - Aqi: `Aqi.at(pos)` and `CollectionService:GetTagged("AqiZone")` (attrs Tier 1-3, Level, AQI, LootBonus, ThugBonus).
+
+## The Stack (Call Center Row megablock)
+`Megablock.luau`, called from `Districts.buildCallCenter` (falls back to the old towers on error). 16-stud grid of 12x12 buildings, 2-6 storeys (tallest in the middle), 4-stud alleys, a 20-wide avenue and cross street. Each storey has a slab with a stair slot and a steep ramp, walls with doors, interior clutter; plank bridges link neighbours at every level incl. roofs; exterior ladders; wires, laundry, pipes, signs. Loot crates, upstairs thugs/cops/residents, corner markers on the ground, alley zappers.
