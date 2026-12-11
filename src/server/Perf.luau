@@ -99,9 +99,7 @@ function Perf.optimize(map)
 						stats.cheapMat += 1
 					end
 					if d:IsA("MeshPart") then
-						if not d.CanCollide then
-							d.CollisionFidelity = Enum.CollisionFidelity.Box
-						end
+						-- CollisionFidelity is not writable from scripts (that crashed this whole pass before); set it in Studio instead
 						stats.meshLow += 1
 					end
 				end
