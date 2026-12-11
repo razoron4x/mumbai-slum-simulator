@@ -22,7 +22,7 @@ Plots.init(map)
 Loot.init(map)
 Combat.init()
 Trade.init()
-Extras.init(map)
+Extras.init(map, Combat)
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)

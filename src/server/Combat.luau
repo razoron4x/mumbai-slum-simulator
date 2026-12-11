@@ -290,6 +290,14 @@ function Combat.throwChappal(player, target, kind)
 			return
 		end
 		local model = other:FindFirstAncestorOfClass("Model")
+		if model and model.Name == "RiverRaja" then
+			hit = true
+			chappal:Destroy()
+			if Combat.onBossHit then
+				Combat.onBossHit(player, kind)
+			end
+			return
+		end
 		local victim = model and Players:GetPlayerFromCharacter(model)
 		if not victim or victim == player then
 			return

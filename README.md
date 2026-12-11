@@ -35,7 +35,7 @@ Edits you make in the repo show up in Studio live while Rojo is connected.
 | Trade | 🤝 Trade: pick a player, type a price, press *Offer* on an item. 5% bazaar tax. |
 | Nokia 3310 / Golden Rickshaw | Legendary. Earn rupees per minute, **even offline** (up to 12h). |
 
-World extras: wandering cows (and a rare **Golden Cow** that gives a Rare+ item), the **Goods River** (fish out floating sacks and crates; every 4th catch is Rare+), the **Kabadi Scrapyard** (every 5th dig is Rare+), **Mr. Poopsie** (a silly poop-emoji mascot who coughs up items when squeezed), whoopee cushions, and a timed event where **Sir Moneybags the Billionaire Tycoon** strolls around for 5 minutes (follow him for tips) and then drops a Golden Briefcase that everyone fights over.
+World extras: wandering cows (and a rare **Golden Cow** that gives a Rare+ item), the **Goods River** (fish out floating sacks and crates; every 4th catch is Rare+), the **Kabadi Scrapyard** (every 5th dig is Rare+), **Mr. Poopsie** (a silly poop-emoji mascot who coughs up items when squeezed), whoopee cushions, and a timed boss: **River Raja**, a four-armed fish-man with a trident, rises from the Goods River (countdown announced), roams for 5 minutes, splashes players with his trident, and drops a Golden Pearl that everyone fights over. Hit him with chappals (F) and puri (G) to defeat him early. First one arrives about 3 minutes after the server starts (`Config.EVENT_*`).
 
 ## Project layout
 

@@ -1,4 +1,4 @@
--- Fun extras: wandering cows, golden cow, scrapyard + Goods River scavenging, tycoon VIP event, market clutter.
+-- Fun extras: wandering cows, golden cow, scrapyard + Goods River scavenging, River Raja boss event, market clutter.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -242,81 +242,134 @@ local function clutter(world)
 	end
 end
 
--- ===== Tycoon VIP event =====
-local function runTycoonEvent()
-	R.Announce:FireAllClients("💼 SIR MONEYBAGS, the Billionaire Tycoon, arrives at Chai Chowk in " .. Config.EVENT_COUNTDOWN .. " seconds!", "tier")
+-- ===== River Raja: four-armed river fish-man boss =====
+local BOSS_HP = 150
+local bossModel, bossHp
+
+local function buildRaja(cf)
+	local skin = Color3.fromRGB(70, 185, 165)
+	local scale = Color3.fromRGB(40, 140, 130)
+	local m = Util.person(cf, { name = "RiverRaja", shirt = scale, pants = Color3.fromRGB(35, 110, 105), skin = skin })
+	local function P(props)
+		props.CFrame = cf * props.CFrame
+		props.CanCollide = false
+		return Util.part(props, m)
+	end
+	-- four arms: two pairs, one pair holding the trident
+	for _, sx in { -1, 1 } do
+		P({ Name = "Arm", Size = Vector3.new(0.7, 2, 0.7), Color = skin, CFrame = CFrame.new(sx * 1.4, 3.6, 0) })
+		P({ Name = "Arm", Size = Vector3.new(0.7, 2, 0.7), Color = skin, CFrame = CFrame.new(sx * 1.5, 2, -0.2) * CFrame.Angles(0, 0, math.rad(sx * 20)) })
+		P({ Size = Vector3.new(0.15, 1.1, 0.8), Color = scale, CFrame = CFrame.new(sx * 1.8, 3.6, 0.1) }) -- arm fins
+		P({ Size = Vector3.new(0.15, 0.9, 0.8), Color = scale, CFrame = CFrame.new(sx * 1.95, 2, -0.1) })
+		for g = 0, 2 do -- gills
+			P({ Size = Vector3.new(0.08, 0.5, 0.3), Color = Color3.fromRGB(20, 80, 80), CFrame = CFrame.new(sx * 1.01, 3.6 - g * 0.35, -0.3) })
+		end
+		P({ Size = Vector3.new(0.2, 1.1, 1.2), Color = scale, CFrame = CFrame.new(sx * 0.85, 4.8, 0.2) * CFrame.Angles(0, 0, math.rad(sx * 25)) }) -- head fins
+	end
+	P({ Size = Vector3.new(0.2, 1.6, 1.4), Color = scale, CFrame = CFrame.new(0, 5.4, 0.3) }) -- crest fin
+	-- seaweed hair
+	for i = 1, 7 do
+		local x = (i - 4) * 0.28
+		P({ Size = Vector3.new(0.25, 2.2 + (i % 3) * 0.6, 0.25), Color = Color3.fromRGB(30 + i * 5, 120 + i * 6, 70), Material = Enum.Material.Grass, CFrame = CFrame.new(x, 4.1, 0.75) })
+	end
+	-- trident
+	local tx = 2.2
+	P({ Name = "TridentPole", Size = Vector3.new(0.3, 7, 0.3), Color = Color3.fromRGB(235, 200, 90), Material = Enum.Material.Metal, CFrame = CFrame.new(tx, 3.5, -0.8) })
+	P({ Size = Vector3.new(1.4, 0.25, 0.25), Color = Color3.fromRGB(235, 200, 90), Material = Enum.Material.Metal, CFrame = CFrame.new(tx, 7, -0.8) })
+	for _, dx in { -0.6, 0, 0.6 } do
+		P({ Size = Vector3.new(0.22, 1.4, 0.22), Color = Color3.fromRGB(255, 225, 120), Material = Enum.Material.Metal, CFrame = CFrame.new(tx + dx, 7.7, -0.8) })
+	end
+	m:ScaleTo(2)
+	return m
+end
+
+local function runBossEvent(Combat)
+	R.Announce:FireAllClients("🌊 The Goods River is BUBBLING... RIVER RAJA rises in " .. Config.EVENT_COUNTDOWN .. " seconds!", "tier")
 	task.wait(Config.EVENT_COUNTDOWN)
-	local center = Vector3.new(0, 0, 0)
-	local tycoon = Util.person(CFrame.new(0, 0, 25), { name = "Tycoon", shirt = Color3.fromRGB(25, 25, 35), pants = Color3.fromRGB(25, 25, 35), hat = Color3.fromRGB(255, 205, 40), skin = Color3.fromRGB(205, 150, 105), mustache = true })
-	Util.part({ Name = "Shades", Size = Vector3.new(1.3, 0.3, 0.2), Color = Color3.new(0, 0, 0), CanCollide = false, CFrame = tycoon.Head.CFrame * CFrame.new(0, 0.2, -0.6) }, tycoon).Parent = tycoon
-	local _, timerLabel = Util.billboard(tycoon.Head, "SIR MONEYBAGS", { y = 4, w = 320, h = 60, color = Color3.fromRGB(255, 215, 90), maxDist = 300, onTop = true })
-	R.Announce:FireAllClients("💼 Sir Moneybags has arrived! Follow him for tips. He drops a GOLDEN BRIEFCASE in " .. Config.EVENT_WALK_SECONDS // 60 .. " minutes!", "legendary")
-	local lines = { "Time is money! Keep up!", "I once bought a cricket team by accident.", "Walk faster! My gold watch is on a schedule.", "Who wants a tip? Follow me!" }
-	local follow = {}
+	local riverPos = Vector3.new(95, 0, -50)
+	local boss = buildRaja(CFrame.new(riverPos))
+	bossModel, bossHp = boss, BOSS_HP
+	local _, label = Util.billboard(boss.Head, "RIVER RAJA", { y = 6, w = 380, h = 60, color = Color3.fromRGB(120, 255, 230), maxDist = 400, onTop = true })
+	R.Announce:FireAllClients("🔱 RIVER RAJA has risen from the Goods River! Hit him with chappals (F) and spicy puri (G), follow him for tips, and grab his Golden Pearl!", "legendary")
+	local lines = { "BLUB BLUB! Who touched my river?!", "Four arms, zero patience!", "I am the Raja of Goods!", "Nobody fishes in MY river without tipping!" }
+	local follow, pos = {}, riverPos
 	local t0 = os.clock()
-	local tick = 0
-	local pos = Vector3.new(0, 0, 25)
 	task.spawn(function()
-		while tycoon.Parent and os.clock() - t0 < Config.EVENT_WALK_SECONDS do
-			local ang = math.random() * math.pi * 2
-			local nxt = Vector3.new(math.cos(ang) * math.random(10, 32), 0, math.sin(ang) * math.random(10, 32))
+		while boss.Parent and bossHp > 0 and os.clock() - t0 < Config.EVENT_WALK_SECONDS do
+			local nxt = Vector3.new(math.random(-25, 25), 0, math.random(-140, 20))
 			local d = (nxt - pos).Magnitude
-			Util.tweenModel(tycoon, CFrame.lookAt(nxt, nxt + (nxt - pos)), d / 7).Completed:Wait()
+			Util.tweenModel(boss, CFrame.lookAt(nxt, nxt + (nxt - pos)), d / 7).Completed:Wait()
 			pos = nxt
-			Util.say(tycoon, lines[math.random(#lines)], 3)
+			Util.say(boss, lines[math.random(#lines)], 3)
 			task.wait(2)
 		end
 	end)
-	while os.clock() - t0 < Config.EVENT_WALK_SECONDS do
+	local tick = 0
+	while boss.Parent and bossHp > 0 and os.clock() - t0 < Config.EVENT_WALK_SECONDS do
 		task.wait(1)
 		tick += 1
 		local left = math.max(0, math.floor(Config.EVENT_WALK_SECONDS - (os.clock() - t0)))
-		timerLabel.Text = ("SIR MONEYBAGS 💼 %d:%02d"):format(left // 60, left % 60)
-		local tpos = tycoon:GetPivot().Position
+		label.Text = ("RIVER RAJA 🔱 HP %d%% · %d:%02d"):format(math.max(0, math.floor(bossHp / BOSS_HP * 100)), left // 60, left % 60)
+		local bpos = boss:GetPivot().Position
 		for _, p in Players:GetPlayers() do
 			local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-			if hrp and (hrp.Position - tpos).Magnitude < 16 then
+			if hrp and (hrp.Position - bpos).Magnitude < 20 then
 				follow[p] = (follow[p] or 0) + 1
 				if follow[p] % 15 == 0 then
-					State.pay(p, Config.EVENT_FOLLOW_TIP, "Tycoon tip!")
+					State.pay(p, Config.EVENT_FOLLOW_TIP, "Raja tip!")
+				end
+				-- trident splash: harmless slapstick launch
+				if tick % 20 == 0 then
+					hrp.AssemblyLinearVelocity = Vector3.new(0, 70, 0) + (hrp.Position - bpos).Unit * 30
+					Combat.stun(p, 1.5)
 				end
 			end
 		end
+		if tick % 20 == 0 then
+			Util.say(boss, "TRIDENT SPLASH! 🌊", 2)
+		end
 	end
-	-- the drop
-	local dropPos = tycoon:GetPivot().Position
-	R.Announce:FireAllClients("💼 THE GOLDEN BRIEFCASE DROPPED at Chai Chowk! FIGHT FOR IT! (chappals out!)", "legendary")
-	local case = Util.part({ Name = "GoldenBriefcase", Size = Vector3.new(3, 2, 1), Color = Color3.fromRGB(255, 205, 40), Material = Enum.Material.Neon, CanCollide = false, CFrame = CFrame.new(dropPos + Vector3.new(0, 3, 0)) }, workspace)
-	Util.billboard(case, "💼 GOLDEN BRIEFCASE", { y = 3, w = 300, h = 44, color = Color3.fromRGB(255, 230, 120), maxDist = 400, onTop = true })
-	local beam = Instance.new("PointLight")
-	beam.Color = Color3.fromRGB(255, 205, 40)
-	beam.Range = 40
-	beam.Brightness = 4
-	beam.Parent = case
+	local defeated = bossHp <= 0
+	local dropPos = boss:GetPivot().Position
+	R.Announce:FireAllClients(defeated and "🔱 RIVER RAJA IS DEFEATED! His GOLDEN PEARL dropped - FIGHT FOR IT!" or "🔱 River Raja gets bored and drops his GOLDEN PEARL! FIGHT FOR IT!", "legendary")
+	local pearl = Util.part({ Name = "RajaPearl", Shape = Enum.PartType.Ball, Size = Vector3.new(3, 3, 3), Color = Color3.fromRGB(255, 245, 220), Material = Enum.Material.Neon, CanCollide = false, CFrame = CFrame.new(dropPos + Vector3.new(0, 3, 0)) }, workspace)
+	Util.billboard(pearl, "🦪 GOLDEN PEARL", { y = 3, w = 300, h = 44, color = Color3.fromRGB(255, 230, 120), maxDist = 400, onTop = true })
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 230, 150)
+	light.Range = 40
+	light.Brightness = 4
+	light.Parent = pearl
 	local claimed = false
-	local pp = Util.prompt(case, "GRAB THE BRIEFCASE", "Hold to grab (3s)", { hold = 3, dist = 10 })
-	pp.Triggered:Connect(function(player)
+	Util.prompt(pearl, "GRAB THE PEARL", "Hold to grab (3s)", { hold = 3, dist = 10 }).Triggered:Connect(function(player)
 		if claimed then
 			return
 		end
 		claimed = true
-		case:Destroy()
-		State.addItem(player, "tycoon_briefcase", 1)
-		R.LootReveal:FireClient(player, "tycoon_briefcase")
-		R.Announce:FireAllClients("💼 " .. player.DisplayName .. " GRABBED THE GOLDEN BRIEFCASE! Everyone chase them!", "legendary")
+		pearl:Destroy()
+		State.addItem(player, "raja_pearl", 1)
+		R.LootReveal:FireClient(player, "raja_pearl")
+		R.Announce:FireAllClients("🦪 " .. player.DisplayName .. " GRABBED THE GOLDEN PEARL! Everyone chase them!", "legendary")
 	end)
-	Util.say(tycoon, "Catch! I have more money at home!", 4)
-	task.wait(4)
-	Util.tweenModel(tycoon, CFrame.new(dropPos + Vector3.new(0, 0, 90)), 8).Completed:Wait()
-	tycoon:Destroy()
 	task.delay(120, function()
-		if case.Parent then
-			case:Destroy()
+		if pearl.Parent then
+			pearl:Destroy()
 		end
 	end)
+	Util.say(boss, "Fine, take it! BLUB!", 3)
+	task.wait(3)
+	Util.tweenModel(boss, CFrame.new(riverPos), 6).Completed:Wait()
+	boss:Destroy()
+	bossModel = nil
 end
 
-function Extras.init(map)
+function Extras.init(map, Combat)
+	Combat.onBossHit = function(player, kind)
+		if not bossModel or not bossModel.Parent or bossHp <= 0 then
+			return
+		end
+		bossHp -= kind == "puri" and 12 or 8
+		Util.say(bossModel, kind == "puri" and "TOO SPICY!! BLUB!" or "OW! My fins!", 2)
+	end
 	clutter(map.world)
 	buildScrapyard(map.world)
 	spawnPoopsie()
@@ -338,7 +391,7 @@ function Extras.init(map)
 	task.spawn(function()
 		task.wait(Config.EVENT_FIRST_DELAY)
 		while true do
-			runTycoonEvent()
+			runBossEvent(Combat)
 			task.wait(Config.EVENT_INTERVAL)
 		end
 	end)

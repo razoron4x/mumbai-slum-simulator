@@ -77,16 +77,16 @@ Config.Items = {
 	dhol = { name = "Festival Dhol", emoji = "🥁", rarity = "Epic", value = 400 },
 	-- Legendary
 	nokia_3310 = { name = "Old Nokia 3310", emoji = "📱", rarity = "Legendary", value = 2000, passive = 30 },
-	tycoon_briefcase = { name = "Tycoon's Golden Briefcase", emoji = "💼", rarity = "Legendary", value = 10000, eventOnly = true },
+	raja_pearl = { name = "River Raja's Golden Pearl", emoji = "🦪", rarity = "Legendary", value = 10000, eventOnly = true },
 	golden_rickshaw = { name = "Golden Rickshaw", emoji = "🛺", rarity = "Legendary", value = 5000, passive = 15 },
 }
 
--- Timed world event: Sir Moneybags the Tycoon
+-- Timed world boss: River Raja rises from the Goods River
 Config.EVENT_FIRST_DELAY = 180 -- seconds after server start before the first countdown
 Config.EVENT_COUNTDOWN = 60
-Config.EVENT_WALK_SECONDS = 300 -- he strolls around Chai Chowk this long, then drops the briefcase
+Config.EVENT_WALK_SECONDS = 300 -- he roams this long (or until beaten), then drops the pearl
 Config.EVENT_INTERVAL = 900 -- seconds between events
-Config.EVENT_FOLLOW_TIP = 40 -- rupees tipped every 15s to players following him closely
+Config.EVENT_FOLLOW_TIP = 40 -- rupees tipped every 15s to players near him
 
 -- Wandering cows
 Config.COW_COUNT = 4
