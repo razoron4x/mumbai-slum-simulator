@@ -217,7 +217,7 @@ function Combat.tummyTrouble(player)
 				local snd = Instance.new("Sound")
 				snd.SoundId = Config.Sounds.fart
 				snd.PlaybackSpeed = 0.6 + math.random() * 0.2
-				snd.Volume = 1.2
+				snd.Volume = 0.55
 				snd.Parent = head
 				snd:Play()
 				Debris:AddItem(snd, 2)
@@ -261,7 +261,7 @@ function Combat.useGag(player, id)
 				local snd = Instance.new("Sound")
 				snd.SoundId = Config.Sounds.fart
 				snd.PlaybackSpeed = 0.55
-				snd.Volume = 1.5
+				snd.Volume = 0.7
 				snd.Parent = head
 				snd:Play()
 				Debris:AddItem(snd, 3)
@@ -855,7 +855,7 @@ local function meleeSwing(player, aim)
 	if hits > 0 then
 		local snd = Instance.new("Sound")
 		snd.SoundId = Config.Sounds.oof
-		snd.Volume = 0.8
+		snd.Volume = 0.4
 		snd.PlaybackSpeed = finisher and 0.8 or 1.2
 		snd.Parent = hrp
 		snd:Play()

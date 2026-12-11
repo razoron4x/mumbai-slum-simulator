@@ -95,7 +95,7 @@ local function zapPlayer(Combat, player, hz)
 		local snd = Instance.new("Sound")
 		snd.SoundId = Config.Sounds.coin
 		snd.PlaybackSpeed = 0.4
-		snd.Volume = 1.5
+		snd.Volume = 0.7
 		snd.Parent = head
 		snd:Play()
 		Debris:AddItem(snd, 2)
