@@ -18,6 +18,20 @@ local Walls = require(ReplicatedStorage.Shared.Walls)
 local Delivery = {}
 local C = Color3.fromRGB
 
+local RIDE_QUIPS = {
+	"Meter chalu, boss! Hold the rod, this auto has no seatbelts and no regrets.",
+	"Traffic is a circus today, but I know a shortcut. (I do not.)",
+	"Radio on, windows open, AQI free of charge!",
+	"Sit tight! We are going over the pothole. Both of them.",
+	"Rs per kilometre, smiles per minute: all included.",
+	"Boss, you tip well. I can tell. Please prove me right.",
+}
+local RIDE_FIXED = {
+	{ name = "Chai Chowk (home plaza)", emoji = "☕", pos = Vector3.new(0, 0, 14) },
+	{ name = "Bazaar Lane", emoji = "🛍️", pos = Vector3.new(0, 0, -110) },
+}
+local rideBusy, rideCd = {}, {}
+
 -- ===== Jugaad Auto: pay a few rupees, the rickshaw wala drives you to a place =====
 local function rideFee(player, pos)
 	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -127,19 +141,6 @@ local ROLE = { arms = "thug", guru = "sadhu", weapons = "thug", fashion = "vendo
 local ARRIVE = { "Delivery for you, boss! No tip needed. (Tip needed.)", "Your order has arrived, hot and ready!", "Jugaad Dial reporting for duty!", "Sorry for the delay, traffic was a circus." }
 local BYE = { "Five stars please, boss!", "Rate us on the phone! Bye!", "Off to the next customer!" }
 
-local RIDE_QUIPS = {
-	"Meter chalu, boss! Hold the rod, this auto has no seatbelts and no regrets.",
-	"Traffic is a circus today, but I know a shortcut. (I do not.)",
-	"Radio on, windows open, AQI free of charge!",
-	"Sit tight! We are going over the pothole. Both of them.",
-	"Rs per kilometre, smiles per minute: all included.",
-	"Boss, you tip well. I can tell. Please prove me right.",
-}
-local RIDE_FIXED = {
-	{ name = "Chai Chowk (home plaza)", emoji = "☕", pos = Vector3.new(0, 0, 14) },
-	{ name = "Bazaar Lane", emoji = "🛍️", pos = Vector3.new(0, 0, -110) },
-}
-local rideBusy, rideCd = {}, {}
 
 local byService = {}
 for _, s in Config.DELIVERY do
