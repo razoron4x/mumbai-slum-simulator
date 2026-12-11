@@ -27,6 +27,16 @@ local function effect(class, name, props)
 end
 
 function Visuals.init()
+	-- streaming radii (Rojo can't apply these; scripts may or may not be allowed: if the Output shows a
+	-- warning, set Workspace.StreamingMinRadius = 96 and StreamingTargetRadius = 320 once in Studio)
+	for prop, val in { StreamingMinRadius = 96, StreamingTargetRadius = 320 } do
+		local ok, err = pcall(function()
+			workspace[prop] = val
+		end)
+		if not ok then
+			warn("[Visuals] could not set Workspace." .. prop .. " from script (set it once in Studio): " .. tostring(err))
+		end
+	end
 	-- golden-hour sun through smog: low, warm, soft long shadows
 	Lighting.ClockTime = 16.6
 	Lighting.GeographicLatitude = 19 -- Mumbai
