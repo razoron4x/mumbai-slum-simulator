@@ -56,6 +56,17 @@ end
 
 Loot.lucky = {} -- [Player] = os.clock() expiry of the luck buff
 
+-- Cloud Island (Sky.luau): standing on the island doubles up loot luck.
+function Loot.onIsland(player)
+	local c, r = workspace:GetAttribute("SkyIsland"), workspace:GetAttribute("SkyIslandR")
+	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not c or not root then
+		return false
+	end
+	local d = root.Position - c
+	return Vector3.new(d.X, 0, d.Z).Magnitude < r and d.Y > -6 and d.Y < 40
+end
+
 function Loot.roll(minOrder, player)
 	if (minOrder or 1) <= 2 and math.random() < 0.05 then
 		return "bazaar_ticket" -- earned in game only
@@ -67,7 +78,7 @@ function Loot.roll(minOrder, player)
 		minOrder = math.max(minOrder or 1, 2)
 	end
 	local statLuck = pf and pf.stats and (pf.stats.luck or 0) > 0 and math.random() < 0.03 * pf.stats.luck
-	if zone == "hazardous" or (zone == "dangerous" and math.random() < 0.35) or statLuck or (player and Loot.lucky[player] and Loot.lucky[player] > os.clock()) then
+	if zone == "hazardous" or (zone == "dangerous" and math.random() < 0.35) or statLuck or (player and Loot.lucky[player] and Loot.lucky[player] > os.clock()) or Loot.onIsland(player) then
 		-- luck buff: roll twice, keep the better rarity
 		local second = rollRarity(minOrder or 1)
 		if Config.Rarities[second].order > Config.Rarities[rarity].order then
