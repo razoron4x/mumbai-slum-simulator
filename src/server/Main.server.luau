@@ -23,6 +23,7 @@ local Creator = require(script.Parent.Creator)
 local Autos = require(script.Parent.Autos)
 local Visuals = require(script.Parent.Visuals)
 local Scenery = require(script.Parent.Scenery)
+local Gully = require(script.Parent.Gully)
 local Districts = require(script.Parent.Districts)
 
 Players.CharacterAutoLoads = false
@@ -34,6 +35,7 @@ Loot.init(map)
 Combat.init()
 Trade.init()
 Extras.init(map, Combat)
+pcall(Gully.init, map) -- before Neighborhood so the gully footprint is reserved
 Neighborhood.init(map)
 Crowds.init(map, Combat, Plots)
 Police.init(map, Combat, Plots)
@@ -41,8 +43,12 @@ Spinners.init()
 Creator.init()
 Autos.Combat = Combat
 Autos.init()
-Visuals.init()
-Scenery.init(map)
+for _, step in { function() Visuals.init() end, function() Scenery.init(map) end } do
+	local ok, err = pcall(step)
+	if not ok then
+		warn("[Visuals] " .. tostring(err))
+	end
+end
 Districts.init(Combat)
 
 Plots.onSnatch = Combat.snatch

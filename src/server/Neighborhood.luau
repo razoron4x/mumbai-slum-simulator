@@ -573,6 +573,7 @@ function Neighborhood.init(map)
 end
 
 Neighborhood.inRect = inRect
+Neighborhood.addRect = addRect
 Neighborhood.nearRiver = nearRiver
 Neighborhood.onRoad = onRoad
 

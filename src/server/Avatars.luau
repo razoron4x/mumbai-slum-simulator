@@ -82,33 +82,29 @@ local function chooseAssets(cfg)
 		add(Enum.AccessoryType.Hat, pick(Catalog.Caps))
 	end
 	if cfg.sunglasses then
-		add(Enum.AccessoryType.Eyewear, pick(Catalog.Sunglasses)) -- NB: Eyewear falls under Face accessories
+		add(Enum.AccessoryType.Face, pick(Catalog.Sunglasses))
 	elseif cfg.glasses then
-		add(Enum.AccessoryType.Eyewear, pick(Catalog.Glasses))
+		add(Enum.AccessoryType.Face, pick(Catalog.Glasses))
 	end
 	return acc
 end
 
 local function buildOne(cfg)
-	local desc = baseDescription()
-	local acc = chooseAssets(cfg)
-	local classicPants
-	if cfg.top == "sari" then
-		classicPants = pick(Catalog.Sari)
-	elseif cfg.bottom == "dhoti" then
-		classicPants = pick(Catalog.Dhoti)
-	elseif cfg.bottom == "trousers" and chance(0.4) then
-		classicPants = pick(Catalog.Pants)
-	end
-	if cfg.top == "shirt" or cfg.top == "vest" or cfg.top == "kurta" then
-		table.insert(acc, { AssetId = pick(Catalog.Tees), AccessoryType = Enum.AccessoryType.TShirt, Order = #acc + 1, IsLayered = true })
-	end
-	local classicShirt = #Catalog.Shirts > 0 and chance(0.5) and pick(Catalog.Shirts) or nil
 	local ok, model = pcall(function()
-		desc:SetAccessories(acc, true)
-		if classicShirt then
-			desc.Shirt = classicShirt
+		local desc = baseDescription()
+		local acc = chooseAssets(cfg)
+		local classicPants
+		if cfg.top == "sari" then
+			classicPants = pick(Catalog.Sari)
+		elseif cfg.bottom == "dhoti" then
+			classicPants = pick(Catalog.Dhoti)
+		elseif cfg.bottom == "trousers" and chance(0.4) then
+			classicPants = pick(Catalog.Pants)
 		end
+		if cfg.top == "shirt" or cfg.top == "vest" or cfg.top == "kurta" then
+			table.insert(acc, { AssetId = pick(Catalog.Tees), AccessoryType = Enum.AccessoryType.TShirt, Order = #acc + 1, IsLayered = true })
+		end
+		desc:SetAccessories(acc, true)
 		if classicPants then
 			desc.Pants = classicPants
 		end
@@ -127,7 +123,7 @@ local function buildOne(cfg)
 end
 
 -- Returns a fresh clone styled like cfg, or nil when the catalog path is unavailable.
-function Avatars.get(role, cfg)
+local function getUnsafe(role, cfg)
 	if failures >= 4 then
 		return nil -- catalog unreachable (e.g. offline test): stay procedural
 	end
@@ -162,6 +158,16 @@ function Avatars.get(role, cfg)
 		end
 	end
 	return model
+end
+
+function Avatars.get(role, cfg)
+	local ok, res = pcall(getUnsafe, role, cfg)
+	if ok then
+		return res
+	end
+	failures += 1
+	warn("[Avatars] " .. tostring(res))
+	return nil
 end
 
 return Avatars
