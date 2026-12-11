@@ -25,8 +25,12 @@ local WALK_LINES = {
 
 -- ===== Foot traffic =====
 local ZONES = {
-	{ x1 = -34, x2 = 34, z1 = -34, z2 = 34 },
-	{ x1 = -14, x2 = 14, z1 = -195, z2 = -75 },
+	{ x1 = -34, x2 = 34, z1 = -34, z2 = 34 }, -- Chai Chowk
+	{ x1 = -14, x2 = 14, z1 = -195, z2 = -75 }, -- Bazaar Lane
+	{ x1 = -9, x2 = 9, z1 = -325, z2 = -195 }, -- Bazaar Lane North
+	{ x1 = -78, x2 = -72, z1 = -325, z2 = -65 }, -- Spice Lane
+	{ x1 = -245, x2 = 55, z1 = -239, z2 = -231 }, -- Chor Bazaar Lane
+	{ x1 = -245, x2 = -66, z1 = -33, z2 = -27 }, -- Dabba Lane
 }
 local function walker()
 	local zone = ZONES[math.random(#ZONES)]
@@ -56,6 +60,10 @@ local VENDORS = {
 	{ pos = Vector3.new(-26, 0, 20), item = "samosa", price = 15, name = "Samosa Wala", line = "Hot samosas! Crispy and proud!" },
 	{ pos = Vector3.new(26, 0, 22), item = "vada_pav", price = 40, name = "Vada Pav Stall", line = "Vada pav! Mumbai's favorite!" },
 	{ pos = Vector3.new(-12, 0, -100), item = "masala_soda", price = 45, name = "Soda Stand", line = "Masala soda! Fizz with attitude!" },
+	{ pos = Vector3.new(-84, 0, -150), item = "samosa", price = 15, name = "Spice Lane Samosas", line = "Fresh samosas! Spice Lane's best!" },
+	{ pos = Vector3.new(-84, 0, -290), item = "vada_pav", price = 40, name = "Corner Vada Pav", line = "Vada pav, hot and ready!" },
+	{ pos = Vector3.new(-150, 0, -225), item = "masala_soda", price = 45, name = "Lemon Soda Cart", line = "Cold masala soda for the heat!" },
+	{ pos = Vector3.new(-150, 0, -20), item = "samosa", price = 15, name = "Dabba Lane Snacks", line = "Snacks for the road!" },
 	{ pos = Vector3.new(12, 0, -92), item = "butter_chicken", price = 250, name = "Butter Chicken Truck", line = "Butter chicken! Eat it and ZOOM!", stock = 3, restock = 90 },
 }
 local function vendor(def)
@@ -63,7 +71,8 @@ local function vendor(def)
 	local m = Instance.new("Model")
 	m.Name = "Vendor"
 	Util.part({ Size = Vector3.new(7, 3, 3.5), Color = Color3.fromRGB(190, 110, 60), Material = Enum.Material.Wood, CFrame = cf * CFrame.new(0, 2.5, 3) }, m)
-	Util.part({ Size = Vector3.new(8.5, 0.4, 5), Color = Color3.fromRGB(235, 70, 60), CFrame = cf * CFrame.new(0, 7.2, 3) }, m)
+	local awning = Util.part({ Size = Vector3.new(8.5, 0.4, 5), Color = Color3.fromRGB(235, 70, 60), CFrame = cf * CFrame.new(0, 7.2, 3) }, m)
+	Util.smoke(awning, 2.5, 0.25, Color3.fromRGB(150, 145, 140)) -- cooking smoke
 	for _, dx in { -3.8, 3.8 } do
 		Util.part({ Size = Vector3.new(0.4, 5.5, 0.4), Color = Color3.fromRGB(90, 60, 40), CFrame = cf * CFrame.new(dx, 4.5, 5) }, m)
 	end
@@ -80,7 +89,7 @@ local function vendor(def)
 	local _, tl = Util.billboard(npc.Head, priceText(), { y = 1.6, w = 280, h = 26, color = Color3.new(1, 1, 1), maxDist = 60 })
 	stockLabel = tl
 	Util.say(npc, def.line, 6)
-	local pp = Util.prompt(npc.Torso, "Buy " .. itemDef.name .. " (₹" .. def.price .. ")", def.name, { hold = 0.2, dist = 12 })
+	local pp = Util.prompt(npc.HumanoidRootPart, "Buy " .. itemDef.name .. " (₹" .. def.price .. ")", def.name, { hold = 0.2, dist = 12 })
 	pp.Triggered:Connect(function(player)
 		if stock and stock <= 0 then
 			Util.say(npc, "Sold out! Come back soon.", 3)
@@ -117,7 +126,7 @@ local function asker(pos)
 	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = "Neighbor", shirt = Color3.fromRGB(150, 130, 110), pants = Color3.fromRGB(90, 80, 70), skin = skin() })
 	Util.billboard(npc.Head, "Could you spare ₹10?", { y = 2.6, w = 300, h = 34, color = Color3.fromRGB(255, 255, 255), maxDist = 50 })
 	local cd = {}
-	Util.prompt(npc.Torso, "Give ₹10", "A little kindness brings luck", { hold = 0.3, dist = 9 }).Triggered:Connect(function(player)
+	Util.prompt(npc.HumanoidRootPart, "Give ₹10", "A little kindness brings luck", { hold = 0.3, dist = 9 }).Triggered:Connect(function(player)
 		if cd[player] and os.clock() - cd[player] < 20 then
 			Util.say(npc, "You've been so kind already, thank you!", 3)
 			return
@@ -191,11 +200,14 @@ local function spawnPickpocket(target)
 end
 
 function Crowds.init(map, Combat)
-	for _ = 1, 16 do
-		walker()
-	end
+	task.spawn(function()
+		for _ = 1, 44 do
+			walker()
+			task.wait(0.05)
+		end
+	end)
 	for _, def in VENDORS do
-		vendor(def)
+		task.spawn(vendor, def)
 	end
 	for _, pos in ASKERS do
 		asker(pos)

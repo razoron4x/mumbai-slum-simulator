@@ -159,7 +159,7 @@ function Map.build()
 	end
 	local trader = Util.person(traderCF, { name = "Trader", shirt = Color3.fromRGB(255, 255, 255), pants = Color3.fromRGB(120, 60, 30), hat = Color3.fromRGB(230, 40, 60), mustache = true })
 	trader.Parent = world
-	local torso = trader:FindFirstChild("Torso")
+	local torso = trader:FindFirstChild("HumanoidRootPart")
 	Util.billboard(trader.Head, "PAPPU THE TRADER", { y = 3.2, w = 260, h = 40, color = Color3.fromRGB(255, 230, 120) })
 	Util.billboard(trader.Head, "Haggle & sell everything!", { y = 1.5, w = 260, h = 24, color = Color3.new(1, 1, 1) })
 	local sellPrompt = Util.prompt(torso, "Haggle & Sell All", "Pappu the Trader", { hold = 0.3, dist = 12 })

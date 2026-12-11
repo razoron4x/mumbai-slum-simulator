@@ -114,26 +114,10 @@ local function buildCart(slot, player, profile)
 		end)
 	else
 		-- the Guard Cow itself
-		local cow = Instance.new("Model")
-		cow.Name = "GuardCow"
 		local ccf = cf * CFrame.new(6.5, 0, -7) * CFrame.Angles(0, math.rad(200), 0)
-		local body = Util.part({ Name = "Body", Size = Vector3.new(2.6, 2.6, 5), Color = Color3.new(1, 1, 1), CFrame = ccf * CFrame.new(0, 3, 0) }, cow)
-		for _, off in { Vector3.new(0.5, 3.6, 1), Vector3.new(-0.7, 2.6, -1.2), Vector3.new(0.6, 3.2, -1.6) } do
-			Util.part({ Size = Vector3.new(1.2, 1.2, 1.2), Color = Color3.fromRGB(30, 30, 30), CanCollide = false, CFrame = ccf * CFrame.new(off) * CFrame.new(1.28, 0, 0) }, cow)
-		end
-		local head = Util.part({ Name = "Head", Size = Vector3.new(1.8, 1.8, 1.8), Color = Color3.fromRGB(245, 245, 245), CFrame = ccf * CFrame.new(0, 3.8, -3.2) }, cow)
-		local face = Instance.new("Decal")
-		face.Texture = "rbxasset://textures/face.png"
-		face.Face = Enum.NormalId.Front
-		face.Parent = head
-		for _, sx in { -1, 1 } do
-			Util.part({ Size = Vector3.new(0.3, 1, 0.3), Color = Color3.fromRGB(240, 220, 160), CanCollide = false, CFrame = ccf * CFrame.new(sx * 1, 5, -3.2) }, cow)
-			for _, sz in { -1.8, 1.8 } do
-				Util.part({ Size = Vector3.new(0.7, 2, 0.7), Color = Color3.fromRGB(240, 240, 240), CFrame = ccf * CFrame.new(sx * 0.8, 1, sz) }, cow)
-			end
-		end
+		local cow, _, head = Util.buildCow(ccf, false)
 		Util.billboard(head, "GUARD COW 🐄", { y = 2, w = 200, h = 32, color = Color3.fromRGB(255, 255, 255) })
-		cow.PrimaryPart = body
+		cow.Name = "GuardCow"
 		cow.Parent = m
 		slot.cow = cow
 	end
@@ -178,7 +162,7 @@ local function spawnCustomer(slot)
 	if profile.tutorial == 1 then
 		Util.billboard(customer.Head, "👇 SERVE ME!", { y = 4, w = 200, h = 40, color = Color3.fromRGB(255, 255, 80), onTop = true })
 	end
-	local pp = Util.prompt(customer.Torso, "Serve Chai", "Customer", { hold = 0.2, dist = 11, role = "Owner", ownerId = player.UserId })
+	local pp = Util.prompt(customer.HumanoidRootPart, "Serve Chai", "Customer", { hold = 0.2, dist = 11, role = "Owner", ownerId = player.UserId })
 	local busy = false
 	pp.Triggered:Connect(function(who)
 		if busy or who ~= slot.owner or slot.customer ~= customer then

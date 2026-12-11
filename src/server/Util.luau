@@ -1,5 +1,6 @@
 -- Small helpers for building the world and cartoon NPCs out of plain parts.
 local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 
 local Util = {}
@@ -57,14 +58,14 @@ function Util.prompt(parent, action, object, opts)
 	return pp
 end
 
--- A funny blocky person. Returns a Model (PrimaryPart = Torso).
-function Util.person(cf, opts)
+-- Fallback / monster body: a blocky person. Torso is named HumanoidRootPart for API parity.
+function Util.blockPerson(cf, opts)
 	opts = opts or {}
 	local skin = opts.skin or Color3.fromRGB(196, 140, 98)
 	local m = Instance.new("Model")
 	m.Name = opts.name or "NPC"
 	local legs = Util.part({ Name = "Legs", Size = Vector3.new(2, 2, 1), Color = opts.pants or Color3.fromRGB(50, 50, 80), CanCollide = false, CFrame = cf * CFrame.new(0, 1, 0) }, m)
-	local torso = Util.part({ Name = "Torso", Size = Vector3.new(2, 2, 1), Color = opts.shirt or Color3.fromRGB(230, 120, 40), CanCollide = false, CFrame = cf * CFrame.new(0, 3, 0) }, m)
+	local torso = Util.part({ Name = "HumanoidRootPart", Size = Vector3.new(2, 2, 1), Color = opts.shirt or Color3.fromRGB(230, 120, 40), CanCollide = false, CFrame = cf * CFrame.new(0, 3, 0) }, m)
 	local head = Util.part({ Name = "Head", Shape = Enum.PartType.Ball, Size = Vector3.new(1.4, 1.4, 1.4), Color = skin, CanCollide = false, CFrame = cf * CFrame.new(0, 4.5, 0) }, m)
 	local face = Instance.new("Decal")
 	face.Texture = "rbxasset://textures/face.png"
@@ -104,6 +105,10 @@ end
 
 -- Smoothly move a whole anchored model. Returns the Tween (call :Wait() on it if needed).
 function Util.tweenModel(model, cf, seconds)
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if hum then
+		return Util.walkNpc(model, hum, cf, seconds)
+	end
 	local cv = Instance.new("CFrameValue")
 	cv.Value = model:GetPivot()
 	cv.Changed:Connect(function(v)
@@ -115,6 +120,244 @@ function Util.tweenModel(model, cf, seconds)
 	end)
 	tw:Play()
 	return tw
+end
+
+-- ===== R15 NPCs =====
+local ANIMS = { walk = "rbxassetid://507777826", idle = "rbxassetid://507766666" } -- Roblox's own R15 animations
+local tracks = setmetatable({}, { __mode = "k" })
+
+local function getTracks(model)
+	local t = tracks[model]
+	if t then
+		return t
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		return nil
+	end
+	local animator = hum:FindFirstChildOfClass("Animator")
+	if not animator then
+		animator = Instance.new("Animator")
+		animator.Parent = hum
+	end
+	t = {}
+	for name, id in ANIMS do
+		local ok, track = pcall(function()
+			local a = Instance.new("Animation")
+			a.AnimationId = id
+			local tr = animator:LoadAnimation(a)
+			tr.Looped = true
+			return tr
+		end)
+		if ok then
+			t[name] = track
+		end
+	end
+	tracks[model] = t
+	return t
+end
+
+function Util.setMoving(model, moving)
+	local t = getTracks(model)
+	if not t then
+		return
+	end
+	if moving then
+		if t.idle then t.idle:Stop() end
+		if t.walk then t.walk:Play() end
+	else
+		if t.walk then t.walk:Stop() end
+		if t.idle then t.idle:Play() end
+	end
+end
+
+local template, buildingTemplate
+local function getTemplate()
+	while buildingTemplate do
+		task.wait()
+	end
+	if template then
+		return template
+	end
+	buildingTemplate = true
+	local ok, m = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	end)
+	buildingTemplate = false
+	if ok and m then
+		template = m
+	else
+		warn("[Util] R15 template failed, using block NPCs: " .. tostring(m))
+	end
+	return template
+end
+
+local function attach(model, head, size, color, offset, shape, material)
+	local p = Instance.new("Part")
+	p.Size = size
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.CanCollide = false
+	p.Massless = true
+	p.CFrame = head.CFrame * offset
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = head
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = model
+	return p
+end
+
+-- A proper R15 character (humanoid, animated) with procedural colors and accessories.
+function Util.person(cf, opts)
+	opts = opts or {}
+	local tpl = getTemplate()
+	if not tpl then
+		return Util.blockPerson(cf, opts)
+	end
+	local m = tpl:Clone()
+	m.Name = opts.name or "NPC"
+	local skin = opts.skin or Color3.fromRGB(196, 140, 98)
+	local shirt = opts.shirt or Color3.fromRGB(230, 120, 40)
+	local pants = opts.pants or Color3.fromRGB(50, 50, 80)
+	local function col(name, c)
+		local p = m:FindFirstChild(name)
+		if p then
+			p.Color = c
+		end
+	end
+	col("Head", skin)
+	col("UpperTorso", shirt)
+	col("LowerTorso", pants)
+	for _, side in { "Left", "Right" } do
+		col(side .. "UpperArm", shirt)
+		col(side .. "LowerArm", shirt)
+		col(side .. "Hand", skin)
+		col(side .. "UpperLeg", pants)
+		col(side .. "LowerLeg", pants)
+		col(side .. "Foot", Color3.fromRGB(70, 50, 40))
+	end
+	local head = m:FindFirstChild("Head")
+	if head and not head:FindFirstChildOfClass("Decal") then
+		local face = Instance.new("Decal")
+		face.Texture = "rbxasset://textures/face.png"
+		face.Face = Enum.NormalId.Front
+		face.Parent = head
+	end
+	local hum = m:FindFirstChildOfClass("Humanoid")
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	hum.MaxHealth = 1e9
+	hum.Health = 1e9
+	hum.WalkSpeed = 8
+	m:PivotTo(cf * CFrame.new(0, 3, 0))
+	if opts.hat then
+		attach(m, head, Vector3.new(1.4, 0.5, 1.4), opts.hat, CFrame.new(0, 0.65, 0)) -- simple cap
+		attach(m, head, Vector3.new(1.4, 0.15, 0.7), opts.hat, CFrame.new(0, 0.5, -0.9))
+	end
+	if opts.mustache then
+		attach(m, head, Vector3.new(0.8, 0.18, 0.2), Color3.fromRGB(25, 20, 20), CFrame.new(0, -0.2, -0.62))
+	end
+	m.Parent = workspace
+	local hrp = m.HumanoidRootPart
+	hrp.Anchored = true -- idle NPCs stand still; they unanchor while walking
+	Util.setMoving(m, false)
+	return m
+end
+
+function Util.walkNpc(model, hum, cf, seconds)
+	local ev = Instance.new("BindableEvent")
+	local result = { Completed = ev.Event }
+	task.spawn(function()
+		local hrp = model:FindFirstChild("HumanoidRootPart")
+		if not hrp then
+			ev:Fire()
+			return
+		end
+		hrp.Anchored = false
+		pcall(function()
+			hrp:SetNetworkOwner(nil)
+		end)
+		local target = cf.Position
+		local here = hrp.Position
+		local d = (Vector3.new(target.X, 0, target.Z) - Vector3.new(here.X, 0, here.Z)).Magnitude
+		hum.WalkSpeed = math.clamp(d / math.max(seconds, 0.1), 4, 22)
+		Util.setMoving(model, true)
+		hum:MoveTo(Vector3.new(target.X, here.Y, target.Z))
+		local done = false
+		local conn = hum.MoveToFinished:Connect(function()
+			done = true
+		end)
+		local t0 = os.clock()
+		while not done and os.clock() - t0 < seconds + 4 and model.Parent do
+			task.wait(0.1)
+		end
+		conn:Disconnect()
+		if model.Parent then
+			Util.setMoving(model, false)
+			local p = hrp.Position
+			local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+			if look.Magnitude > 0.01 then
+				model:PivotTo(CFrame.lookAt(p, p + look))
+			end
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.Anchored = true
+		end
+		ev:Fire()
+	end)
+	return result
+end
+
+-- Chimney / cooking smoke (visual only)
+function Util.smoke(part, size, opacity, color)
+	local sm = Instance.new("Smoke")
+	sm.Size = size or 3
+	sm.Opacity = opacity or 0.3
+	sm.RiseVelocity = 4
+	sm.Color = color or Color3.fromRGB(120, 115, 110)
+	sm.Parent = part
+	return sm
+end
+
+-- A cartoon cow with hump, horns, ears, udder, tail and patches. Pivot is at the feet.
+function Util.buildCow(cf, golden)
+	local cow = Instance.new("Model")
+	cow.Name = golden and "GoldenCow" or "Cow"
+	local white = golden and Color3.fromRGB(255, 205, 40) or Color3.fromRGB(240, 238, 230)
+	local mat = golden and Enum.Material.Neon or Enum.Material.SmoothPlastic
+	local patch = Color3.fromRGB(70, 50, 40)
+	local pink = Color3.fromRGB(240, 170, 170)
+	local function P(props)
+		props.CFrame = cf * props.CFrame
+		return Util.part(props, cow)
+	end
+	local body = P({ Name = "Body", Size = Vector3.new(2.8, 2.7, 5), Color = white, Material = mat, CFrame = CFrame.new(0, 3.3, 0) })
+	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.6, 2.2, 2.8), Color = white, Material = mat, CanCollide = false, CFrame = CFrame.new(0, 4.7, -1.3) }) -- hump
+	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.4, 2.4, 2.8), Color = white, Material = mat, CanCollide = false, CFrame = CFrame.new(0, 2.6, -2.4) }) -- dewlap
+	local head = P({ Name = "Head", Size = Vector3.new(1.7, 1.6, 2), Color = white, Material = mat, CFrame = CFrame.new(0, 4, -3.4) })
+	P({ Size = Vector3.new(1.3, 0.9, 0.7), Color = pink, CanCollide = false, CFrame = CFrame.new(0, 3.7, -4.5) }) -- snout
+	for _, sx in { -1, 1 } do
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.4, 0.4, 0.2), Color = Color3.new(0, 0, 0), CanCollide = false, CFrame = CFrame.new(sx * 0.55, 4.3, -4.38) })
+		P({ Size = Vector3.new(1.1, 0.25, 0.6), Color = white, Material = mat, CanCollide = false, CFrame = CFrame.new(sx * 1.35, 4.5, -3.2) * CFrame.Angles(0, 0, math.rad(sx * -15)) }) -- ears
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.3, 0.3, 0.3), Color = Color3.fromRGB(245, 235, 200), CanCollide = false, CFrame = CFrame.new(sx * 0.7, 5.1, -3.2) * CFrame.Angles(0, 0, math.rad(90 - sx * 20)) }) -- horns
+		for _, sz in { -1.8, 1.8 } do
+			P({ Size = Vector3.new(0.7, 2.1, 0.7), Color = white, Material = mat, CFrame = CFrame.new(sx * 0.9, 1.05, sz) })
+			P({ Size = Vector3.new(0.8, 0.35, 0.8), Color = Color3.fromRGB(40, 35, 30), CFrame = CFrame.new(sx * 0.9, 0.18, sz) }) -- hooves
+		end
+		if not golden then
+			P({ Size = Vector3.new(0.1, 1.2, 1.5), Color = patch, CanCollide = false, CFrame = CFrame.new(sx * 1.42, 3.5, 0.6) })
+			P({ Size = Vector3.new(0.1, 0.9, 1.0), Color = patch, CanCollide = false, CFrame = CFrame.new(sx * 1.42, 3.9, -1.2) })
+		end
+	end
+	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.2, 0.8, 1.2), Color = pink, CanCollide = false, CFrame = CFrame.new(0, 1.9, 1.3) }) -- udder
+	P({ Size = Vector3.new(0.18, 2.4, 0.18), Color = white, Material = mat, CanCollide = false, CFrame = CFrame.new(0, 3.4, 2.7) * CFrame.Angles(math.rad(-15), 0, 0) }) -- tail
+	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.8, 0.5), Color = patch, CanCollide = false, CFrame = CFrame.new(0, 2.1, 3.0) }) -- tail tuft
+	cow.WorldPivot = cf
+	cow.Parent = workspace
+	return cow, body, head
 end
 
 return Util

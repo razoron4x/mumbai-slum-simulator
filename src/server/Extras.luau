@@ -37,33 +37,6 @@ local function perPlayerCooldown(seconds)
 end
 
 -- ===== Cows =====
-local function buildCow(cf, golden)
-	local cow = Instance.new("Model")
-	cow.Name = golden and "GoldenCow" or "Cow"
-	local white = golden and Color3.fromRGB(255, 205, 40) or Color3.fromRGB(245, 245, 245)
-	local mat = golden and Enum.Material.Neon or Enum.Material.SmoothPlastic
-	local body = Util.part({ Name = "Body", Size = Vector3.new(2.8, 2.8, 5.2), Color = white, Material = mat, CFrame = cf * CFrame.new(0, 3, 0) }, cow)
-	if not golden then
-		for _, off in { Vector3.new(1.42, 0.6, 1), Vector3.new(-1.42, -0.2, -1.2), Vector3.new(1.42, -0.3, -1.4) } do
-			Util.part({ Size = Vector3.new(0.2, 1.3, 1.3), Color = Color3.fromRGB(30, 30, 30), CanCollide = false, CFrame = cf * CFrame.new(Vector3.new(0, 3, 0) + off) }, cow)
-		end
-	end
-	local head = Util.part({ Name = "Head", Size = Vector3.new(1.9, 1.9, 1.9), Color = white, Material = mat, CFrame = cf * CFrame.new(0, 3.8, -3.3) }, cow)
-	local face = Instance.new("Decal")
-	face.Texture = "rbxasset://textures/face.png"
-	face.Face = Enum.NormalId.Front
-	face.Parent = head
-	for _, sx in { -1, 1 } do
-		Util.part({ Size = Vector3.new(0.3, 1, 0.3), Color = Color3.fromRGB(240, 220, 160), CanCollide = false, CFrame = cf * CFrame.new(sx * 1, 5, -3.3) }, cow)
-		for _, sz in { -1.9, 1.9 } do
-			Util.part({ Size = Vector3.new(0.7, 2, 0.7), Color = white, Material = mat, CFrame = cf * CFrame.new(sx * 0.9, 1, sz) }, cow)
-		end
-	end
-	cow.WorldPivot = cf
-	cow.Parent = workspace
-	return cow
-end
-
 local function wander(cow, bounds)
 	task.spawn(function()
 		while cow.Parent do
@@ -85,8 +58,7 @@ local COW_BOUNDS = {
 
 local function spawnCow(golden)
 	local bounds = COW_BOUNDS[math.random(#COW_BOUNDS)]
-	local cow = buildCow(CFrame.new(math.random(bounds.x1, bounds.x2), 0, math.random(bounds.z1, bounds.z2)), golden)
-	local body = cow.Body
+	local cow, body = Util.buildCow(CFrame.new(math.random(bounds.x1, bounds.x2), 0, math.random(bounds.z1, bounds.z2)), golden)
 	local cd = perPlayerCooldown(golden and 45 or 4)
 	local pp = Util.prompt(body, golden and "Milk the GOLDEN COW!" or "Pet the Cow", golden and "Rare golden cow" or "Cow", { hold = golden and 1.2 or 0, dist = 11 })
 	pp.Triggered:Connect(function(player)
@@ -136,7 +108,7 @@ end
 
 -- ===== Scrapyard (junk pile you dig through) =====
 local function buildScrapyard(world)
-	local base = Vector3.new(62, 0, -165)
+	local base = Vector3.new(55, 0, -175)
 	local pile = Instance.new("Model")
 	pile.Name = "Scrapyard"
 	local top
@@ -169,60 +141,136 @@ local function buildScrapyard(world)
 	end)
 end
 
--- ===== Goods River: sacks and crates of random goods drift by =====
+-- ===== Goods River: a winding, murky river crowded with floating goods and debris =====
+local RIVER_Z1, RIVER_Z2, RIVER_W = -40, -325, 22
+
+function Extras.riverX(z)
+	return 96 + 15 * math.sin(-z / 38) + 5 * math.sin(-z / 14)
+end
+
 local function buildRiver(world)
-	local x, z1, z2 = 95, -50, -210
-	local water = Util.part({ Name = "GoodsRiver", Size = Vector3.new(22, 1, math.abs(z2 - z1)), Color = Color3.fromRGB(70, 96, 52), Material = Enum.Material.Glass, Transparency = 0.1, CanCollide = false, CFrame = CFrame.new(x, -0.3, (z1 + z2) / 2) }, world)
-	Util.billboard(water, "THE GOODS RIVER 🌊", { y = 6, w = 400, h = 60, color = Color3.fromRGB(200, 235, 170), maxDist = 200 })
+	local folder = Instance.new("Folder")
+	folder.Name = "GoodsRiver"
+	folder.Parent = world
+	-- sample the centre line
+	local pts, cum = {}, { 0 }
+	for z = RIVER_Z1, RIVER_Z2, -5 do
+		table.insert(pts, Vector3.new(Extras.riverX(z), 0, z))
+	end
+	for i = 2, #pts do
+		cum[i] = cum[i - 1] + (pts[i] - pts[i - 1]).Magnitude
+	end
+	local total = cum[#pts]
+	local greens = { Color3.fromRGB(70, 96, 52), Color3.fromRGB(62, 88, 58), Color3.fromRGB(80, 100, 55), Color3.fromRGB(66, 84, 60) }
+	for i = 1, #pts - 1 do
+		local a, b = pts[i], pts[i + 1]
+		local mid = (a + b) / 2
+		local len = (b - a).Magnitude
+		local cf = CFrame.lookAt(mid + Vector3.new(0, -0.3 + (i % 2) * 0.02, 0), b + Vector3.new(0, -0.3, 0))
+		Util.part({ Name = "Water", Size = Vector3.new(RIVER_W, 1, len + 1.5), Color = greens[i % #greens + 1], Material = Enum.Material.Glass, Transparency = 0.1, CanCollide = false, CFrame = cf }, folder)
+		for _, side in { -1, 1 } do
+			Util.part({ Name = "Bank", Size = Vector3.new(5, 0.7, len + 1.5), Color = Color3.fromRGB(86, 66, 46), Material = Enum.Material.Mud, CFrame = cf * CFrame.new(side * (RIVER_W / 2 + 2), 0.2, 0) }, folder)
+		end
+	end
+	local function pathAt(s)
+		s = math.clamp(s, 0, total)
+		for i = 2, #pts do
+			if cum[i] >= s then
+				local t = (s - cum[i - 1]) / math.max(cum[i] - cum[i - 1], 0.001)
+				local pos = pts[i - 1]:Lerp(pts[i], t)
+				local tan = (pts[i] - pts[i - 1]).Unit
+				return pos, tan
+			end
+		end
+		return pts[#pts], Vector3.new(0, 0, -1)
+	end
+	-- oily rainbow sheen patches
+	local sheen = { Color3.fromRGB(160, 90, 200), Color3.fromRGB(70, 180, 190), Color3.fromRGB(230, 150, 60), Color3.fromRGB(120, 200, 100) }
+	for _ = 1, 40 do
+		local pos, tan = pathAt(math.random() * total)
+		local side = Vector3.new(-tan.Z, 0, tan.X)
+		Util.part({ Name = "Sheen", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, math.random(4, 9), math.random(4, 9)), Color = sheen[math.random(#sheen)], Transparency = 0.65, CanCollide = false, CFrame = CFrame.new(pos + side * math.random(-7, 7) + Vector3.new(0, 0.28, 0)) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
+	end
+	local sign = Util.part({ Name = "RiverSign", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pathAt(20) + Vector3.new(0, 6, 0)) }, folder)
+	Util.billboard(sign, "THE GOODS RIVER 🌊", { y = 0, w = 400, h = 60, color = Color3.fromRGB(200, 235, 170), maxDist = 220 })
+
 	local cd = perPlayerCooldown(4)
 	local fished = {}
+	local floaters = {}
+	local function mk(props)
+		props.CanCollide = false
+		return Util.part(props, workspace)
+	end
+	local brown, tan = Color3.fromRGB(160, 110, 60), Color3.fromRGB(215, 180, 110)
 	local kinds = {
-		{ "Sack of Goods", Color3.fromRGB(190, 155, 100), Vector3.new(3, 2.4, 3) },
-		{ "Mystery Crate", Color3.fromRGB(160, 110, 60), Vector3.new(3, 3, 3) },
-		{ "Wicker Basket", Color3.fromRGB(215, 180, 110), Vector3.new(3.2, 2, 3.2) },
-		{ "Barrel of Stuff", Color3.fromRGB(70, 110, 170), Vector3.new(2.8, 3, 2.8) },
+		{ "Sack of Goods", true, function() return mk({ Size = Vector3.new(3, 2.4, 3), Color = Color3.fromRGB(190, 155, 100), Material = Enum.Material.Fabric }) end },
+		{ "Mystery Crate", true, function() return mk({ Size = Vector3.new(3, 3, 3), Color = brown, Material = Enum.Material.WoodPlanks }) end },
+		{ "Wicker Basket", true, function() return mk({ Size = Vector3.new(3.2, 2, 3.2), Color = tan, Material = Enum.Material.Wood }) end },
+		{ "Barrel of Stuff", true, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.8, 2.8), Color = Color3.fromRGB(70, 110, 170), Material = Enum.Material.Metal }) end },
+		{ "Tin Trunk", true, function() return mk({ Size = Vector3.new(3.6, 2.2, 2.4), Color = Color3.fromRGB(120, 130, 140), Material = Enum.Material.CorrodedMetal }) end },
+		{ "Plastic Jug", false, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 1.4, 1.4), Color = Color3.fromRGB(70, 130, 220), Material = Enum.Material.SmoothPlastic }) end },
+		{ "Tire", false, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.9, 3, 3), Color = Color3.fromRGB(30, 30, 30), Material = Enum.Material.Rubber }) end },
+		{ "Plank", false, function() return mk({ Size = Vector3.new(0.5, 0.3, math.random(5, 9)), Color = Color3.fromRGB(140, 100, 60), Material = Enum.Material.WoodPlanks }) end },
+		{ "Cardboard", false, function() return mk({ Size = Vector3.new(3, 0.2, 2.4), Color = Color3.fromRGB(190, 150, 100), Material = Enum.Material.Fabric }) end },
+		{ "Bottles", false, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 0.6, 0.6), Color = Color3.fromRGB(120, 200, 150), Material = Enum.Material.Glass, Transparency = 0.3 }) end },
+		{ "Foam", false, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, math.random(3, 6), math.random(3, 6)), Color = Color3.fromRGB(225, 230, 215), Transparency = 0.35, Material = Enum.Material.SmoothPlastic }) end },
+		{ "Bag", false, function() return mk({ Size = Vector3.new(2.2, 0.3, 1.8), Color = Color3.fromRGB(240, 240, 235), Transparency = 0.25, Material = Enum.Material.Fabric }) end },
 	}
 	local function spawnFloater()
 		local k = kinds[math.random(#kinds)]
-		local part = Util.part({ Name = "Floater", Size = k[3], Color = k[2], Material = Enum.Material.Wood, CanCollide = false, CFrame = CFrame.new(x + math.random(-6, 6), 1.1, z1) }, workspace)
-		Util.billboard(part, k[1], { y = 2.6, w = 200, h = 30, color = Color3.fromRGB(255, 240, 180), maxDist = 60 })
-		local pp = Util.prompt(part, "Fish it out!", k[1], { hold = 0.8, dist = 22 })
-		local taken = false
-		pp.Triggered:Connect(function(player)
-			if taken or not cd(player) then
-				return
-			end
-			taken = true
-			part:Destroy()
-			fished[player] = (fished[player] or 0) + 1
-			if fished[player] % 4 == 0 then
-				giveLoot(player, 3)
-			else
-				local id = Loot.roll(1, player)
-				if Config.Items[id].rarity == "Common" or Config.Items[id].rarity == "Uncommon" then
-					State.addItem(player, id, 1)
-					State.notify(player, "Fished out: " .. Config.Items[id].emoji .. " " .. Config.Items[id].name .. " (every 4th catch is RARE!)", Color3.fromRGB(180, 235, 255))
-				else
-					giveLoot(player, 1)
+		local part = k[3]()
+		local f = { part = part, s = 0, speed = 4 + math.random() * 3, off = math.random(-8, 8), phase = math.random() * 6, spin = (math.random() - 0.5) * 0.6, rot = (k[1] == "Tire" or k[1] == "Foam") and CFrame.Angles(0, 0, math.rad(90)) or CFrame.new() }
+		if k[2] then
+			Util.billboard(part, k[1], { y = 2.6, w = 190, h = 28, color = Color3.fromRGB(255, 240, 180), maxDist = 50 })
+			local pp = Util.prompt(part, "Fish it out!", k[1], { hold = 0.8, dist = 24 })
+			local taken = false
+			pp.Triggered:Connect(function(player)
+				if taken or not cd(player) then
+					return
 				end
-			end
-		end)
-		task.spawn(function()
-			local dur = math.abs(z2 - z1) / 6
-			local t0 = os.clock()
-			while part.Parent and os.clock() - t0 < dur do
-				part.CFrame = part.CFrame * CFrame.new(0, 0, 0) + Vector3.new(0, math.sin(os.clock() * 2 + part.Position.Z) * 0.01, -0.2)
-				task.wait(1 / 30)
-			end
-			if part.Parent then
+				taken = true
+				f.dead = true
 				part:Destroy()
-			end
-		end)
+				fished[player] = (fished[player] or 0) + 1
+				if fished[player] % 4 == 0 then
+					giveLoot(player, 3)
+				else
+					local id = Loot.roll(1, player)
+					if Config.Items[id].rarity == "Common" or Config.Items[id].rarity == "Uncommon" then
+						State.addItem(player, id, 1)
+						State.notify(player, "Fished out: " .. Config.Items[id].emoji .. " " .. Config.Items[id].name .. " (every 4th catch is RARE!)", Color3.fromRGB(180, 235, 255))
+					else
+						giveLoot(player, 1)
+					end
+				end
+			end)
+		end
+		table.insert(floaters, f)
 	end
 	task.spawn(function()
 		while true do
 			spawnFloater()
-			task.wait(2.5)
+			task.wait(0.8)
+		end
+	end)
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		local now = os.clock()
+		for i = #floaters, 1, -1 do
+			local f = floaters[i]
+			if f.dead or not f.part.Parent then
+				table.remove(floaters, i)
+			else
+				f.s += f.speed * dt
+				if f.s >= total then
+					f.part:Destroy()
+					table.remove(floaters, i)
+				else
+					local pos, tan = pathAt(f.s)
+					local side = Vector3.new(-tan.Z, 0, tan.X)
+					local p = pos + side * f.off + Vector3.new(0, 0.9 + math.sin(now * 2 + f.phase) * 0.12, 0)
+					f.part.CFrame = CFrame.lookAt(p, p + tan) * CFrame.Angles(0, f.spin * now, math.sin(now + f.phase) * 0.08) * f.rot
+				end
+			end
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)
@@ -251,7 +299,7 @@ local bossModel, bossHp
 local function buildRaja(cf)
 	local skin = Color3.fromRGB(70, 185, 165)
 	local scale = Color3.fromRGB(40, 140, 130)
-	local m = Util.person(cf, { name = "RiverRaja", shirt = scale, pants = Color3.fromRGB(35, 110, 105), skin = skin })
+	local m = Util.blockPerson(cf, { name = "RiverRaja", shirt = scale, pants = Color3.fromRGB(35, 110, 105), skin = skin })
 	local function P(props)
 		props.CFrame = cf * props.CFrame
 		props.CanCollide = false
