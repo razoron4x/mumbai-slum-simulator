@@ -28,7 +28,26 @@ local function sanitize(model)
 	end
 end
 
-local function fetch(id)
+-- Props you inserted by hand live in ServerStorage.Props as models named by their key (dumpster, ...).
+local function fromStorage(name)
+	local folder = ServerStorage:FindFirstChild("Props")
+	local m = folder and name and folder:FindFirstChild(name)
+	if m then
+		local c = m:Clone()
+		sanitize(c)
+		if c:IsA("Model") and not c.PrimaryPart then
+			c.PrimaryPart = c:FindFirstChildWhichIsA("BasePart", true)
+		end
+		return c
+	end
+	return nil
+end
+
+local function fetch(id, name)
+	local manual = fromStorage(name)
+	if manual then
+		return manual
+	end
 	if templates[id] ~= nil then
 		return templates[id] or nil
 	end
@@ -73,8 +92,8 @@ local function fetch(id)
 end
 
 -- Place a copy standing on the ground at `pos`. height = desired height in studs (scales the model).
-function AssetLib.place(id, parent, pos, yaw, height)
-	local tpl = fetch(id)
+function AssetLib.place(id, parent, pos, yaw, height, name)
+	local tpl = fetch(id, name)
 	if not tpl then
 		return nil
 	end

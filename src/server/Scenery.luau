@@ -13,7 +13,7 @@ local function place(key, parent, x, z, yaw, scale)
 	if not def then
 		return nil
 	end
-	return AssetLib.place(def.id, parent, Vector3.new(x, 0, z), yaw, def.h * (scale or 1))
+	return AssetLib.place(def.id, parent, Vector3.new(x, 0, z), yaw, def.h * (scale or 1), key)
 end
 
 function Scenery.init(map)
