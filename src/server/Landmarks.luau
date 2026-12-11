@@ -718,7 +718,7 @@ function Landmarks.init(map)
 		end
 	end
 
-	guarded(haveli, folder, rng)
+	-- (the spawn haveli was removed: the plaza centre is open ground now)
 	guarded(factory, folder, rng)
 	guarded(factory, folder, rng, 12, #Extras.riverPath() - 52, "ShettyDyeingMills")
 

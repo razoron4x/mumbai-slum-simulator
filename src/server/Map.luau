@@ -75,6 +75,11 @@ function Map.build()
 	spawn.Duration = 0
 	spawn.Parent = world
 
+	-- Safe zone over the whole spawn plaza: tagged "SafeZone" so combat can refuse PvP inside it
+	local safe = Util.part({ Name = "SpawnSafeZone", Shape = Enum.PartType.Cylinder, Size = Vector3.new(80, 130, 130), Transparency = 1, CanCollide = false, CanTouch = false, CastShadow = false, CFrame = CFrame.new(0, 30, 0) * CFrame.Angles(0, 0, math.rad(90)) }, world)
+	safe:SetAttribute("SafeZone", true)
+	game:GetService("CollectionService"):AddTag(safe, "SafeZone")
+
 	-- Chai Chowk landmark: giant vada pav statue in the middle
 	local statue = Instance.new("Model")
 	statue.Name = "GiantVadaPav"
