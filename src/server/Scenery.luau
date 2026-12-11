@@ -85,7 +85,7 @@ function Scenery.init(map)
 		-- skyline: tall apartment blocks around the edges
 		for i = 0, 17 do
 			local ang = i / 18 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
-			local r = rng:NextNumber(420, 470)
+			local r = rng:NextNumber(395, 430)
 			local x, z = math.cos(ang) * r, math.sin(ang) * r - 60
 			place(rng:NextNumber() < 0.8 and "apartment" or "tallbuilding", folder, x, z, ang + math.pi / 2 + math.pi, rng:NextNumber(0.8, 1.3))
 			task.wait()
