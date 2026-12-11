@@ -1,0 +1,168 @@
+-- Raddi bags (loot) and Pappu the Trader (selling + haggling).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(ReplicatedStorage.Shared.Config)
+local R = require(ReplicatedStorage.Shared.Remotes)
+local State = require(script.Parent.State)
+local Util = require(script.Parent.Util)
+local Tutorial = require(script.Parent.Tutorial)
+
+local Loot = {}
+local lastBag = {} -- [Player] = os.clock()
+local traderModel, traderPos
+
+local itemsByRarity = {}
+for id, def in Config.Items do
+	if def.eventOnly then
+		continue
+	end
+	itemsByRarity[def.rarity] = itemsByRarity[def.rarity] or {}
+	table.insert(itemsByRarity[def.rarity], id)
+end
+
+local function rollRarity(minOrder)
+	local total = 0
+	for _, r in Config.Rarities do
+		if r.order >= minOrder then
+			total += r.weight
+		end
+	end
+	local roll = math.random() * total
+	for name, r in Config.Rarities do
+		if r.order >= minOrder then
+			roll -= r.weight
+			if roll <= 0 then
+				return name
+			end
+		end
+	end
+	return "Common"
+end
+
+function Loot.roll(minOrder)
+	local rarity = rollRarity(minOrder or 1)
+	local pool = itemsByRarity[rarity]
+	return pool[math.random(#pool)]
+end
+
+local function openBag(player, bag)
+	local p = State.get(player)
+	if not p then
+		return
+	end
+	local now = os.clock()
+	if lastBag[player] and now - lastBag[player] < Config.BAG_COOLDOWN then
+		State.notify(player, ("Slow down, bhaiya! Next bag in %ds."):format(math.ceil(Config.BAG_COOLDOWN - (now - lastBag[player]))), Color3.fromRGB(255, 200, 120))
+		return
+	end
+	lastBag[player] = now
+	p.bags = (p.bags or 0) + 1
+	-- first ever bag is guaranteed Uncommon or better (the tutorial hook)
+	local id = Loot.roll(p.bags == 1 and 2 or 1)
+	local def = Config.Items[id]
+	State.addItem(player, id, 1)
+	R.LootReveal:FireClient(player, id)
+	-- bag squishes
+	local sack = bag:FindFirstChild("Sack")
+	if sack then
+		local old = sack.Size
+		sack.Size = old * Vector3.new(1.2, 0.6, 1.2)
+		task.delay(0.25, function()
+			if sack.Parent then
+				sack.Size = old
+			end
+		end)
+	end
+	if def.rarity == "Legendary" then
+		R.Announce:FireAllClients("🌟 " .. player.DisplayName .. " found the LEGENDARY " .. string.upper(def.name) .. "! " .. def.emoji, "legendary")
+	elseif def.rarity == "Epic" then
+		R.Announce:FireAllClients(player.DisplayName .. " pulled an EPIC " .. def.name .. " " .. def.emoji, "epic")
+	end
+	Tutorial.event(player, "bag")
+end
+
+local function nearTrader(player)
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	return hrp and (hrp.Position - traderPos).Magnitude < 30
+end
+
+local function haggle(player, total)
+	local roll = math.random()
+	local mult, kind
+	if roll < 0.2 then
+		mult, kind = 1.4 + math.random() * 0.5, "good"
+	elseif roll < 0.9 then
+		mult, kind = 0.9 + math.random() * 0.4, "normal"
+	else
+		mult, kind = 0.6 + math.random() * 0.2, "bad"
+	end
+	local pay = math.max(1, math.floor(total * mult))
+	local lines = Config.TraderLines[kind]
+	Util.say(traderModel, lines[math.random(#lines)], 3.5)
+	local label = kind == "good" and "HAGGLE WIN! x" .. ("%.1f"):format(mult) or "Sold!"
+	State.pay(player, pay, label)
+	if kind == "good" and pay >= 500 then
+		R.Announce:FireAllClients(player.DisplayName .. " haggled ₹" .. pay .. " out of Pappu! 😂", "funny")
+	end
+	Tutorial.event(player, "sold")
+end
+
+function Loot.sellAll(player)
+	local p = State.get(player)
+	if not p or not nearTrader(player) then
+		return
+	end
+	local total, sold = 0, {}
+	for id, c in p.items do
+		local def = Config.Items[id]
+		if not def.passive then -- keep your Nokia & rickshaw: they earn for you
+			total += def.value * c
+			sold[id] = c
+		end
+	end
+	if total == 0 then
+		Util.say(traderModel, "Nothing to sell, bhaiya! (I keep Nokias out of this.)", 3)
+		State.notify(player, "Nothing sellable. Open some raddi bags!", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	for id, c in sold do
+		State.removeItem(player, id, c)
+	end
+	haggle(player, total)
+end
+
+function Loot.sellOne(player, id)
+	local def = Config.Items[id]
+	if type(id) ~= "string" or not def then
+		return
+	end
+	if not nearTrader(player) then
+		State.notify(player, "Walk to Pappu the Trader at the end of Bazaar Lane!", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	if State.removeItem(player, id, 1) then
+		haggle(player, def.value)
+	end
+end
+
+function Loot.init(map)
+	traderModel = map.trader
+	traderPos = map.trader:GetPivot().Position
+	for _, bag in map.bags do
+		local pp = bag.Sack:FindFirstChildOfClass("ProximityPrompt")
+		pp.Triggered:Connect(function(player)
+			openBag(player, bag)
+		end)
+	end
+	map.sellPrompt.Triggered:Connect(function(player)
+		Loot.sellAll(player)
+	end)
+	R.SellItem.OnServerEvent:Connect(function(player, id)
+		Loot.sellOne(player, id)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		lastBag[player] = nil
+	end)
+end
+
+return Loot

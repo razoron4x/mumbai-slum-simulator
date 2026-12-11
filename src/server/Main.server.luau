@@ -1,0 +1,137 @@
+-- Entry point: wires every system together and manages player join/leave.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local R = require(ReplicatedStorage.Shared.Remotes)
+local Data = require(script.Parent.Data)
+local State = require(script.Parent.State)
+local Map = require(script.Parent.Map)
+local Plots = require(script.Parent.Plots)
+local Loot = require(script.Parent.Loot)
+local Combat = require(script.Parent.Combat)
+local Trade = require(script.Parent.Trade)
+local Tutorial = require(script.Parent.Tutorial)
+local Extras = require(script.Parent.Extras)
+
+Players.CharacterAutoLoads = false
+
+local map = Map.build()
+Plots.init(map)
+Loot.init(map)
+Combat.init()
+Trade.init()
+Extras.init(map)
+
+Plots.onSnatch = Combat.snatch
+Plots.onServed = function(player)
+	Tutorial.event(player, "served")
+end
+Plots.onGuardHired = function(player)
+	Tutorial.event(player, "guard")
+end
+
+
+local function passivePerMinute(profile)
+	local total = 0
+	for id, count in profile.items do
+		local def = Config.Items[id]
+		if def and def.passive then
+			total += def.passive * count
+		end
+	end
+	return total
+end
+
+local function setupLeaderstats(player)
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	local r = Instance.new("IntValue")
+	r.Name = "Rupees"
+	r.Parent = ls
+	local t = Instance.new("StringValue")
+	t.Name = "Title"
+	t.Parent = ls
+	ls.Parent = player
+end
+
+local function onPlayerAdded(player)
+	setupLeaderstats(player)
+	local profile = Data.load(player)
+	if not player.Parent then
+		return
+	end
+
+	-- Offline earnings (Nokia 3310 & friends)
+	if profile.lastSeen and profile.lastSeen > 0 then
+		local away = math.clamp(os.time() - profile.lastSeen, 0, Config.MAX_OFFLINE_SECONDS)
+		local perMin = passivePerMinute(profile)
+		local earned = math.floor(away / 60 * perMin)
+		if earned > 0 then
+			profile.rupees += earned
+			task.delay(4, function()
+				if player.Parent then
+					R.Announce:FireClient(player, ("📱 While you were away, your gadgets earned ₹%d!"):format(earned), "funny")
+				end
+			end)
+		end
+	end
+
+	local slot = Plots.claim(player)
+	if slot then
+		player.RespawnLocation = slot.spawn
+	end
+	player.CharacterAdded:Connect(function(char)
+		Combat.onCharacter(player, char)
+	end)
+	State.push(player)
+	player:LoadCharacter()
+	task.delay(2, function()
+		if player.Parent then
+			State.push(player)
+			Tutorial.resume(player)
+		end
+	end)
+end
+
+local function onPlayerRemoving(player)
+	Data.save(player)
+	Plots.release(player)
+	Data.profiles[player] = nil
+	Data.loadedFromStore[player] = nil
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+Players.PlayerRemoving:Connect(onPlayerRemoving)
+for _, p in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, p)
+end
+
+-- Passive income tick (every 10s) + autosave (every 60s)
+task.spawn(function()
+	local ticks = 0
+	while true do
+		task.wait(10)
+		ticks += 1
+		for player, profile in Data.profiles do
+			local perMin = passivePerMinute(profile)
+			if perMin > 0 then
+				State.addRupees(player, math.floor(perMin / 6 + 0.5))
+			end
+			if ticks % 6 == 0 then
+				task.spawn(Data.save, player)
+			end
+		end
+	end
+end)
+
+game:BindToClose(function()
+	if RunService:IsStudio() then
+		task.wait(1)
+	end
+	for _, player in Players:GetPlayers() do
+		task.spawn(Data.save, player)
+	end
+	task.wait(2)
+end)

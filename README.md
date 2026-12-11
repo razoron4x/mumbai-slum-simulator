@@ -1,0 +1,57 @@
+# Mumbai Slum to Billionaire (Roblox)
+
+A funny, clippable Mumbai street-economy game. Start with a chai cart and ₹50, scavenge rare goods, sell to Pappu the Trader, defend your stash from thieves, and glow up from **Chai Cart Kid** to **Market Mogul**.
+
+Everything is Luau code synced into Roblox Studio with [Rojo](https://rojo.space). The whole map, NPCs and UI are built from code, so there is nothing to build by hand in Studio.
+
+## Setup (step by step, first time)
+
+1. **Install Roblox Studio** from roblox.com/create and sign in.
+2. **Install Rojo (two parts):**
+   - The **Rojo plugin for Studio**: in Studio open the *Toolbox*, search "Rojo" (publisher: Rojo / "rojo-rbx"), and install it. (Or follow https://rojo.space/docs/v7/getting-started/installation/.)
+   - The **Rojo program** (easiest: the **Rojo extension for VS Code**, which installs it for you). Or install the CLI with Rokit/Aftman per the Rojo docs.
+3. **Get this code on your computer:** clone/download this repo (`git clone https://github.com/razoron4x/mumbai-slum-simulator`) and open the folder in VS Code.
+4. **Make a place in Studio:** New → *Baseplate* template. (The game deletes the template's Baseplate automatically.)
+5. **Turn on saving in Studio:** Home → *Game Settings* → *Security* → enable **Studio Access to API Services**. (You may need to publish the place once: File → Publish to Roblox. Without this the game still plays, it just won't save.)
+6. **Start the Rojo server:** in VS Code click the Rojo icon → *Start*, or run `rojo serve` in the repo folder.
+7. **Connect:** in Studio go to the *Plugins* tab → **Rojo** → **Connect**.
+8. **Play:** press **Play** (F5). You spawn at your own chai cart.
+
+Edits you make in the repo show up in Studio live while Rojo is connected.
+
+## How to play
+
+| Do this | How |
+|---|---|
+| Serve a customer | Walk up, hold/press **E** on the customer. 10% chance of a 3x tip. |
+| Open raddi bags (loot) | Run north through the rickshaw gate. Press **E** on a bag. 10s cooldown. First bag is guaranteed Uncommon+. |
+| Sell loot | **E** on Pappu the Trader (haggle roll, sometimes a huge win), or the *Sell* button in 🎒 Stash while near him. |
+| Upgrade | **E** on the green board at your cart: Cart → Stall (₹500) → Shop (₹5,000). |
+| Defend | Buy a padlock (₹200, thieves need 3 tries) and hire the **Guard Cow** (₹400, blocks 70% of snatches). |
+| Snatch | Press **E** on another player's STASH. Locks and cows get in the way. You get marked **CHOR!** for 10s. |
+| Chappal | **F**: throw a slipper at the mouse. Stuns, flings, and makes targets drop an item (not near their own cart). Hit your thief to get your item back. |
+| Pani puri blaster | Epic item. **G** fires spicy pani puri: burn, funny reaction, never lethal. |
+| Eat | 🎒 Stash → *Eat*. **Butter Chicken = 3x speed for 12s** (and a server-wide shout). |
+| Trade | 🤝 Trade: pick a player, type a price, press *Offer* on an item. 5% bazaar tax. |
+| Nokia 3310 / Golden Rickshaw | Legendary. Earn rupees per minute, **even offline** (up to 12h). |
+
+World extras: wandering cows (and a rare **Golden Cow** that gives a Rare+ item), the **Goods River** (fish out floating sacks and crates; every 4th catch is Rare+), the **Kabadi Scrapyard** (every 5th dig is Rare+), **Mr. Poopsie** (a silly poop-emoji mascot who coughs up items when squeezed), whoopee cushions, and a timed event where **Sir Moneybags the Billionaire Tycoon** strolls around for 5 minutes (follow him for tips) and then drops a Golden Briefcase that everyone fights over.
+
+## Project layout
+
+```
+default.project.json     Rojo project file
+src/shared/Config.luau   ALL tuning: items, rarities, tiers, prices, timers, jokes, sounds
+src/shared/Remotes.luau  RemoteEvents
+src/server/              Main (entry), Data (saving), State, Map, Plots, Loot, Combat, Trade, Tutorial, Extras, Util
+src/client/              Main.client (input/remotes), UI (all screens built in code)
+```
+
+Want to change a price, rarity odds, or add an item? Edit `src/shared/Config.luau`.
+
+## Notes
+
+- **Sounds** use built-in Roblox sounds as placeholders (`Config.Sounds`). Swap in Creator Store IDs (`rbxassetid://...`) for a dhol beat, coin shower, cow moo, whoopee sound.
+- **Moderation:** in-game text never says "slum"; humor targets the hustle and chaos, never people or poverty. Weapons are slippers, spicy snacks and cushions. Re-check Roblox Community Standards before publishing. If the title gets flagged, "Mumbai Hustle to Billionaire" is the fallback.
+- **Not yet in this version:** teams, call center, monetization (passes/products), other zones, bounty board, alarm bell, rideable cow.
+- This code was written without running Studio, so expect a few small bugs on first play. Send the Output window errors (View → Output) and they'll get fixed quickly.
