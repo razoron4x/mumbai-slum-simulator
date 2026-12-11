@@ -51,6 +51,7 @@ local function removeFromQueue(pl)
 	end
 end
 
+local tryMatch
 local function finish(winner, loser)
 	local d = duel
 	duel = nil
@@ -64,8 +65,10 @@ local function finish(winner, loser)
 		end
 	end
 	if not d then
+		task.defer(tryMatch)
 		return
 	end
+	task.defer(tryMatch)
 	local pw, pl2 = State.get(winner), State.get(loser)
 	if pw then
 		pw.arenaWins = (pw.arenaWins or 0) + 1
@@ -134,6 +137,7 @@ local function startDuel(a, b)
 				say(a, "Time! Draw.")
 				say(b, "Time! Draw.")
 				duel = nil
+				task.defer(tryMatch)
 				for _, pl in { a, b } do
 					local r = root(pl)
 					if r then
@@ -146,7 +150,7 @@ local function startDuel(a, b)
 	end)
 end
 
-local function tryMatch()
+function tryMatch()
 	if duel then
 		return
 	end
@@ -198,7 +202,13 @@ local function buildFallback()
 	Util.billboard(gate, "🥋 AKHADA ARENA", { y = 3, w = 240, h = 34, color = C(255, 220, 140), maxDist = 120 })
 end
 
-function Arena.init()
+function Arena.init(combat)
+	if combat then
+		-- duelling in the ring is not a crime
+		combat.inDuel = function(a, b)
+			return duel ~= nil and ((duel.a == a and duel.b == b) or (duel.a == b and duel.b == a))
+		end
+	end
 	task.delay(4, function()
 		if #CollectionService:GetTagged("ArenaEntry") == 0 then
 			buildFallback()

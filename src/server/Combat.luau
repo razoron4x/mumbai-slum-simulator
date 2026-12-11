@@ -749,7 +749,7 @@ function Combat.strike(player, center, radius, dmg, opts)
 			local d = ohrp.Position - center
 			if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 9 then
 				hits += 1
-				if Combat.onCrime then
+				if Combat.onCrime and not (Combat.inDuel and Combat.inDuel(player, other)) then
 					Combat.onCrime(player, other, "assault")
 				end
 				ohum:TakeDamage(dmg * pw * State.damageTaken(other))

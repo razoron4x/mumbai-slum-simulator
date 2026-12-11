@@ -88,7 +88,7 @@ local function use(player)
 		return
 	end
 	local id, def = p.ability, Config.Abilities[p.ability]
-	if not def or not p.abilities[id] or not USE[id] then
+	if not def or not (p.abilities or {})[id] or not USE[id] then
 		return
 	end
 	local now = os.clock()
@@ -105,7 +105,7 @@ function Abilities.init(combat, styles)
 	R.UseAbility.OnServerEvent:Connect(use)
 	R.EquipAbility.OnServerEvent:Connect(function(player, id)
 		local p = State.get(player)
-		if p and type(id) == "string" and p.abilities[id] and Config.Abilities[id] then
+		if p and type(id) == "string" and (p.abilities or {})[id] and Config.Abilities[id] then
 			p.ability = id
 			State.push(player)
 			State.notify(player, Config.Abilities[id].emoji .. " Equipped " .. Config.Abilities[id].name, C(150, 255, 160))

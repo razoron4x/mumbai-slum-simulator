@@ -76,6 +76,9 @@ local function tick(player)
 		local mh = m:FindFirstChild("HumanoidRootPart")
 		if mh then
 			local tgt = Combat.nearestTarget(player, 16, mh.Position)
+			if tgt and tgt.kind == "player" then
+				tgt = nil -- crews never start fights with other players
+			end
 			if tgt and math.random() < 0.7 then
 				local dir = (tgt.pos - mh.Position) * Vector3.new(1, 0, 1)
 				moveTo(m, tgt.pos - (dir.Magnitude > 3 and dir.Unit * 3 or Vector3.zero), 0.4)
