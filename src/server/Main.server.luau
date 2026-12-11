@@ -22,6 +22,7 @@ local Spinners = require(script.Parent.Spinners)
 local Creator = require(script.Parent.Creator)
 local Autos = require(script.Parent.Autos)
 local Visuals = require(script.Parent.Visuals)
+local Scenery = require(script.Parent.Scenery)
 
 Players.CharacterAutoLoads = false
 
@@ -40,6 +41,7 @@ Creator.init()
 Autos.Combat = Combat
 Autos.init()
 Visuals.init()
+Scenery.init(map)
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)

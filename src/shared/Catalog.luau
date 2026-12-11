@@ -34,4 +34,16 @@ Catalog.Sari = { 13389197569, 13389222864, 8168539939 } -- black, maroon-gold an
 Catalog.Tees = { 7178736794, 9112474888, 7178737816, 9119670803, 9112483644 }
 Catalog.Shirts = {}
 
+-- Creator Store models (free, no scripts needed; AssetLib strips scripts anyway). h = target height in studs.
+Catalog.Props = {
+	dumpster = { id = 96257169, h = 5 }, -- green dumpster
+	trashpile = { id = 8561543679, h = 3 }, -- paper/litter heap
+	garbagebags = { id = 157738133, h = 3 }, -- black bag cluster
+	streetlamp = { id = 15472204631, h = 24 },
+	foodstand = { id = 14232203404, h = 9 }, -- striped-awning street food cart
+	tinhouse = { id = 3110584608, h = 14 }, -- corrugated roof house
+	apartment = { id = 7963873283, h = 85 }, -- colourful high-rise block
+	tallbuilding = { id = 11060633677, h = 150 },
+}
+
 return Catalog

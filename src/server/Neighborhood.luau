@@ -564,4 +564,8 @@ function Neighborhood.init(map)
 	bloom.Parent = Lighting
 end
 
+Neighborhood.inRect = inRect
+Neighborhood.nearRiver = nearRiver
+Neighborhood.onRoad = onRoad
+
 return Neighborhood
