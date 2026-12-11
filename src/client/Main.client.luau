@@ -50,6 +50,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		R.Melee:FireServer(mouse.Hit.Position)
 	elseif not processed and input.KeyCode == Enum.KeyCode.T then
 		throwChappal(false, "butter")
+	elseif not processed and input.KeyCode == Enum.KeyCode.P then
+		R.Meditate:FireServer()
 	elseif not processed and input.KeyCode == Enum.KeyCode.One then
 		R.UseAbility:FireServer()
 	end
@@ -57,6 +59,9 @@ end)
 UI.addAction("👊\nQ Strike", function()
 	R.Melee:FireServer(mouse.Hit.Position)
 end, Color3.fromRGB(150, 50, 40))
+UI.addAction("🧘\nMeditate (P)", function()
+	R.Meditate:FireServer()
+end, Color3.fromRGB(190, 110, 30))
 UI.addAction("⚡\n1 Ability", function()
 	R.UseAbility:FireServer()
 end, Color3.fromRGB(110, 60, 170))

@@ -149,14 +149,15 @@ Config.DailyQuests = {
 }
 Config.REBIRTH_COST = 20000 -- x (rebirths + 1), requires the top tier
 Config.REBIRTH_BONUS = 0.25 -- permanent income multiplier per rebirth
-Config.STAT_NAMES = { str = "Power", hp = "Health", def = "Defense", ability = "Ability", luck = "Karma" }
-Config.STAT_ORDER = { "str", "hp", "def", "ability", "luck" }
+Config.STAT_NAMES = { str = "Power", hp = "Health", def = "Defense", ability = "Ability", luck = "Karma", med = "Meditation" }
+Config.STAT_ORDER = { "str", "hp", "def", "ability", "luck", "med" }
 Config.STAT_BLURB = {
 	str = "+4% damage per point",
 	hp = "+5 max health per point",
 	def = "-3% damage taken per point",
 	ability = "-3% cooldown on your special per point",
 	luck = "Rarer loot from everything you open",
+	med = "Heal faster while meditating (P)",
 }
 Config.ARENA_REWARD = 150 -- base rupees for an arena win (scales with arena rank)
 Config.WeaponMult = { knife = 1.5, brass_knuckles = 1.3, lathi = 1.4, kukri = 1.8, golden_kukri = 2.5 } -- best weapon in your stash boosts melee

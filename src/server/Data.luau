@@ -38,7 +38,7 @@ local function defaults()
 		gloveRolls = 0,
 		luckUntil = 0,
 		rebirths = 0,
-		stats = { str = 0, hp = 0, def = 0, ability = 0, luck = 0 },
+		stats = { str = 0, hp = 0, def = 0, ability = 0, luck = 0, med = 0 },
 		arenaWins = 0,
 		arenaXp = 0,
 		points = 0,

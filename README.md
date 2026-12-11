@@ -107,3 +107,8 @@ Want to change a price, rarity odds, or add an item? Edit `src/shared/Config.lua
 - **Skill points** (3 per level): Power, Health, Defense, Ability, Karma. Defense cuts damage taken; Ability cuts special cooldown.
 - **Arena** (`Arena.luau`): tag parts `ArenaEntry`, `ArenaRing`, optional `ArenaExit`. Two queued players duel; winner loots up to 2 items and gets rupees and arena XP. A simple fallback ring is built if nothing is tagged.
 - **Spin machines**: tag a part `SpinSpot` with attribute `SpinKind` (arms, guru, weapons, fashion, ability) to place a machine at the central Spin Bazaar.
+
+## Meditation, sprint, safe zone
+- **Meditation (P / 🧘 button):** lotus pose, light levitation, saffron robe, slow healing, no moving or fighting. Damage or pressing P again ends it. The Meditation skill point (Skills tab) speeds up healing.
+- **Sprint:** hold Shift (or the Sprint button). Stamina bar under the health bar; drains faster in polluted air.
+- **Safe zone:** tag parts `SafeZone`. Without tags, 70 studs around spawn is safe. No PvP, stealing, shakedowns or ambushes inside.
