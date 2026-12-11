@@ -39,9 +39,7 @@ if workspace.CurrentCamera then
 end
 
 -- HUD button
-local hud = make("TextButton", { Size = UDim2.fromOffset(58, 58), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), BackgroundColor3 = C(40, 40, 50), Text = "📱\nPhone (H)", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextSize = 13 }, gui)
-corner(hud, 12)
-make("UIStroke", { Color = C(255, 190, 90), Thickness = 2 }, hud)
+local hud = require(script.Parent.UI).addAction("Phone (H)", function() end)
 
 -- Phone body
 local body = make("Frame", { Size = UDim2.fromOffset(300, 470), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C(55, 58, 70), Visible = false }, gui)
@@ -55,7 +53,7 @@ local cash = make("TextLabel", { Size = UDim2.new(1, -10, 0, 18), Position = UDi
 local status = make("TextLabel", { Size = UDim2.new(1, -12, 0, 36), Position = UDim2.fromOffset(6, 42), BackgroundColor3 = INK, BackgroundTransparency = 0.8, Text = "", Font = Enum.Font.Code, TextSize = 13, TextColor3 = INK, TextWrapped = true }, screen)
 local list = make("ScrollingFrame", { Size = UDim2.new(1, -12, 1, -86), Position = UDim2.fromOffset(6, 80), BackgroundTransparency = 1, ScrollBarThickness = 4, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, screen)
 make("UIListLayout", { Padding = UDim.new(0, 3) }, list)
-local endCall = make("TextButton", { Size = UDim2.fromOffset(120, 44), Position = UDim2.new(0.5, -60, 1, -64), BackgroundColor3 = C(190, 50, 50), Text = "📵 End", Font = Enum.Font.FredokaOne, TextSize = 18, TextColor3 = Color3.new(1, 1, 1) }, body)
+local endCall = make("TextButton", { Size = UDim2.fromOffset(120, 44), Position = UDim2.new(0.5, -60, 1, -64), BackgroundColor3 = C(190, 50, 50), Text = "End call", Font = Enum.Font.FredokaOne, TextSize = 18, TextColor3 = Color3.new(1, 1, 1) }, body)
 corner(endCall, 22)
 make("TextLabel", { Size = UDim2.fromOffset(150, 20), Position = UDim2.new(0.5, -75, 1, -16), BackgroundTransparency = 1, Text = "1 2 3  4 5 6  7 8 9", Font = Enum.Font.Code, TextSize = 12, TextColor3 = C(190, 190, 200) }, body)
 

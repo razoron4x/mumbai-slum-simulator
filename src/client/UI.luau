@@ -1,48 +1,30 @@
--- Builds all the on-screen UI in code (no Studio editing needed) and exposes effects.
+-- The always-on HUD (rupees, objective, toasts, action buttons), the stash and trade windows and the
+-- loot reveal. Everything is built from Kit so it matches the dealer and dialogue windows.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
+local Assets = require(ReplicatedStorage.Shared.Assets)
+local Kit = require(script.Parent.Kit)
 
 local lp = Players.LocalPlayer
 local UI = {}
 UI.state = { rupees = 0, items = {}, tier = 1 }
+local C = Color3.fromRGB
+local WHITE = Color3.new(1, 1, 1)
+local make = Kit.make
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "HustleUI"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = lp:WaitForChild("PlayerGui")
 
-local function make(class, props, parent)
-	local i = Instance.new(class)
-	for k, v in props do
-		i[k] = v
-	end
-	i.Parent = parent
-	return i
-end
-
-local function corner(parent, r)
-	make("UICorner", { CornerRadius = UDim.new(0, r or 10) }, parent)
-	if (parent:IsA("Frame") or parent:IsA("TextButton")) and not parent:FindFirstChildOfClass("UIStroke") then
-		make("UIStroke", { Color = Color3.fromRGB(14, 10, 28), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round }, parent)
-	end
-end
-
-local function text(parent, props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.FredokaOne
-	props.TextScaled = props.TextScaled == nil and true or props.TextScaled
-	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
-	local l = make("TextLabel", props, parent)
-	make("UIStroke", { Color = Color3.fromRGB(14, 10, 28), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, LineJoinMode = Enum.LineJoinMode.Round }, l)
-	return l
-end
-
--- master SFX volume (0..1). Default is quiet; the Volume button cycles it.
+-- master SFX volume (0..1). Default is quiet; the Sound button cycles it.
 UI.sfxVolume = 0.45
 local function playSound(id, volume)
 	if not id or id == "" or UI.sfxVolume <= 0 then
@@ -54,21 +36,38 @@ local function playSound(id, volume)
 end
 UI.playSound = playSound
 
--- ===== HUD =====
-local hud = make("Frame", { Size = UDim2.fromOffset(210, 52), Position = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromRGB(30, 25, 20), BackgroundTransparency = 0.15 }, gui)
-corner(hud, 14)
-local rupeeLabel = text(hud, { Size = UDim2.new(1, -16, 0.62, 0), Position = UDim2.fromOffset(8, 2), Text = "₹ 0", TextColor3 = Color3.fromRGB(120, 255, 140), TextXAlignment = Enum.TextXAlignment.Left })
-local titleLabel = text(hud, { Size = UDim2.new(1, -16, 0.3, 0), Position = UDim2.new(0, 8, 0.66, 0), Text = "", TextColor3 = Color3.fromRGB(255, 215, 90), TextXAlignment = Enum.TextXAlignment.Left })
+local function commas(n)
+	local s = tostring(math.floor(n))
+	local out = s
+	repeat
+		local k
+		out, k = string.gsub(out, "^(-?%d+)(%d%d%d)", "%1,%2")
+	until k == 0
+	return out
+end
+UI.commas = commas
 
-local objFrame = make("Frame", { Size = UDim2.fromOffset(440, 40), Position = UDim2.new(0.5, -220, 0, 8), BackgroundColor3 = Color3.fromRGB(255, 160, 40), BackgroundTransparency = 0.1 }, gui)
-corner(objFrame, 14)
-local objLabel = text(objFrame, { Size = UDim2.new(1, -20, 1, -10), Position = UDim2.fromOffset(10, 5), Text = "", TextColor3 = Color3.fromRGB(40, 20, 0) })
-objFrame.Visible = false
+function UI.itemTier(def)
+	local rar = def and Config.Rarities[def.rarity]
+	return rar and rar.order or 1
+end
 
-local toastHolder = make("Frame", { Size = UDim2.fromOffset(460, 160), Position = UDim2.new(0.5, -230, 1, -230), BackgroundTransparency = 1 }, gui)
-make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center }, toastHolder)
+-- only one big window open at a time, shared by every module
+local windows = {}
+function UI.register(frame)
+	table.insert(windows, frame)
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if frame.Visible then
+			for _, other in windows do
+				if other ~= frame and other.Visible then
+					other.Visible = false
+				end
+			end
+		end
+	end)
+end
 
--- ===== Compact action bar (collapsible, bottom right) =====
+-- ===== scale for small screens =====
 local scaleObj = make("UIScale", { Scale = 1 }, gui)
 local function fitScale()
 	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
@@ -80,191 +79,378 @@ if workspace.CurrentCamera then
 end
 UI.fitScale = fitScale
 
-local toggle = make("TextButton", { Size = UDim2.fromOffset(40, 28), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), BackgroundColor3 = Color3.fromRGB(40, 35, 30), Text = "☰", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextSize = 18 }, gui)
-corner(toggle, 8)
-local actionBar = make("Frame", { Size = UDim2.fromOffset(212, 100), AutomaticSize = Enum.AutomaticSize.Y, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -42), BackgroundTransparency = 1 }, gui)
-make("UIGridLayout", { CellSize = UDim2.fromOffset(66, 40), CellPadding = UDim2.fromOffset(4, 4), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, actionBar)
-toggle.Activated:Connect(function()
-	actionBar.Visible = not actionBar.Visible
-end)
-local actionOrder = 0
-function UI.addAction(label, onClick, color)
-	actionOrder += 1
-	local b = make("TextButton", { LayoutOrder = actionOrder, BackgroundColor3 = color or Color3.fromRGB(40, 35, 30), BackgroundTransparency = 0.1, Text = label, TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextScaled = true, AutoButtonColor = true }, actionBar)
-	make("UITextSizeConstraint", { MaxTextSize = 15 }, b)
-	corner(b, 9)
-	b.Activated:Connect(onClick)
-	return b
-end
-local volLevels = { 0.45, 0.25, 0, 0.9 }
-local volNames = { [0.45] = "Medium", [0.25] = "Low", [0] = "Off", [0.9] = "High" }
-local volIdx = 1
-local volBtn
-volBtn = UI.addAction("🔊\nSound: Medium", function()
-	volIdx = volIdx % #volLevels + 1
-	UI.sfxVolume = volLevels[volIdx]
-	volBtn.Text = "🔊\nSound: " .. volNames[UI.sfxVolume]
-end)
-local function bigButton(label, _, onClick)
-	return UI.addAction(label, onClick)
-end
+-- ===== rupee counter and rank ribbon (top left) =====
+local wallet = make("Frame", { Name = "Wallet", Size = UDim2.fromOffset(206, 44), Position = UDim2.fromOffset(34, 12), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, gui)
+Kit.corner(wallet, UDim.new(0.5, 0))
+make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(44, 48, 112), C(18, 16, 48)) }, wallet)
+Kit.stroke(wallet, 3.5)
+local walletIcon = Kit.art(wallet, "item:rupees", "₹", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-28, -12), ZIndex = 4 })
+local walletScale = make("UIScale", { Scale = 1 }, walletIcon)
+local rupeeLabel = Kit.text(wallet, { Size = UDim2.new(1, -52, 1, -6), Position = UDim2.fromOffset(42, 2), Text = "₹0", TextColor3 = C(140, 255, 130), TextXAlignment = Enum.TextXAlignment.Left, Outline = 3, ZIndex = 3 })
+Kit.fit(rupeeLabel, 30, 14)
+local rank = make("Frame", { Name = "Rank", Size = UDim2.fromOffset(176, 22), Position = UDim2.fromOffset(50, 60), BackgroundColor3 = WHITE, BorderSizePixel = 0, Rotation = -1.5 }, gui)
+Kit.corner(rank, 6)
+Kit.fill(rank, "yellow", true)
+Kit.stroke(rank, 3)
+local titleLabel = Kit.text(rank, { Size = UDim2.new(1, -10, 1, -3), Position = UDim2.fromOffset(5, 0), Text = "", Outline = 2, ZIndex = 2 })
+Kit.fit(titleLabel, 15, 9)
 
--- ===== Inventory panel =====
-local invPanel = make("Frame", { Size = UDim2.fromOffset(340, 380), Position = UDim2.new(1, -360, 0.5, -250), BackgroundColor3 = Color3.fromRGB(30, 25, 20), Visible = false }, gui)
-corner(invPanel, 14)
-text(invPanel, { Size = UDim2.new(1, 0, 0, 40), Text = "🎒 Your Stash" })
-local invList = make("ScrollingFrame", { Size = UDim2.new(1, -16, 1, -56), Position = UDim2.fromOffset(8, 48), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6 }, invPanel)
-make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, invList)
-
--- ===== Trade panel =====
-local tradePanel = make("Frame", { Size = UDim2.fromOffset(420, 470), Position = UDim2.new(0.5, -210, 0.5, -235), BackgroundColor3 = Color3.fromRGB(30, 25, 20), Visible = false }, gui)
-corner(tradePanel, 14)
-text(tradePanel, { Size = UDim2.new(1, 0, 0, 36), Text = "🤝 Trade (5% bazaar tax)" })
-local playerList = make("ScrollingFrame", { Size = UDim2.new(1, -16, 0, 100), Position = UDim2.fromOffset(8, 40), BackgroundTransparency = 0.8, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, tradePanel)
-make("UIListLayout", { Padding = UDim.new(0, 3) }, playerList)
-local priceBox = make("TextBox", { Size = UDim2.new(1, -16, 0, 34), Position = UDim2.fromOffset(8, 146), PlaceholderText = "Price in rupees (e.g. 100)", Text = "", Font = Enum.Font.FredokaOne, TextSize = 18, BackgroundColor3 = Color3.fromRGB(60, 55, 50), TextColor3 = Color3.new(1, 1, 1), ClearTextOnFocus = false }, tradePanel)
-corner(priceBox, 8)
-local tradeItems = make("ScrollingFrame", { Size = UDim2.new(1, -16, 1, -194), Position = UDim2.fromOffset(8, 186), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, tradePanel)
-make("UIListLayout", { Padding = UDim.new(0, 4) }, tradeItems)
-local selectedUserId
-
-local function refreshTrade()
-	for _, c in playerList:GetChildren() do
-		if c:IsA("TextButton") then
-			c:Destroy()
-		end
-	end
-	for _, other in Players:GetPlayers() do
-		if other ~= lp then
-			local b = make("TextButton", { Size = UDim2.new(1, -6, 0, 28), BackgroundColor3 = selectedUserId == other.UserId and Color3.fromRGB(90, 160, 90) or Color3.fromRGB(70, 65, 60), Text = other.DisplayName, Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = Color3.new(1, 1, 1) }, playerList)
-			corner(b, 6)
-			b.Activated:Connect(function()
-				selectedUserId = other.UserId
-				refreshTrade()
-			end)
-		end
-	end
-	for _, c in tradeItems:GetChildren() do
-		if c:IsA("Frame") then
-			c:Destroy()
-		end
-	end
-	for id, count in UI.state.items do
-		local def = Config.Items[id]
-		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 34), BackgroundColor3 = Color3.fromRGB(55, 50, 45) }, tradeItems)
-		corner(row, 8)
-		text(row, { Size = UDim2.new(0.68, 0, 1, 0), Position = UDim2.fromOffset(6, 0), Text = ("%s %s x%d"):format(def.emoji, def.name, count), TextColor3 = Config.Rarities[def.rarity].color, TextXAlignment = Enum.TextXAlignment.Left })
-		local b = make("TextButton", { Size = UDim2.new(0.3, -6, 0.8, 0), Position = UDim2.new(0.7, 0, 0.1, 0), Text = "Offer", BackgroundColor3 = Color3.fromRGB(70, 130, 220), Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = Color3.new(1, 1, 1) }, row)
-		corner(b, 6)
-		b.Activated:Connect(function()
-			local price = tonumber(priceBox.Text)
-			if not selectedUserId or not price then
-				UI.notify("Pick a player and type a price first!", Color3.fromRGB(255, 200, 120))
-				return
-			end
-			R.TradeSend:FireServer(selectedUserId, id, price)
-		end)
-	end
-end
-
--- ===== Inventory refresh =====
-local function refreshInventory()
-	for _, c in invList:GetChildren() do
-		if c:IsA("Frame") then
-			c:Destroy()
-		end
-	end
-	local ids = {}
-	for id in UI.state.items do
-		table.insert(ids, id)
-	end
-	table.sort(ids, function(a, b)
-		return Config.Items[a].value > Config.Items[b].value
-	end)
-	if #ids == 0 then
-		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 40), BackgroundTransparency = 1 }, invList)
-		text(row, { Size = UDim2.fromScale(1, 1), Text = "Empty! Open garbage bags up north.", TextColor3 = Color3.fromRGB(200, 200, 200) })
-	end
-	for _, id in ids do
-		local def = Config.Items[id]
-		local count = UI.state.items[id]
-		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 40), BackgroundColor3 = Color3.fromRGB(55, 50, 45) }, invList)
-		corner(row, 8)
-		local sub = def.passive and ("  (+₹%d/min!)"):format(def.passive) or ("  ₹%d"):format(def.value)
-		text(row, { Size = UDim2.new(0.55, 0, 1, 0), Position = UDim2.fromOffset(6, 0), Text = ("%s %s x%d%s"):format(def.emoji, def.name, count, sub), TextColor3 = Config.Rarities[def.rarity].color, TextXAlignment = Enum.TextXAlignment.Left })
-		local x = 0.56
-		if def.use then
-			local eat = make("TextButton", { Size = UDim2.new(0.2, 0, 0.8, 0), Position = UDim2.new(x, 0, 0.1, 0), Text = def.use, BackgroundColor3 = Color3.fromRGB(230, 130, 40), Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = Color3.new(1, 1, 1) }, row)
-			corner(eat, 6)
-			eat.Activated:Connect(function()
-				R.Eat:FireServer(id)
-			end)
-		end
-		local sell = make("TextButton", { Size = UDim2.new(0.2, 0, 0.8, 0), Position = UDim2.new(0.78, 0, 0.1, 0), Text = "Sell", BackgroundColor3 = Color3.fromRGB(60, 170, 90), Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = Color3.new(1, 1, 1) }, row)
-		corner(sell, 6)
-		sell.Activated:Connect(function()
-			R.SellItem:FireServer(id)
-		end)
-	end
-end
-
-function UI.setState(state)
-	UI.state = state
-	rupeeLabel.Text = "₹ " .. tostring(state.rupees)
-	titleLabel.Text = Config.Tiers[state.tier].name
-	if invPanel.Visible then
-		refreshInventory()
-	end
-	if tradePanel.Visible then
-		refreshTrade()
-	end
-end
-
-bigButton("🎒\nStash", -330, function()
-	invPanel.Visible = not invPanel.Visible
-	tradePanel.Visible = false
-	if invPanel.Visible then
-		refreshInventory()
+local shown, target = 0, 0
+RunService.Heartbeat:Connect(function(dt)
+	if shown ~= target then
+		local step = math.max(1, math.abs(target - shown) * math.min(1, dt * 9))
+		shown = target > shown and math.min(target, shown + step) or math.max(target, shown - step)
+		rupeeLabel.Text = "₹" .. commas(shown)
 	end
 end)
-bigButton("🤝\nTrade", -272, function()
-	tradePanel.Visible = not tradePanel.Visible
-	invPanel.Visible = false
-	if tradePanel.Visible then
-		refreshTrade()
-	end
-end)
-UI.chappalButton = bigButton("🩴\nF Chappal", -214, function() end)
-UI.puriButton = bigButton("🌶️\nG Puri", -156, function() end)
 
--- ===== Toasts / banners =====
-function UI.notify(msg, color)
-	local l = text(toastHolder, { Size = UDim2.new(1, 0, 0, 30), Text = msg, TextColor3 = color or Color3.new(1, 1, 1), BackgroundTransparency = 0.35, BackgroundColor3 = Color3.fromRGB(20, 15, 10) })
-	corner(l, 8)
-	task.delay(3.5, function()
-		TweenService:Create(l, TweenInfo.new(0.5), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
-		Debris:AddItem(l, 0.6)
-	end)
-end
+-- ===== objective banner (top centre) =====
+local objFrame = make("Frame", { Name = "Objective", Size = UDim2.fromOffset(460, 42), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), BackgroundColor3 = WHITE, BorderSizePixel = 0, Visible = false }, gui)
+Kit.corner(objFrame, 12)
+Kit.fill(objFrame, "orange", true)
+Kit.stroke(objFrame, 3.5)
+Kit.dots(objFrame, 0.9, 12)
+Kit.gloss(objFrame, 9)
+Kit.art(objFrame, "ui:quest", "!", { Size = UDim2.fromOffset(62, 62), Position = UDim2.fromOffset(-22, -14), Rotation = -10, ZIndex = 5 })
+local objLabel = Kit.text(objFrame, { Size = UDim2.new(1, -62, 1, -10), Position = UDim2.fromOffset(46, 2), Text = "", Outline = 2.5, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, ZIndex = 4 })
+Kit.fit(objLabel, 19, 10)
+local objScale = make("UIScale", { Scale = 1 }, objFrame)
 
 function UI.setObjective(msg)
 	objFrame.Visible = true
-	objLabel.Text = msg
-	objFrame.Size = UDim2.fromOffset(400, 34)
-	TweenService:Create(objFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(440, 40) }):Play()
+	objLabel.Text = Kit.clean(msg)
+	objScale.Scale = 0.8
+	Kit.tween(objScale, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
 end
 
+-- ===== toasts =====
+local toastHolder = make("Frame", { Size = UDim2.fromOffset(560, 190), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -110), BackgroundTransparency = 1 }, gui)
+make("UIListLayout", { VerticalAlignment = Enum.VerticalAlignment.Bottom, Padding = UDim.new(0, 7), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, toastHolder)
+local toastOrder = 0
+
+function UI.notify(msg, color)
+	toastOrder += 1
+	local pill = make("Frame", { LayoutOrder = toastOrder, Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = WHITE, BorderSizePixel = 0 }, toastHolder)
+	Kit.corner(pill, UDim.new(0.5, 0))
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(50, 54, 124), C(20, 18, 54)) }, pill)
+	Kit.stroke(pill, 3)
+	make("UIPadding", { PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18) }, pill)
+	Kit.text(pill, { Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Text = Kit.clean(msg), TextSize = 19, TextColor3 = color or WHITE, Outline = 2.5 })
+	local s = make("UIScale", { Scale = 0.5 }, pill)
+	Kit.tween(s, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(3.6, function()
+		Kit.tween(s, 0.18, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		Debris:AddItem(pill, 0.2)
+	end)
+end
+
+-- ===== action buttons (bottom right): square art buttons with a caption and key hint =====
+local ICONS = {
+	{ "sound", "ui:sound" }, { "stash", "ui:stash" }, { "trade", "ui:trade" }, { "chappal", "ui:chappal" }, { "puri", "ui:puri" },
+	{ "strike", "ui:fist" }, { "meditate", "ui:lotus" }, { "ability", "ui:energy" }, { "butter", "item:butter_launcher" },
+	{ "block", "style:guardian" }, { "sprint", "ui:sprint" }, { "vault", "item:gold_bar" }, { "shutter", "ui:lock" },
+	{ "phone", "item:nokia_3310" }, { "map", "ui:map" }, { "quest", "ui:quest" }, { "shop", "ui:shop" },
+}
+local function parseAction(raw)
+	local s = Kit.clean(raw)
+	local key = string.match(s, "^(%w) ")
+	if key then
+		s = string.sub(s, 3)
+	end
+	local inBrackets = string.match(s, "%((%w+)%)")
+	if inBrackets then
+		key = inBrackets
+		s = string.gsub(s, "%s*%(%w+%)", "")
+	end
+	local icon
+	local low = string.lower(s)
+	for _, pair in ICONS do
+		if string.find(low, pair[1], 1, true) then
+			icon = pair[2]
+			break
+		end
+	end
+	return s, key, icon
+end
+
+local toggle = Kit.button(gui, "MENU", UDim2.fromOffset(64, 30), "dark")
+toggle.AnchorPoint = Vector2.new(1, 1)
+toggle.Position = UDim2.new(1, -10, 1, -8)
+toggle.TextSize = 14
+local actionBar = make("Frame", { Name = "Actions", Size = UDim2.fromOffset(270, 100), AutomaticSize = Enum.AutomaticSize.Y, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -46), BackgroundTransparency = 1 }, gui)
+make("UIGridLayout", { CellSize = UDim2.fromOffset(62, 62), CellPadding = UDim2.fromOffset(7, 7), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, actionBar)
+toggle.Activated:Connect(function()
+	actionBar.Visible = not actionBar.Visible
+end)
+
+local actionOrder = 0
+local actionColor = {}
+function UI.addAction(label, onClick, color)
+	actionOrder += 1
+	local name, key, icon = parseAction(label)
+	local base = color or "dark"
+	local b = make("TextButton", { LayoutOrder = actionOrder, BackgroundColor3 = WHITE, Text = label, TextTransparency = 1, AutoButtonColor = false }, actionBar)
+	actionColor[b] = base
+	Kit.corner(b, 12)
+	Kit.fill(b, base, true)
+	Kit.stroke(b, 3)
+	local art
+	if Assets.icon(icon) then
+		art = Kit.art(b, icon, nil, { Name = "Art", Size = UDim2.fromOffset(50, 50), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -7), ZIndex = 3 })
+	end
+	local caption = Kit.text(b, {
+		Name = "Caption", Size = art and UDim2.new(1, -4, 0, 20) or UDim2.new(1, -6, 1, -10), Position = art and UDim2.new(0, 2, 1, -27) or UDim2.fromOffset(3, 2),
+		Text = name, TextWrapped = true, Outline = 2, ZIndex = 4,
+	})
+	Kit.fit(caption, art and 12 or 14, 7)
+	if key then
+		local badge = make("Frame", { Name = "Key", Size = UDim2.fromOffset(#key > 1 and 34 or 20, 18), Position = UDim2.fromOffset(-5, -6), BackgroundColor3 = C(255, 214, 60), BorderSizePixel = 0, ZIndex = 5 }, b)
+		Kit.corner(badge, 5)
+		Kit.stroke(badge, 2.5)
+		make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = string.upper(key), Font = Kit.FONT, TextSize = 13, TextColor3 = Kit.INK, ZIndex = 6 }, badge)
+	end
+	b:GetPropertyChangedSignal("Text"):Connect(function()
+		caption.Text = (parseAction(b.Text))
+	end)
+	local s = make("UIScale", { Scale = 1 }, b)
+	b.MouseEnter:Connect(function()
+		Kit.tween(s, 0.12, { Scale = 1.07 }, Enum.EasingStyle.Back)
+	end)
+	b.MouseLeave:Connect(function()
+		Kit.tween(s, 0.12, { Scale = 1 })
+	end)
+	b.MouseButton1Down:Connect(function()
+		Kit.tween(s, 0.05, { Scale = 0.9 })
+	end)
+	b.MouseButton1Up:Connect(function()
+		Kit.tween(s, 0.25, { Scale = 1 }, Enum.EasingStyle.Elastic)
+	end)
+	b.Activated:Connect(onClick)
+	return b
+end
+
+-- lights a toggle button (sprint, block) while it is on
+function UI.setActive(button, on)
+	Kit.fill(button, on and "blue" or actionColor[button] or "dark", true)
+end
+
+local volLevels = { 0.45, 0.25, 0, 0.9 }
+local volNames = { [0.45] = "Sound Med", [0.25] = "Sound Low", [0] = "Sound Off", [0.9] = "Sound High" }
+local volIdx = 1
+local volBtn
+volBtn = UI.addAction("Sound Med", function()
+	volIdx = volIdx % #volLevels + 1
+	UI.sfxVolume = volLevels[volIdx]
+	volBtn.Text = volNames[UI.sfxVolume]
+	local art = volBtn:FindFirstChild("Art")
+	if art then
+		art.ImageTransparency = UI.sfxVolume == 0 and 0.55 or 0
+	end
+end)
+
+-- ===== item cell shared by the stash, trade, vault and market grids =====
+function UI.itemCell(parent, id, count, selected, onClick)
+	local def = Config.Items[id]
+	local cell = make("TextButton", { BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, parent)
+	local tile = Kit.tile(cell, "item:" .. id, def and def.emoji, UI.itemTier(def), UDim2.new(1, 0, 1, -22), count and count > 1 and ("x" .. count) or nil)
+	if selected then
+		local st = tile:FindFirstChildOfClass("UIStroke")
+		st.Color = WHITE
+		st.Thickness = 4
+	end
+	local name = Kit.text(cell, { Size = UDim2.new(1, 4, 0, 20), Position = UDim2.new(0, -2, 1, -20), Text = def and def.name or id, Outline = 2, TextTruncate = Enum.TextTruncate.AtEnd })
+	Kit.fit(name, 13, 9)
+	local s = make("UIScale", { Scale = 1 }, cell)
+	cell.MouseEnter:Connect(function()
+		Kit.tween(s, 0.1, { Scale = 1.06 }, Enum.EasingStyle.Back)
+	end)
+	cell.MouseLeave:Connect(function()
+		Kit.tween(s, 0.1, { Scale = 1 })
+	end)
+	if onClick then
+		cell.Activated:Connect(onClick)
+	end
+	return cell
+end
+
+local function sortedIds(items)
+	local ids = {}
+	for id in items do
+		if Config.Items[id] then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids, function(a, b)
+		local va, vb = Config.Items[a].value, Config.Items[b].value
+		if va == vb then
+			return a < b
+		end
+		return va > vb
+	end)
+	return ids
+end
+
+-- ===== stash window =====
+local invPanel, invContent = Kit.window(gui, { size = Vector2.new(620, 500), title = "YOUR STASH", color = "orange", icon = "ui:stash" })
+UI.register(invPanel)
+local invGrid = Kit.scroller(invContent, UDim2.new(1, 0, 1, -112), nil, Vector2.new(92, 112), 9)
+local invEmpty = Kit.text(invContent, { Size = UDim2.new(1, -40, 0, 60), Position = UDim2.fromOffset(20, 110), Text = "Nothing here yet. Go rip open some garbage bags!", TextSize = 22, TextWrapped = true, TextColor3 = C(200, 206, 240), Visible = false })
+local invDetail = make("Frame", { Size = UDim2.new(1, 0, 0, 100), Position = UDim2.new(0, 0, 1, -100), BackgroundTransparency = 1 }, invContent)
+local invPicked
+
+local function refreshInventory()
+	Kit.clear(invGrid)
+	Kit.clear(invDetail)
+	local ids = sortedIds(UI.state.items)
+	invEmpty.Visible = #ids == 0
+	if invPicked and not UI.state.items[invPicked] then
+		invPicked = nil
+	end
+	invPicked = invPicked or ids[1]
+	for i, id in ids do
+		local cell = UI.itemCell(invGrid, id, UI.state.items[id], id == invPicked, function()
+			invPicked = id
+			refreshInventory()
+		end)
+		cell.LayoutOrder = i
+	end
+	if not invPicked then
+		return
+	end
+	local def = Config.Items[invPicked]
+	local tier = UI.itemTier(def)
+	local card = Kit.card(invDetail, tier, UDim2.new(1, -4, 1, -6))
+	card.Position = UDim2.fromOffset(2, 4)
+	Kit.tile(card, "item:" .. invPicked, def.emoji, tier, UDim2.fromOffset(78, 78)).Position = UDim2.fromOffset(8, 8)
+	Kit.fit(Kit.text(card, { Size = UDim2.new(1, -330, 0, 34), Position = UDim2.fromOffset(98, 8), Text = def.name, TextXAlignment = Enum.TextXAlignment.Left, Outline = 3, ZIndex = 3 }), 26, 12)
+	Kit.text(card, { Size = UDim2.new(1, -330, 0, 20), Position = UDim2.fromOffset(98, 42), Text = string.upper(def.rarity), TextSize = 16, TextColor3 = Kit.tierHot[tier], TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 3 })
+	local worth = def.passive and ("Earns ₹%d a minute"):format(def.passive) or ("Worth ₹%s"):format(commas(def.value))
+	Kit.text(card, { Size = UDim2.new(1, -330, 0, 20), Position = UDim2.fromOffset(98, 64), Text = worth, TextSize = 15, TextColor3 = C(170, 255, 160), TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 3 })
+	local sell = Kit.button(card, "SELL", UDim2.fromOffset(104, 56), "green", function()
+		R.SellItem:FireServer(invPicked)
+	end)
+	sell.AnchorPoint = Vector2.new(1, 0.5)
+	sell.Position = UDim2.new(1, -10, 0.5, 0)
+	sell.ZIndex = 3
+	if def.use then
+		local use = Kit.button(card, string.upper(def.use), UDim2.fromOffset(104, 56), "orange", function()
+			R.Eat:FireServer(invPicked)
+		end)
+		use.AnchorPoint = Vector2.new(1, 0.5)
+		use.Position = UDim2.new(1, -122, 0.5, 0)
+		use.ZIndex = 3
+	end
+end
+
+-- ===== trade window =====
+local tradePanel, tradeContent = Kit.window(gui, { size = Vector2.new(660, 510), title = "TRADE", color = "blue", icon = "ui:trade" })
+UI.register(tradePanel)
+Kit.text(tradeContent, { Size = UDim2.fromOffset(190, 22), Text = "1. PICK A PLAYER", TextSize = 16, TextColor3 = C(255, 224, 110), TextXAlignment = Enum.TextXAlignment.Left })
+Kit.text(tradeContent, { Size = UDim2.fromOffset(300, 22), Position = UDim2.fromOffset(206, 0), Text = "2. PICK AN ITEM", TextSize = 16, TextColor3 = C(255, 224, 110), TextXAlignment = Enum.TextXAlignment.Left })
+Kit.text(tradeContent, { Size = UDim2.fromOffset(160, 22), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Text = "5% bazaar tax", TextSize = 14, TextColor3 = C(190, 196, 230), TextXAlignment = Enum.TextXAlignment.Right })
+local playerList = Kit.scroller(tradeContent, UDim2.new(0, 196, 1, -92), UDim2.fromOffset(0, 26))
+local tradeItems = Kit.scroller(tradeContent, UDim2.new(1, -206, 1, -92), UDim2.fromOffset(206, 26), Vector2.new(86, 106), 8)
+local tradeEmpty = Kit.text(tradeContent, { Size = UDim2.new(1, -240, 0, 50), Position = UDim2.fromOffset(222, 90), Text = "Your stash is empty.", TextSize = 20, TextColor3 = C(200, 206, 240), Visible = false })
+Kit.text(tradeContent, { Size = UDim2.fromOffset(120, 22), Position = UDim2.new(0, 0, 1, -62), Text = "3. YOUR PRICE", TextSize = 16, TextColor3 = C(255, 224, 110), TextXAlignment = Enum.TextXAlignment.Left })
+local priceBox = Kit.input(tradeContent, "₹ price", UDim2.fromOffset(196, 42))
+priceBox.Position = UDim2.new(0, 2, 1, -42)
+local selectedUserId, tradePicked
+local sendBtn
+
+local function refreshTrade()
+	Kit.clear(playerList)
+	local anyone = false
+	for _, other in Players:GetPlayers() do
+		if other ~= lp then
+			anyone = true
+			local b = Kit.button(playerList, other.DisplayName, UDim2.new(1, 0, 0, 40), selectedUserId == other.UserId and "green" or "dark", function()
+				selectedUserId = other.UserId
+				refreshTrade()
+			end)
+			b.TextSize = 17
+		end
+	end
+	if not anyone then
+		Kit.text(playerList, { Size = UDim2.new(1, 0, 0, 60), Text = "Nobody else is in the server yet.", TextSize = 15, TextWrapped = true, TextColor3 = C(200, 206, 240) })
+	end
+	Kit.clear(tradeItems)
+	local ids = sortedIds(UI.state.items)
+	tradeEmpty.Visible = #ids == 0
+	if tradePicked and not UI.state.items[tradePicked] then
+		tradePicked = nil
+	end
+	for i, id in ids do
+		UI.itemCell(tradeItems, id, UI.state.items[id], id == tradePicked, function()
+			tradePicked = id
+			refreshTrade()
+		end).LayoutOrder = i
+	end
+	if sendBtn then
+		local def = tradePicked and Config.Items[tradePicked]
+		sendBtn.Text = def and ("OFFER " .. string.upper(def.name)) or "SEND OFFER"
+	end
+end
+
+sendBtn = Kit.button(tradeContent, "SEND OFFER", UDim2.fromOffset(330, 50), "green", function()
+	local price = tonumber(priceBox.Text)
+	if not selectedUserId or not tradePicked or not price then
+		UI.notify("Pick a player, an item and a price first!", C(255, 200, 120))
+		return
+	end
+	R.TradeSend:FireServer(selectedUserId, tradePicked, price)
+end)
+sendBtn.AnchorPoint = Vector2.new(1, 1)
+sendBtn.Position = UDim2.new(1, -2, 1, 2)
+sendBtn.TextSize = 20
+
+function UI.setState(state)
+	local first = UI.state.rupees == 0 and shown == 0
+	if state.rupees > target and not first then
+		walletScale.Scale = 1.35
+		Kit.tween(walletScale, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	UI.state = state
+	target = state.rupees
+	if first then
+		shown = target
+		rupeeLabel.Text = "₹" .. commas(shown)
+	end
+	titleLabel.Text = string.upper(Config.Tiers[state.tier].name)
+	if invPanel.Visible then
+		refreshInventory()
+	end
+	if tradePanel.Visible then
+		refreshTrade()
+	end
+end
+
+UI.addAction("Stash", function()
+	invPanel.Visible = not invPanel.Visible
+	if invPanel.Visible then
+		refreshInventory()
+	end
+end)
+UI.addAction("Trade", function()
+	tradePanel.Visible = not tradePanel.Visible
+	if tradePanel.Visible then
+		refreshTrade()
+	end
+end)
+UI.chappalButton = UI.addAction("F Chappal", function() end, "orange")
+UI.puriButton = UI.addAction("G Puri", function() end, "green")
+
+-- ===== banners =====
 local KIND_COLORS = {
-	legendary = Color3.fromRGB(255, 205, 40),
-	epic = Color3.fromRGB(190, 90, 255),
-	funny = Color3.fromRGB(255, 120, 60),
-	tier = Color3.fromRGB(60, 200, 120),
+	legendary = "yellow",
+	epic = "purple",
+	funny = "orange",
+	tier = "green",
 }
 
 function UI.confetti(amount)
-	local colors = { Color3.fromRGB(255, 80, 80), Color3.fromRGB(255, 205, 40), Color3.fromRGB(80, 220, 120), Color3.fromRGB(80, 160, 255), Color3.fromRGB(230, 100, 220) }
+	local colors = { C(255, 80, 80), C(255, 205, 40), C(80, 220, 120), C(80, 160, 255), C(230, 100, 220) }
 	for _ = 1, amount or 70 do
-		local c = make("Frame", { Size = UDim2.fromOffset(math.random(8, 16), math.random(8, 16)), Position = UDim2.new(math.random(), 0, -0.1, 0), BackgroundColor3 = colors[math.random(#colors)], Rotation = math.random(0, 360), BorderSizePixel = 0 }, gui)
+		local c = make("Frame", { Size = UDim2.fromOffset(math.random(8, 16), math.random(8, 16)), Position = UDim2.new(math.random(), 0, -0.1, 0), BackgroundColor3 = colors[math.random(#colors)], Rotation = math.random(0, 360), BorderSizePixel = 0, ZIndex = 20 }, gui)
 		local t = 1.5 + math.random() * 1.5
 		TweenService:Create(c, TweenInfo.new(t, Enum.EasingStyle.Quad), { Position = UDim2.new(c.Position.X.Scale + (math.random() - 0.5) * 0.2, 0, 1.1, 0), Rotation = c.Rotation + math.random(-360, 360) }):Play()
 		Debris:AddItem(c, t + 0.1)
@@ -272,15 +458,17 @@ function UI.confetti(amount)
 end
 
 function UI.announce(msg, kind)
-	local color = KIND_COLORS[kind] or Color3.new(1, 1, 1)
-	local b = make("Frame", { Size = UDim2.fromOffset(760, 62), Position = UDim2.new(0.5, -380, 0, -80), BackgroundColor3 = Color3.fromRGB(25, 15, 35), BackgroundTransparency = 0.1 }, gui)
-	corner(b, 14)
-	make("UIStroke", { Color = color, Thickness = 3 }, b)
-	text(b, { Size = UDim2.new(1, -20, 1, -10), Position = UDim2.fromOffset(10, 5), Text = msg, TextColor3 = color })
-	TweenService:Create(b, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -380, 0, 78) }):Play()
+	local b = make("Frame", { Size = UDim2.fromOffset(760, 62), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -90), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 10 }, gui)
+	Kit.corner(b, 14)
+	Kit.fill(b, KIND_COLORS[kind] or "blue", true)
+	Kit.stroke(b, 4)
+	Kit.dots(b, 0.88, 14).ZIndex = 10
+	Kit.gloss(b, 10).ZIndex = 11
+	Kit.fit(Kit.text(b, { Size = UDim2.new(1, -28, 1, -16), Position = UDim2.fromOffset(14, 4), Text = Kit.clean(msg), Outline = 3, ZIndex = 12 }), 30, 12)
+	Kit.tween(b, 0.5, { Position = UDim2.new(0.5, 0, 0, 96) }, Enum.EasingStyle.Back)
 	task.delay(5, function()
-		TweenService:Create(b, TweenInfo.new(0.4), { Position = UDim2.new(0.5, -380, 0, -80) }):Play()
-		Debris:AddItem(b, 0.5)
+		Kit.tween(b, 0.35, { Position = UDim2.new(0.5, 0, 0, -90) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		Debris:AddItem(b, 0.4)
 	end)
 	if kind == "legendary" then
 		UI.confetti(120)
@@ -292,15 +480,34 @@ end
 
 function UI.payout(amount, label)
 	playSound(Config.Sounds.coin, 0.7)
-	local l = text(gui, { Size = UDim2.fromOffset(360, 60), Position = UDim2.new(0.5, -180, 0.55, 0), Text = "+₹" .. amount .. "  " .. (label or ""), TextColor3 = Color3.fromRGB(120, 255, 140), TextStrokeTransparency = 0 })
-	l.Rotation = math.random(-6, 6)
-	TweenService:Create(l, TweenInfo.new(1.4, Enum.EasingStyle.Quad), { Position = UDim2.new(0.5, -180, 0.35, 0), TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	Debris:AddItem(l, 1.5)
-	-- rupee shower
+	local l = Kit.text(gui, { Size = UDim2.fromOffset(460, 64), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.58), Text = "+₹" .. commas(amount) .. "  " .. Kit.clean(label or ""), TextColor3 = C(140, 255, 130), Outline = 4, Rotation = math.random(-6, 6), ZIndex = 9 })
+	Kit.fit(l, 46, 16)
+	local s = make("UIScale", { Scale = 0.4 }, l)
+	Kit.tween(s, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	Kit.tween(l, 1.3, { Position = UDim2.fromScale(0.5, 0.4) })
+	task.delay(1.0, function()
+		Kit.tween(s, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	end)
+	Debris:AddItem(l, 1.35)
+	-- coin shower that flies to the wallet
+	local coinArt = Assets.icon("item:gold_coin")
 	for _ = 1, math.clamp(math.floor(amount / 8) + 4, 4, 22) do
-		local coin = text(gui, { Size = UDim2.fromOffset(32, 32), Position = UDim2.new(0.4 + math.random() * 0.2, 0, 0.45, 0), Text = "🪙" })
-		TweenService:Create(coin, TweenInfo.new(0.8 + math.random() * 0.6, Enum.EasingStyle.Quad), { Position = UDim2.new(0.3 + math.random() * 0.4, 0, 0.9, 0), TextTransparency = 1 }):Play()
-		Debris:AddItem(coin, 1.5)
+		local coin
+		if coinArt then
+			coin = make("ImageLabel", { Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1, Image = coinArt, ZIndex = 9 }, gui)
+		else
+			coin = make("Frame", { Size = UDim2.fromOffset(20, 20), BackgroundColor3 = C(255, 205, 40), ZIndex = 9 }, gui)
+			Kit.corner(coin, UDim.new(0.5, 0))
+			Kit.stroke(coin, 2.5)
+		end
+		coin.Position = UDim2.new(0.42 + math.random() * 0.16, 0, 0.5, 0)
+		local mid = UDim2.new(0.3 + math.random() * 0.4, 0, 0.62 + math.random() * 0.12, 0)
+		local t1 = 0.25 + math.random() * 0.2
+		Kit.tween(coin, t1, { Position = mid, Rotation = math.random(-90, 90) })
+		task.delay(t1 + 0.1 + math.random() * 0.2, function()
+			Kit.tween(coin, 0.45, { Position = UDim2.fromOffset(30, 20), Size = UDim2.fromOffset(18, 18) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		end)
+		Debris:AddItem(coin, 1.3)
 	end
 end
 
@@ -314,25 +521,46 @@ local function shakeCamera(seconds, strength)
 	task.spawn(function()
 		local t0 = os.clock()
 		while os.clock() - t0 < seconds do
-			hum.CameraOffset = Vector3.new((math.random() - 0.5) * strength, (math.random() - 0.5) * strength, 0)
+			local fade = 1 - (os.clock() - t0) / seconds
+			hum.CameraOffset = Vector3.new((math.random() - 0.5) * strength * fade, (math.random() - 0.5) * strength * fade, 0)
 			task.wait()
 		end
 		hum.CameraOffset = Vector3.zero
 	end)
 end
 
+-- loot reveal: the item slams in on a spinning burst in its rarity colour
 function UI.reveal(itemId)
 	local def = Config.Items[itemId]
 	local rar = Config.Rarities[def.rarity]
 	local order = rar.order
-	local overlay = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rar.color, BackgroundTransparency = order >= 3 and 0.3 or 0.85, ZIndex = 5 }, gui)
-	local emoji = text(overlay, { Size = UDim2.fromOffset(60, 60), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0.5), Text = def.emoji, ZIndex = 6 })
-	local name = text(overlay, { Size = UDim2.fromOffset(60, 12), Position = UDim2.fromScale(0.5, 0.62), AnchorPoint = Vector2.new(0.5, 0.5), Text = def.name, TextColor3 = rar.color, ZIndex = 6 })
-	local sub = text(overlay, { Size = UDim2.fromOffset(60, 10), Position = UDim2.fromScale(0.5, 0.72), AnchorPoint = Vector2.new(0.5, 0.5), Text = string.upper(def.rarity) .. " - " .. rar.reveal, TextColor3 = Color3.new(1, 1, 1), ZIndex = 6 })
-	local grow = TweenInfo.new(0.45 + order * 0.05, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	TweenService:Create(emoji, grow, { Size = UDim2.fromOffset(60 + order * 45, 60 + order * 45) }):Play()
-	TweenService:Create(name, grow, { Size = UDim2.fromOffset(180 + order * 90, 30 + order * 12) }):Play()
-	TweenService:Create(sub, grow, { Size = UDim2.fromOffset(200 + order * 80, 20 + order * 8) }):Play()
+	local main, hot = Kit.tierColor[order], Kit.tierHot[order]
+	local group = make("CanvasGroup", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 15 }, gui)
+	local dim = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Kit.tierDeep[order], BackgroundTransparency = 1, BorderSizePixel = 0 }, group)
+	Kit.tween(dim, 0.2, { BackgroundTransparency = order >= 3 and 0.35 or 0.7 })
+	make("ImageLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Assets.get("vignette"), ImageColor3 = main, ImageTransparency = 0.3 }, group)
+	local side = 220 + order * 50
+	local burst = make("ImageLabel", { Size = UDim2.fromOffset(side * 2.2, side * 2.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), BackgroundTransparency = 1, Image = Assets.get("sunburst"), ImageColor3 = main, ImageTransparency = 0.25 }, group)
+	TweenService:Create(burst, TweenInfo.new(9, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 }):Play()
+	make("ImageLabel", { Size = UDim2.fromOffset(side * 1.5, side * 1.5), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), BackgroundTransparency = 1, Image = Assets.get("glow_soft"), ImageColor3 = hot, ImageTransparency = 0.2 }, group)
+	local hero = Kit.art(group, "item:" .. itemId, def.emoji, { Size = UDim2.fromOffset(side, side), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), ZIndex = 3 })
+	local heroScale = make("UIScale", { Scale = 0.1 }, hero)
+	hero.Rotation = -25
+	Kit.tween(heroScale, 0.4 + order * 0.04, { Scale = 1 }, Enum.EasingStyle.Back)
+	Kit.tween(hero, 0.5, { Rotation = 0 }, Enum.EasingStyle.Back)
+	local ribbon = make("Frame", { Size = UDim2.fromOffset(250 + order * 26, 44), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, side * 0.5 + 34), BackgroundColor3 = WHITE, BorderSizePixel = 0, Rotation = -3, ZIndex = 4 }, group)
+	Kit.corner(ribbon, 8)
+	Kit.fill(ribbon, { hot, main, Kit.tierDark[order] }, true)
+	Kit.stroke(ribbon, 3.5)
+	Kit.fit(Kit.text(ribbon, { Size = UDim2.new(1, -16, 1, -8), Position = UDim2.fromOffset(8, 1), Text = string.upper(def.rarity), Outline = 3, ZIndex = 5 }), 28, 12)
+	local ribbonScale = make("UIScale", { Scale = 2.4 }, ribbon)
+	ribbon.Visible = false
+	task.delay(0.28, function()
+		ribbon.Visible = true
+		Kit.tween(ribbonScale, 0.18, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end)
+	Kit.fit(Kit.text(group, { Size = UDim2.fromOffset(700, 52), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, side * 0.5 + 88), Text = def.name, Outline = 4, ZIndex = 4 }), 40, 14)
+	Kit.fit(Kit.text(group, { Size = UDim2.fromOffset(600, 28), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, side * 0.5 + 126), Text = Kit.clean(rar.reveal), TextColor3 = hot, Outline = 3, ZIndex = 4 }), 22, 10)
 	if order >= 3 then
 		TweenService:Create(cam, TweenInfo.new(0.25), { FieldOfView = 55 }):Play()
 		task.delay(1.2, function()
@@ -351,57 +579,67 @@ function UI.reveal(itemId)
 	else
 		playSound(Config.Sounds.coin, 0.4)
 	end
-	local hold = 1.2 + order * 0.35
-	task.delay(hold, function()
-		TweenService:Create(overlay, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
-		for _, l in { emoji, name, sub } do
-			TweenService:Create(l, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		end
-		Debris:AddItem(overlay, 0.5)
+	task.delay(1.2 + order * 0.35, function()
+		Kit.tween(group, 0.35, { GroupTransparency = 1 })
+		Kit.tween(heroScale, 0.35, { Scale = 1.3 })
+		Debris:AddItem(group, 0.4)
 	end)
 end
 
 function UI.alarm(msg)
 	playSound(Config.Sounds.alarm, 1)
-	local flash = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(255, 0, 0), BackgroundTransparency = 0.6, ZIndex = 4 }, gui)
+	local flash = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(255, 0, 0), BackgroundTransparency = 0.6, ZIndex = 4 }, gui)
 	TweenService:Create(flash, TweenInfo.new(1.2), { BackgroundTransparency = 1 }):Play()
 	Debris:AddItem(flash, 1.3)
-	UI.announce("🚨 " .. msg, "funny")
+	UI.announce(msg, "funny")
 end
 
 function UI.stunned(seconds)
 	playSound(Config.Sounds.oof, 1)
-	local l = text(gui, { Size = UDim2.fromOffset(500, 90), Position = UDim2.fromScale(0.5, 0.3), AnchorPoint = Vector2.new(0.5, 0.5), Text = "🌀 CHAPPAL'D! 🌀", TextColor3 = Color3.fromRGB(255, 240, 80), TextStrokeTransparency = 0 })
+	local l = Kit.text(gui, { Size = UDim2.fromOffset(560, 96), Position = UDim2.fromScale(0.5, 0.3), AnchorPoint = Vector2.new(0.5, 0.5), Text = "CHAPPAL'D!", TextColor3 = C(255, 232, 70), Outline = 5, Rotation = -6, ZIndex = 9 })
+	Kit.fit(l, 80, 20)
+	local s = make("UIScale", { Scale = 2.2 }, l)
+	Kit.tween(s, 0.16, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(l, TweenInfo.new(0.12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 6 }):Play()
 	shakeCamera(seconds, 0.5)
 	Debris:AddItem(l, seconds)
 end
 
--- Incoming trade offer popup
+-- incoming trade offer card
 function UI.tradeOffer(id, fromName, itemId, price)
 	local def = Config.Items[itemId]
-	local f = make("Frame", { Size = UDim2.fromOffset(420, 130), Position = UDim2.new(0.5, -210, 1, -420), BackgroundColor3 = Color3.fromRGB(30, 25, 20), ZIndex = 8 }, gui)
-	corner(f, 14)
-	make("UIStroke", { Color = Color3.fromRGB(90, 160, 255), Thickness = 3 }, f)
-	text(f, { Size = UDim2.new(1, -16, 0.5, 0), Position = UDim2.fromOffset(8, 6), Text = ("%s offers %s %s for ₹%d"):format(fromName, def.emoji, def.name, price), ZIndex = 9 })
+	local tier = UI.itemTier(def)
+	local f = Kit.card(gui, tier, UDim2.fromOffset(460, 132))
+	f.AnchorPoint = Vector2.new(0.5, 1)
+	f.Position = UDim2.new(0.5, 0, 1, -300)
+	f.ZIndex = 8
+	Kit.tile(f, "item:" .. itemId, def.emoji, tier, UDim2.fromOffset(96, 96)).Position = UDim2.fromOffset(-22, -20)
+	Kit.fit(Kit.text(f, { Size = UDim2.new(1, -100, 0, 30), Position = UDim2.fromOffset(86, 8), Text = fromName .. " offers you", TextXAlignment = Enum.TextXAlignment.Left, Outline = 2.5, ZIndex = 9 }), 20, 10)
+	Kit.fit(Kit.text(f, { Size = UDim2.new(1, -100, 0, 32), Position = UDim2.fromOffset(86, 36), Text = ("%s for ₹%s"):format(def.name, commas(price)), TextColor3 = C(255, 232, 110), TextXAlignment = Enum.TextXAlignment.Left, Outline = 3, ZIndex = 9 }), 26, 10)
 	local function btn(label, x, color, accept)
-		local b = make("TextButton", { Size = UDim2.new(0.44, 0, 0.32, 0), Position = UDim2.new(x, 0, 0.58, 0), Text = label, BackgroundColor3 = color, Font = Enum.Font.FredokaOne, TextSize = 20, TextColor3 = Color3.new(1, 1, 1), ZIndex = 9 }, f)
-		corner(b, 8)
-		b.Activated:Connect(function()
+		local b = Kit.button(f, label, UDim2.fromOffset(170, 44), color, function()
 			R.TradeReply:FireServer(id, accept)
 			f:Destroy()
 		end)
+		b.Position = UDim2.new(0, x, 1, -52)
+		b.ZIndex = 9
 	end
-	btn("Accept", 0.04, Color3.fromRGB(60, 170, 90), true)
-	btn("Decline", 0.52, Color3.fromRGB(190, 70, 70), false)
+	btn("ACCEPT", 86, "green", true)
+	btn("DECLINE", 270, "red", false)
+	local s = make("UIScale", { Scale = 0.6 }, f)
+	Kit.tween(s, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	Debris:AddItem(f, 30)
 end
 
--- Title splash
+-- title splash
 do
-	local splash = text(gui, { Size = UDim2.fromOffset(900, 100), Position = UDim2.fromScale(0.5, 0.4), AnchorPoint = Vector2.new(0.5, 0.5), Text = Config.GAME_TITLE, TextColor3 = Color3.fromRGB(255, 205, 40), TextStrokeTransparency = 0 })
+	local splash = Kit.text(gui, { Size = UDim2.fromOffset(900, 110), Position = UDim2.fromScale(0.5, 0.4), AnchorPoint = Vector2.new(0.5, 0.5), Text = string.upper(Config.GAME_TITLE), TextColor3 = C(255, 205, 40), Outline = 6, Rotation = -3, ZIndex = 12 })
+	Kit.fit(splash, 84, 20)
+	local s = make("UIScale", { Scale = 0.3 }, splash)
+	Kit.tween(s, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(3, function()
-		TweenService:Create(splash, TweenInfo.new(1), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		Debris:AddItem(splash, 1.1)
+		Kit.tween(s, 0.3, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		Debris:AddItem(splash, 0.35)
 	end)
 end
 

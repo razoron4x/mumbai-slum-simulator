@@ -278,6 +278,63 @@ function Kit.bar(parent, size, color)
 	return back, fill
 end
 
+-- text entry box in the same style as chips
+function Kit.input(parent, placeholder, size)
+	local box = make("TextBox", {
+		Size = size, BackgroundColor3 = C(14, 12, 34), PlaceholderText = placeholder or "", PlaceholderColor3 = C(130, 134, 170), Text = "",
+		TextColor3 = WHITE, Font = Kit.FONT, TextSize = math.floor(size.Y.Offset * 0.5), ClearTextOnFocus = false, BorderSizePixel = 0,
+	}, parent)
+	Kit.corner(box, 10)
+	local st = Kit.stroke(box, 3)
+	box.Focused:Connect(function()
+		st.Color = C(255, 214, 60)
+	end)
+	box.FocusLost:Connect(function()
+		st.Color = Kit.INK
+	end)
+	return box
+end
+
+-- keeps scaled text between sensible sizes
+function Kit.fit(label, max, min)
+	label.TextScaled = true
+	make("UITextSizeConstraint", { MaxTextSize = max or 24, MinTextSize = min or 9 }, label)
+	return label
+end
+
+-- scrolling list or grid with room for the ink outlines. cell (Vector2) makes it a grid.
+function Kit.scroller(parent, size, pos, cell, gap)
+	local s = make("ScrollingFrame", {
+		Size = size, Position = pos or UDim2.new(), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6,
+		ScrollBarImageColor3 = C(255, 214, 60), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	}, parent)
+	make("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 10), PaddingBottom = UDim.new(0, 5) }, s)
+	if cell then
+		make("UIGridLayout", { CellSize = UDim2.fromOffset(cell.X, cell.Y), CellPadding = UDim2.fromOffset(gap or 8, gap or 8), SortOrder = Enum.SortOrder.LayoutOrder }, s)
+	else
+		make("UIListLayout", { Padding = UDim.new(0, gap or 7), SortOrder = Enum.SortOrder.LayoutOrder }, s)
+	end
+	return s
+end
+
+-- removes everything a list built, keeping its layout objects
+function Kit.clear(holder)
+	for _, c in holder:GetChildren() do
+		if c:IsA("GuiObject") then
+			c:Destroy()
+		end
+	end
+end
+
+-- plain dark row for lists (stats, quests, shop lines)
+function Kit.row(parent, size)
+	local f = make("Frame", { Size = size, BackgroundColor3 = WHITE, BorderSizePixel = 0 }, parent)
+	Kit.corner(f, 8)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(58, 62, 132), C(34, 34, 88)) }, f)
+	Kit.stroke(f, 3)
+	return f
+end
+
 -- ===== window: dark dotted body, bright glossy header bar, overhanging icon, red close button.
 -- opts: size (Vector2), title, color (header colour name or Color3), icon / emoji (badge), onClose, noClose
 function Kit.window(parent, opts)

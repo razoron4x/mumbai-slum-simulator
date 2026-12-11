@@ -25,11 +25,14 @@ function Assets.get(name: string): string
 	return ""
 end
 
+local ALIAS = { ["style:brawl"] = "ui:fist", ["item:rusty_knife"] = "item:knife" }
+
 -- icon keys look like "style:kalari" or "item:golden_mango"; files are icon_style_kalari.png
 function Assets.iconName(key: string?): string?
 	if not key then
 		return nil
 	end
+	key = ALIAS[key] or key
 	local name = "icon_" .. string.gsub(key, "[^%w]", "_")
 	return Assets.has(name) and name or nil
 end
