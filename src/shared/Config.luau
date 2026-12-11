@@ -107,6 +107,10 @@ Config.Items = {
 	bruised_banana = { name = "Bruised Banana", emoji = "🍌", rarity = "Common", value = 5, food = true },
 	dayold_samosa = { name = "Day-Old Samosa", emoji = "🥟", rarity = "Common", value = 7, food = true },
 	spilled_biryani = { name = "Rescued Biryani", emoji = "🍚", rarity = "Uncommon", value = 18, food = true },
+	brass_knuckles = { name = "Brass Knuckles", emoji = "🥊", rarity = "Uncommon", value = 90, knife = true },
+	lathi = { name = "Police-Style Lathi", emoji = "🏑", rarity = "Rare", value = 160, knife = true },
+	kukri = { name = "Curved Kukri", emoji = "🗡️", rarity = "Epic", value = 520, knife = true },
+	golden_kukri = { name = "Golden Kukri", emoji = "⚔️", rarity = "Legendary", value = 2600, knife = true },
 	-- Legendary
 	nokia_3310 = { name = "Old Nokia 3310", emoji = "📱", rarity = "Legendary", value = 2000, passive = 30 },
 	raja_pearl = { name = "River Raja's Golden Pearl", emoji = "🦪", rarity = "Legendary", value = 10000, eventOnly = true },
@@ -146,6 +150,12 @@ Config.DailyQuests = {
 Config.REBIRTH_COST = 20000 -- x (rebirths + 1), requires the top tier
 Config.REBIRTH_BONUS = 0.25 -- permanent income multiplier per rebirth
 Config.STAT_NAMES = { str = "Strength", hp = "Health", hustle = "Hustle", luck = "Luck" }
+Config.WeaponMult = { knife = 1.5, brass_knuckles = 1.3, lathi = 1.4, kukri = 1.8, golden_kukri = 2.5 } -- best weapon in your stash boosts melee
+Config.POISON_SECS = { hazardous = 240, dangerous = 420 } -- seconds of continuous exposure to die
+Config.ZONE_NAMES = { hazardous = "☣ HAZARDOUS AIR: poison + rare loot", dangerous = "⚠ Dangerous air: slow poison", normal = "Air OK" }
+Config.RUPEE_SPIN = { weapons = 350, fashion = 500, ability = 600 }
+Config.CREW_COST = 400 -- x (crew size + 1)
+Config.CREW_MAX = 3
 Config.FOOD_BONUS = 3 -- bazaar owners pay x3 for scavenged food
 Config.DUNG_BONUS = 3.5 -- dung-cake seller multiplier
 Config.ZAP_DAMAGE = 7 -- electric wire zap (never lethal)
@@ -240,6 +250,50 @@ Config.Wardrobe = {
 	{ id = "bandana_red", slot = "head", label = "Red Bandana", price = 45, cfg = { head = "bandana", headColor = Color3.fromRGB(200, 30, 40) } },
 	{ id = "chain_gold", slot = "extra", label = "Gold Chain", price = 300, cfg = { chain = true } },
 	{ id = "shades", slot = "extra", label = "Sunglasses", price = 90, cfg = { sunglasses = true } },
+	-- spin-only (never sold in the Tailor)
+	{ id = "maharaja_top", slot = "top", label = "Maharaja Robe", price = 0, spinOnly = true, cfg = { top = "kurta", topColor = Color3.fromRGB(150, 20, 60) } },
+	{ id = "neon_kurta", slot = "top", label = "Neon Kurta", price = 0, spinOnly = true, cfg = { top = "kurta", topColor = Color3.fromRGB(30, 255, 180) } },
+	{ id = "billionaire_suit", slot = "top", label = "Billionaire Gold Suit", price = 0, spinOnly = true, cfg = { top = "shirt", topColor = Color3.fromRGB(255, 205, 40), chain = true } },
+	{ id = "sparkle_sari", slot = "top", label = "Midnight Sparkle Sari", price = 0, spinOnly = true, cfg = { top = "sari", topColor = Color3.fromRGB(30, 30, 110), blouse = Color3.fromRGB(240, 220, 130), bottom = "sari" } },
+	{ id = "royal_turban", slot = "head", label = "Royal Ruby Turban", price = 0, spinOnly = true, cfg = { head = "turban", headColor = Color3.fromRGB(200, 20, 60) } },
+	{ id = "gold_turban", slot = "head", label = "Solid Gold Turban", price = 0, spinOnly = true, cfg = { head = "turban", headColor = Color3.fromRGB(255, 205, 40) } },
+	{ id = "diamond_chain", slot = "extra", label = "Diamond Chain", price = 0, spinOnly = true, cfg = { chain = true, beads = true } },
+	{ id = "bling_shades", slot = "extra", label = "Bling Shades", price = 0, spinOnly = true, cfg = { sunglasses = true, glasses = false } },
+}
+Config.FashionPool = {
+	{ kind = "fashion", key = "neon_kurta", weight = 30 },
+	{ kind = "fashion", key = "sparkle_sari", weight = 22 },
+	{ kind = "fashion", key = "bling_shades", weight = 22 },
+	{ kind = "fashion", key = "royal_turban", weight = 12, rare = true },
+	{ kind = "fashion", key = "diamond_chain", weight = 8, rare = true },
+	{ kind = "fashion", key = "maharaja_top", weight = 4, rare = true },
+	{ kind = "fashion", key = "gold_turban", weight = 1.4, rare = true },
+	{ kind = "fashion", key = "billionaire_suit", weight = 0.6, rare = true },
+}
+Config.WeaponPool = {
+	{ kind = "item", key = "brass_knuckles", weight = 38 },
+	{ kind = "item", key = "knife", weight = 28 },
+	{ kind = "item", key = "lathi", weight = 18 },
+	{ kind = "item", key = "kukri", weight = 8, rare = true },
+	{ kind = "item", key = "butter_launcher", weight = 5, rare = true },
+	{ kind = "item", key = "golden_kukri", weight = 0.8, rare = true },
+}
+-- Special abilities (max 1 equipped, used with key 1 / the ⚡ button)
+Config.Abilities = {
+	fart_bomb = { name = "Fart Bomb", emoji = "💨", cooldown = 14, blurb = "Drops a stinky cloud: stun + tummy trouble" },
+	fireball = { name = "Fireball", emoji = "🔥", cooldown = 8, blurb = "Hurl a flaming ball" },
+	street_chef = { name = "Street Food Maker", emoji = "🍳", cooldown = 45, blurb = "Cooks 3 street foods and heals you" },
+	zoom_dash = { name = "Zoom Dash", emoji = "⚡", cooldown = 18, blurb = "Burst of speed through traffic" },
+	lucky_chai = { name = "Lucky Chai", emoji = "🍵", cooldown = 60, blurb = "Loot luck for 60 seconds" },
+	tiger = { name = "VFX Tiger", emoji = "🐯", cooldown = 40, blurb = "Summons a glowing tiger that mauls (comically) everyone in its path", rare = true },
+}
+Config.AbilityPool = {
+	{ kind = "ability", key = "fart_bomb", weight = 30 },
+	{ kind = "ability", key = "fireball", weight = 26 },
+	{ kind = "ability", key = "zoom_dash", weight = 20 },
+	{ kind = "ability", key = "street_chef", weight = 16 },
+	{ kind = "ability", key = "lucky_chai", weight = 6, rare = true },
+	{ kind = "ability", key = "tiger", weight = 2, rare = true },
 }
 
 -- Timed world boss: River Raja rises from the Goods River

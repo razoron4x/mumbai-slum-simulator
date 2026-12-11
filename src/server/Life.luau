@@ -137,7 +137,41 @@ local function startRiverLitter()
 	end)
 end
 
+-- the foaming current shoves players back out of the river (wide, deep, no swimming)
+local function startRiverPush()
+	local lastMsg = {}
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local path = Extras.riverPath()
+			for _, pl in Players:GetPlayers() do
+				local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+				if hrp then
+					local pos = hrp.Position
+					local best, bp = math.huge, nil
+					for _, q in path do
+						local d = (q.X - pos.X) ^ 2 + (q.Z - pos.Z) ^ 2
+						if d < best then
+							best, bp = d, q
+						end
+					end
+					if bp and math.sqrt(best) < (Extras.RIVER_HALF or 11) then
+						local away = Vector3.new(pos.X - bp.X, 0, pos.Z - bp.Z)
+						away = away.Magnitude > 0.1 and away.Unit or Vector3.new(1, 0, 0)
+						hrp.AssemblyLinearVelocity = away * 60 + Vector3.new(0, 35, 0)
+						if os.clock() - (lastMsg[pl] or 0) > 6 then
+							lastMsg[pl] = os.clock()
+							R.Announce:FireClient(pl, "🌊 The foaming Goods River shoves you back!", "funny")
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
 function Life.init(Combat)
+	startRiverPush()
 	startAqi()
 	task.spawn(startResidents)
 	startRiverLitter()

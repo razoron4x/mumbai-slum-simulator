@@ -17,10 +17,11 @@ local STEPS = {
 	{ ev = "talk_mentor", need = 1, tgt = "mentor", text = "❗ Find Dhoom Dada, the flashy gangster in the plaza, and talk to him.", xp = 20, rupees = 30 },
 	{ ev = "bag", need = 3, tgt = "bag", text = "🗑️ Scavenge! Open 3 garbage bags up north (rickshaw gate).", xp = 40, rupees = 50 },
 	{ ev = "sold", need = 1, tgt = "trader", text = "💰 Sell your finds to Pappu the Trader at the end of Bazaar Lane.", xp = 40, rupees = 60, ticket = true },
+	{ ev = "stylespin", need = 1, tgt = "guru", text = "🥋 Learn your first Indian fighting style: spin at Guru Ji with the Bazaar Ticket you just earned.", xp = 70, rupees = 80 },
+	{ ev = "ko", need = 1, tgt = "gang", text = "🥊 Try it out! Knock out a street thug (Q to strike, F to throw chappal).", xp = 80, rupees = 120 },
 	{ ev = "bin", need = 2, tgt = "bin", text = "🥫 Search 2 street bins for scavenged food.", xp = 40, rupees = 40 },
 	{ ev = "foodsold", need = 1, tgt = "foodbuyer", text = "🥟 Sell scavenged food to the Chaat Wala (he pays x3).", xp = 50, rupees = 60 },
-	{ ev = "spin", need = 1, tgt = "arms", text = "🎰 Spend your Bazaar Ticket at the Arms Dealer's spin.", xp = 60, rupees = 80 },
-	{ ev = "ko", need = 1, tgt = "gang", text = "🥊 Knock out a street thug (Q to strike, F to throw chappal).", xp = 80, rupees = 120 },
+	{ ev = "spin", need = 1, tgt = "arms", text = "🎰 Spend a Bazaar Ticket (or a free spin) at the Arms Dealer.", xp = 60, rupees = 80 },
 	{ ev = "dungsold", need = 3, tgt = "dungseller", text = "🟤 Pick up 3 cow dung patties and sell them to the Dung-Cake Wala.", xp = 60, rupees = 80 },
 	{ ev = "temple", need = 1, tgt = "temple", text = "🛕 Visit a temple and seek a blessing from the priest.", xp = 70, rupees = 90 },
 	{ ev = "report", need = 1, tgt = "mentor", text = "❗ Report back to Dhoom Dada.", xp = 200, rupees = 300, item = "smartphone", chapter = "Chapter 1: Street Hustle" },
@@ -148,7 +149,7 @@ end
 local MENTOR_INTRO = {
 	"Oye, chotu! New in the city? Everybody starts at the bottom. I started with one chappal and a big dream.",
 	"Rule one: nothing is trash if somebody will buy it. Garbage bags up north, bins on the lanes, cows on the street... all of it is rupees.",
-	"Scavenge, sell, spin the Bazaar wheel, and get strong. The street respects hustle, chotu.",
+	"The loop is simple: pick up trash, sell it to Pappu the Trader, take your Bazaar Ticket to Guru Ji and learn a real Indian fighting style. Then you are ready for the street.",
 	"Do my little tasks and I will make you a legend. Follow the pointer. Go go go!",
 }
 
@@ -226,6 +227,7 @@ function Story.init(map)
 	Story.targets.callcenter = Vector3.new(244, 0, -150)
 	Story.targets.gang = Vector3.new(210, 0, -130)
 	Story.targets.arms = Vector3.new(36, 0, 36)
+	Story.targets.guru = Vector3.new(-36, 0, 36)
 	Story.targets.cop = Vector3.new(0, 0, 30)
 	if map.trader then
 		Story.targets.trader = map.trader:GetPivot().Position

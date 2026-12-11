@@ -42,6 +42,9 @@ local function defaults()
 		points = 0,
 		daily = { day = 0, prog = {}, claimed = {} },
 		freeSpinAt = 0,
+		abilities = {},
+		ability = "",
+		crew = 0,
 		look = nil,
 		wardrobe = {},
 		outfit = {},
@@ -72,7 +75,7 @@ function Data.load(player)
 	end
 	-- sanitize
 	local base = defaults()
-	for _, k in { "side", "stats", "daily", "styles", "wardrobe", "outfit" } do
+	for _, k in { "side", "stats", "daily", "styles", "wardrobe", "outfit", "abilities" } do
 		if type(profile[k]) ~= "table" then
 			profile[k] = base[k]
 		end

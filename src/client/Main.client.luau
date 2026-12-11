@@ -50,11 +50,16 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		R.Melee:FireServer(mouse.Hit.Position)
 	elseif not processed and input.KeyCode == Enum.KeyCode.T then
 		throwChappal(false, "butter")
+	elseif not processed and input.KeyCode == Enum.KeyCode.One then
+		R.UseAbility:FireServer()
 	end
 end)
 UI.addAction("👊\nQ Strike", function()
 	R.Melee:FireServer(mouse.Hit.Position)
 end, Color3.fromRGB(150, 50, 40))
+UI.addAction("⚡\n1 Ability", function()
+	R.UseAbility:FireServer()
+end, Color3.fromRGB(110, 60, 170))
 UI.addAction("🍗\nT Butter", function()
 	throwChappal(true, "butter")
 end)
@@ -89,9 +94,11 @@ workspace.DescendantAdded:Connect(applyPrompt)
 
 -- Progression UI (inventory vault/skills, spins, dialog, pointer). Loaded last and protected so a UI
 -- error can never take the core controls down with it.
-local ok, err = pcall(function()
-	require(script.Parent.Panels)
-end)
-if not ok then
-	warn("[Panels] failed to load: " .. tostring(err))
+for _, name in { "Panels", "Minimap", "Vitals" } do
+	local ok, err = pcall(function()
+		require(script.Parent[name])
+	end)
+	if not ok then
+		warn("[" .. name .. "] failed to load: " .. tostring(err))
+	end
 end

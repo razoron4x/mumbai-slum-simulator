@@ -146,6 +146,7 @@ end
 
 -- ===== Goods River: a winding, murky river crowded with floating goods and debris =====
 local RIVER_Z1, RIVER_Z2, RIVER_W = -40, -325, 22
+Extras.RIVER_HALF = RIVER_W / 2
 
 function Extras.riverX(z)
 	return 96 + 15 * math.sin(-z / 38) + 5 * math.sin(-z / 14)

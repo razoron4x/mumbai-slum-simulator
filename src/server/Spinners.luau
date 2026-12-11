@@ -8,13 +8,19 @@ local R = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 local Story = require(script.Parent.Story)
+local Pois = require(script.Parent.Pois)
+local POI_EMOJI = { arms = "🎯", guru = "🥋", weapons = "🗡️", fashion = "💎", ability = "⚡", curry = "🍛" }
 
 local Spinners = {}
 local dealers = {} -- [id] = { kind, model, stock }
 
+local POOLS = { arms = "ArmsPool", guru = "GuruPool", weapons = "WeaponPool", fashion = "FashionPool", ability = "AbilityPool" }
 local function pool(kind)
-	return kind == "arms" and Config.ArmsPool or Config.GuruPool
+	return Config[POOLS[kind]]
 end
+local TITLES = {
+	arms = "🎯 Arms Dealer", guru = "🥋 Martial-Arts Master", weapons = "🗡️ Weapon Walla", fashion = "💎 Bazaar Boutique (Ultra-Rare Fashion)", ability = "⚡ Special Ability Swami",
+}
 
 local function prizeInfo(e)
 	if e.kind == "item" then
@@ -22,6 +28,15 @@ local function prizeInfo(e)
 		return d.emoji .. " " .. d.name, d.emoji
 	elseif e.kind == "style" then
 		local d = Config.Styles[e.key]
+		return d.emoji .. " " .. d.name, d.emoji
+	elseif e.kind == "fashion" then
+		for _, w in Config.Wardrobe do
+			if w.id == e.key then
+				return "👑 " .. w.label, "👑"
+			end
+		end
+	elseif e.kind == "ability" then
+		local d = Config.Abilities[e.key]
 		return d.emoji .. " " .. d.name, d.emoji
 	end
 	return "⭐ " .. e.amount .. " XP", "⭐"
@@ -53,6 +68,24 @@ local function weightOf(e, player, method)
 	return w
 end
 
+local function weighted(list, wf)
+	wf = wf or function(e)
+		return e.weight
+	end
+	local total = 0
+	for _, e in list do
+		total += wf(e)
+	end
+	local r = math.random() * total
+	for _, e in list do
+		r -= wf(e)
+		if r <= 0 then
+			return e
+		end
+	end
+	return list[#list]
+end
+
 local function oddsFor(kind, player, method)
 	local total, list = 0, {}
 	for _, e in pool(kind) do
@@ -63,6 +96,27 @@ local function oddsFor(kind, player, method)
 		table.insert(list, { label = (isRare(e) and "✨ " or "") .. label, pct = math.floor(weightOf(e, player, method) / total * 1000 + 0.5) / 10 })
 	end
 	return list
+end
+
+local function buildStrip(kind, player, method, winner, winLabel)
+	local list, total = pool(kind), 0
+	for _, e in list do
+		total += weightOf(e, player, method)
+	end
+	local function card(e)
+		local label, emoji = prizeInfo(e)
+		return { emoji = emoji, label = label, pct = math.floor(weightOf(e, player, method) / total * 1000 + 0.5) / 10, rare = isRare(e) }
+	end
+	local strip = {}
+	for i = 1, 36 do
+		strip[i] = card(weighted(list, function(x)
+			return weightOf(x, player, method)
+		end))
+	end
+	local w = card(winner)
+	w.label = winLabel or w.label
+	strip[29] = w
+	return strip, 29
 end
 
 local function curryOdds()
@@ -98,6 +152,21 @@ local function panelData(id, player)
 			note = "Pay with a ticket, rupees, or a trade good. A Golden Boxing Glove gives " .. Config.GLOVE_ROLLS .. " free rolls with " .. Config.GLOVE_RARE_BOOST .. "x rare odds." .. (blessed and " 🪔 Temple blessing active: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or ""),
 		}
 	end
+	if d.kind == "weapons" or d.kind == "fashion" or d.kind == "ability" then
+		local rup = Config.RUPEE_SPIN[d.kind]
+		local extra = ""
+		if d.kind == "ability" then
+			extra = " Only 1 ability can be equipped at a time; new ones go in your Skills tab."
+		elseif d.kind == "fashion" then
+			extra = " These outfits are NOT sold in any shop."
+		end
+		return {
+			id = id, kind = d.kind, title = TITLES[d.kind], cost = Config.SPIN_COST, currency = "tickets",
+			odds = oddsFor(d.kind, player, nil), have = State.count(player, "bazaar_ticket"),
+			methods = { { id = "tickets", label = "1 🎟️ Ticket" }, { id = "rupees", label = "₹" .. rup } },
+			note = "Bazaar Tickets are earned in game, never sold for Robux." .. extra .. (blessed and " 🪔 Blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or ""),
+		}
+	end
 	local title = "🎯 Arms Dealer"
 	local wait = math.max(0, (p and p.freeSpinAt or 0) - os.time())
 	return {
@@ -107,31 +176,81 @@ local function panelData(id, player)
 		}, id = id, kind = d.kind, title = title, cost = Config.SPIN_COST, currency = "tickets", odds = oddsFor(d.kind, player, nil), have = State.count(player, "bazaar_ticket"), note = "Bazaar Tickets are found in loot bags and never sold for Robux." .. (blessed and " 🪔 Temple blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or "") }
 end
 
+function Spinners.banner(pos, kind, id)
+	local list = pool(kind)
+	local total = 0
+	for _, e in list do
+		total += e.weight
+	end
+	local post = Instance.new("Part")
+	post.Name = "Banner_" .. id
+	post.Anchored = true
+	post.Size = Vector3.new(12, 9, 0.6)
+	post.Position = pos + Vector3.new(0, 7.5, 5)
+	post.Material = Enum.Material.Fabric
+	post.Color = Color3.fromRGB(35, 25, 60)
+	post.Parent = workspace
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.CanvasSize = Vector2.new(480, 360)
+	gui.Parent = post
+	local face2 = Instance.new("SurfaceGui")
+	face2.Face = Enum.NormalId.Front
+	face2.CanvasSize = Vector2.new(480, 360)
+	face2.Parent = post
+	for _, g in { gui, face2 } do
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.new(1, 0, 0, 56)
+		t.BackgroundTransparency = 1
+		t.Text = TITLES[kind]
+		t.TextScaled = true
+		t.Font = Enum.Font.FredokaOne
+		t.TextColor3 = Color3.fromRGB(255, 220, 120)
+		t.Parent = g
+		local lines = {}
+		local sorted = table.clone(list)
+		table.sort(sorted, function(a, b)
+			return a.weight > b.weight
+		end)
+		for i = 1, math.min(7, #sorted) do
+			local label = prizeInfo(sorted[i])
+			table.insert(lines, ("%s  %.1f%%"):format(label, sorted[i].weight / total * 100))
+		end
+		local b = Instance.new("TextLabel")
+		b.Size = UDim2.new(1, -20, 1, -64)
+		b.Position = UDim2.fromOffset(10, 60)
+		b.BackgroundTransparency = 1
+		b.Text = table.concat(lines, "\n")
+		b.TextSize = 24
+		b.Font = Enum.Font.GothamBold
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		b.TextYAlignment = Enum.TextYAlignment.Top
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.Parent = g
+	end
+	for _, dx in { -5.5, 5.5 } do
+		local leg = Instance.new("Part")
+		leg.Anchored = true
+		leg.Size = Vector3.new(0.6, 8, 0.6)
+		leg.Position = pos + Vector3.new(dx, 4, 5)
+		leg.Material = Enum.Material.Wood
+		leg.Color = Color3.fromRGB(100, 70, 40)
+		leg.Parent = workspace
+	end
+	return post
+end
+
 local function addDealer(id, kind, pos, name, look)
 	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = name, role = look or "vendor" })
 	Util.billboard(npc.Head, name, { y = 2.6, w = 220, h = 28, color = Color3.fromRGB(255, 230, 140), maxDist = 70 })
+	if kind ~= "curry" then
+		Spinners.banner(pos, kind, id)
+	end
+	Pois.add(kind == "curry" and "Curry Walla" or name, POI_EMOJI[kind] or "🎰", pos, kind)
 	dealers[id] = { kind = kind, model = npc, stock = kind == "curry" and Config.CURRY_STOCK or nil }
 	Util.prompt(npc.HumanoidRootPart, "Browse", name, { hold = 0.3, dist = 10 }).Triggered:Connect(function(player)
 		R.OpenPanel:FireClient(player, "spin", panelData(id, player))
 	end)
-end
-
-local function weighted(list, wf)
-	wf = wf or function(e)
-		return e.weight
-	end
-	local total = 0
-	for _, e in list do
-		total += wf(e)
-	end
-	local r = math.random() * total
-	for _, e in list do
-		r -= wf(e)
-		if r <= 0 then
-			return e
-		end
-	end
-	return list[#list]
 end
 
 local function doSpin(player, id, method)
@@ -142,6 +261,7 @@ local function doSpin(player, id, method)
 		return
 	end
 	local label, emoji, symbols = nil, nil, {}
+	local strip, stripAt
 	if d.kind == "curry" then
 		if d.stock <= 0 then
 			State.notify(player, "Sold out! Come back soon.", Color3.fromRGB(255, 200, 120))
@@ -171,7 +291,8 @@ local function doSpin(player, id, method)
 		for _, k in { "paneer_curry", "day_old_curry", "mystery_curry", "chicken_curry", "vindaloo", "dal_curry" } do
 			table.insert(symbols, Config.Items[k].emoji)
 		end
-		State.addXp(player, 8)	else
+		State.addXp(player, 8)
+	else
 		if d.kind ~= "guru" and method ~= "free" then
 			method = "tickets"
 		end
@@ -182,11 +303,15 @@ local function doSpin(player, id, method)
 			end
 			p.freeSpinAt = os.time() + 600
 		elseif method == "rupees" then
-			if not State.spend(player, Config.GURU_RUPEES) then
-				State.notify(player, "Training costs ₹" .. Config.GURU_RUPEES, Color3.fromRGB(255, 200, 120))
+			local cost = Config.RUPEE_SPIN[d.kind] or Config.GURU_RUPEES
+			if d.kind ~= "guru" and not Config.RUPEE_SPIN[d.kind] then
 				return
 			end
-		elseif method == "goods" then
+			if not State.spend(player, cost) then
+				State.notify(player, "That spin costs ₹" .. cost, Color3.fromRGB(255, 200, 120))
+				return
+			end
+		elseif method == "goods" and d.kind == "guru" then
 			local best, bv
 			for id2, n in p.items do
 				local def = Config.Items[id2]
@@ -222,6 +347,9 @@ local function doSpin(player, id, method)
 			return weightOf(x, player, method)
 		end)
 		Story.event(player, "spin")
+		if d.kind == "guru" then
+			Story.event(player, "stylespin")
+		end
 		label, emoji = prizeInfo(e)
 		if e.kind == "item" then
 			State.addItem(player, e.key, 1)
@@ -238,20 +366,45 @@ local function doSpin(player, id, method)
 				State.push(player)
 				R.Announce:FireAllClients("🥋 " .. player.DisplayName .. " learned " .. Config.Styles[e.key].name .. "!", "funny")
 			end
+		elseif e.kind == "fashion" then
+			if p.wardrobe[e.key] then
+				State.addRupees(player, 250)
+				label = label .. " (duplicate → ₹250)"
+			else
+				p.wardrobe[e.key] = true
+				R.Announce:FireAllClients("💎 " .. player.DisplayName .. " spun " .. label .. "!!", "funny")
+			end
+		elseif e.kind == "ability" then
+			p.abilities = p.abilities or {}
+			if p.abilities[e.key] then
+				State.addXp(player, 200)
+				label = label .. " (duplicate → 200 XP)"
+			else
+				p.abilities[e.key] = true
+				if (p.ability or "") == "" then
+					p.ability = e.key
+				end
+				State.push(player)
+				R.Announce:FireAllClients("⚡ " .. player.DisplayName .. " unlocked " .. label .. "!", "funny")
+			end
 		else
 			State.addXp(player, e.amount)
 		end
+		strip, stripAt = buildStrip(d.kind, player, method, e, label)
 		for _, x in pool(d.kind) do
 			local _, em = prizeInfo(x)
 			table.insert(symbols, em)
 		end
 	end
-	R.SpinResult:FireClient(player, d.kind, label, emoji, symbols, panelData(id, player))
+	R.SpinResult:FireClient(player, d.kind, label, emoji, symbols, panelData(id, player), strip, stripAt)
 end
 
 function Spinners.init()
 	addDealer("arms", "arms", Vector3.new(36, 0, 36), "Arms Dealer 'Bhai'", "thug")
 	addDealer("guru", "guru", Vector3.new(-36, 0, 36), "Guru Ji (Martial Arts)", "sadhu")
+	addDealer("weapons", "weapons", Vector3.new(58, 0, 26), "Weapon Walla", "thug")
+	addDealer("fashion", "fashion", Vector3.new(-58, 0, 26), "Boutique Begum", "vendor")
+	addDealer("ability", "ability", Vector3.new(24, 0, -46), "Swami of Special Powers", "sadhu")
 	local curry = { Vector3.new(-62, 0, -150), Vector3.new(-20, 0, -235), Vector3.new(10, 0, -250) }
 	for i, pos in curry do
 		addDealer("curry" .. i, "curry", pos, "Curry Walla", "vendor")

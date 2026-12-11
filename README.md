@@ -94,3 +94,10 @@ Want to change a price, rarity odds, or add an item? Edit `src/shared/Config.lua
 - **Moderation:** in-game text never says "slum"; humor targets the hustle and chaos, never people or poverty. Weapons are slippers, spicy snacks and cushions. Re-check Roblox Community Standards before publishing. If the title gets flagged, "Mumbai Hustle to Billionaire" is the fallback.
 - **Not yet in this version:** teams, call center, monetization (passes/products), other zones, bounty board, alarm bell, rideable cow.
 - This code was written without running Studio, so expect a few small bugs on first play. Send the Output window errors (View → Output) and they'll get fixed quickly.
+
+## Systems round (latest)
+- **Spin machines:** arms, guru (fighting styles), weapons, fashion (spin-only outfits), special abilities. Banners show the odds; the panel plays a card-strip reel.
+- **Special abilities:** one equipped at a time, key `1` or the ⚡ button (`Abilities.luau`).
+- **Pollution + health bar:** `AQIHazardous` / `AQIDangerous` tags (or the built-in districts) drain health slowly over minutes; hazardous zones give rarer loot.
+- **Minimap:** click it to expand, tap a place or anywhere to set a waypoint.
+- **Crew recruiter, petrol-pump cashier job, McDhaba, billboards, Trade Bazaar player market, river current push, cow dung reactions.**

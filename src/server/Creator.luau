@@ -134,7 +134,7 @@ function Creator.init()
 	R.CreateCharacter.OnServerEvent:Connect(onCreate)
 	R.BuyClothes.OnServerEvent:Connect(function(player, id)
 		local p, w = State.get(player), byId[id]
-		if not p or not w or p.wardrobe[id] then
+		if not p or not w or w.spinOnly or p.wardrobe[id] then
 			return
 		end
 		if not State.spend(player, w.price) then

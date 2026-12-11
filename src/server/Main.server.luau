@@ -33,6 +33,7 @@ local Economy = require(script.Parent.Economy)
 local Life = require(script.Parent.Life)
 local Meta = require(script.Parent.Meta)
 local Corners = require(script.Parent.Corners)
+local Pollution = require(script.Parent.Pollution)
 
 Players.CharacterAutoLoads = false
 
@@ -65,6 +66,12 @@ Economy.init(map, Combat)
 Life.init(Combat)
 Meta.init(Plots)
 Corners.init(Combat)
+Pollution.init()
+require(script.Parent.Abilities).init(Combat, Combat.styles)
+require(script.Parent.Crew).init(Combat)
+require(script.Parent.Jobs).init(Combat)
+require(script.Parent.Market).init()
+require(script.Parent.Pois).init(Plots)
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)
