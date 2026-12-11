@@ -384,8 +384,8 @@ end
 local function buildSky(ctx)
 	local c = centre(ctx)
 	local col = Tiers.main[1]
-	ctx.vortex = Fx.disc(ctx.fx, "vortex", CFrame.new(c), 15, col, { alpha = 1, brightness = 3 })
-	ctx.vortex2 = Fx.disc(ctx.fx, "vortex", CFrame.new(c), 9, WHITE, { alpha = 1, brightness = 4 })
+	ctx.vortex = Fx.disc(ctx.fx, "vortex", CFrame.new(c), 12, col, { alpha = 1, brightness = 3 })
+	ctx.vortex2 = Fx.disc(ctx.fx, "vortex", CFrame.new(c), 6.5, WHITE, { alpha = 1, brightness = 3 })
 	for _, img in ctx.vortex.images do
 		Fx.tween(img, 0.8, { ImageTransparency = 0.35 })
 	end
@@ -400,7 +400,7 @@ local function buildSky(ctx)
 		local beam = make("Beam", {
 			Attachment0 = a0, Attachment1 = a1, Texture = Assets.get("ribbon"), TextureMode = Enum.TextureMode.Stretch, TextureLength = 1,
 			TextureSpeed = 1.6, Width0 = 3.4, Width1 = 1.2, CurveSize0 = 9, CurveSize1 = 6, Segments = 28, FaceCamera = true,
-			LightEmission = 1, LightInfluence = 0, Brightness = 3, Color = ColorSequence.new(col),
+			LightEmission = 1, LightInfluence = 0, Brightness = 1.5, Color = ColorSequence.new(col),
 			Transparency = Fx.nseq({ { 0, 1 }, { 0.15, 0.35 }, { 0.8, 0.25 }, { 1, 1 } }),
 		}, holder)
 		ctx.ribbons[i] = { a0 = a0, a1 = a1, beam = beam }
@@ -440,7 +440,7 @@ local function spawnOrbs(ctx)
 		local a0 = make("Attachment", { Position = Vector3.new(0, 0.55, 0) }, part)
 		local a1 = make("Attachment", { Position = Vector3.new(0, -0.55, 0) }, part)
 		make("Trail", {
-			Attachment0 = a0, Attachment1 = a1, Lifetime = 0.4, LightEmission = 1, LightInfluence = 0, Brightness = 3, FaceCamera = true,
+			Attachment0 = a0, Attachment1 = a1, Lifetime = 0.4, LightEmission = 1, LightInfluence = 0, Brightness = 1.5, FaceCamera = true,
 			Color = ColorSequence.new(Tiers.hot[ct], Tiers.main[ct]), Transparency = Fx.nseq({ { 0, 0.2 }, { 1, 1 } }),
 			WidthScale = Fx.nseq({ { 0, 1 }, { 1, 0 } }),
 		}, part)
@@ -498,7 +498,7 @@ local function breakthrough(ctx, tier)
 	Fx.burst(ctx.fx, body, "sparks", Fx.cseq(WHITE, main), 14 + 10 * tier)
 	Fx.burst(ctx.fx, body, "impact", Tiers.hot[tier], 1, { Size = Fx.sized("impact", 1 + 0.25 * tier) })
 	Fx.light(Fx.anchor(ctx.fx, body), main, 6 + 2 * tier, 50, 0.35)
-	Fx.flash(ctx.gui, main, 0.16 + 0.05 * tier, 0.25)
+	Fx.flash(ctx.gui, main, 0.1 + 0.03 * tier, 0.22)
 	Fx.shake(0.12 + 0.1 * tier, 0.35)
 	ctx.camNow.fov -= 3 + tier -- a little punch in; the spring eases it back
 	ctx.camGoal.ang = -ctx.camGoal.ang * 0.9 + (tier % 2 == 0 and 0.1 or -0.1)
@@ -729,7 +729,7 @@ local function intro(ctx)
 	local g = ctx.grade
 	Fx.tween(g.cc, 0.8, { Brightness = -0.08, Contrast = 0.08, Saturation = -0.1 })
 	Fx.tween(g.bloom, 0.8, { Intensity = 0.55, Threshold = 1.05 })
-	Fx.tween(g.dof, 0.8, { FarIntensity = 0.55, NearIntensity = 0.25 })
+	Fx.tween(g.dof, 0.8, { FarIntensity = 0.45, NearIntensity = 0.08 })
 
 	if ctx.dealer then
 		ctx.rig = Poser.rig(ctx.dealer)
@@ -911,7 +911,7 @@ local function round(ctx, info, label)
 	Fx.tween(g.cc, 0.8, { Brightness = -0.06, Contrast = 0.12, Saturation = 0.08 * tier, TintColor = WHITE:Lerp(main, 0.16) })
 	g.bloom.Intensity = 1.3
 	Fx.tween(g.bloom, 0.9, { Intensity = 0.45 + 0.08 * tier })
-	Fx.flash(ctx.gui, WHITE, tier >= 3 and 1 or 0.75, 0.35 + 0.16 * tier, 9)
+	Fx.flash(ctx.gui, WHITE, tier >= 3 and 0.9 or 0.6, 0.3 + 0.07 * tier, 9)
 	Fx.shake(0.35 + 0.4 * tier, 0.5 + 0.12 * tier)
 	ctx.camNow.fov = 40
 	ctx.camNow.dist = ctx.camNow.dist - 2

@@ -232,13 +232,16 @@ end
 
 -- ===== glowing flat disc (mandalas, shockwaves, vortex). Unlit, tintable, both faces.
 export type Disc = { part: BasePart, images: { ImageLabel }, guis: { SurfaceGui } }
+-- one dial for how hot unlit images render; bloom turns anything much above 1 into a white wash
+local GLOW = 0.45
+
 function Fx.disc(parent, tex, cf, diameter, color, opts)
 	opts = opts or {}
 	local part = Fx.anchor(parent, cf, Vector3.new(diameter, 0.05, diameter))
 	local disc = { part = part, images = {}, guis = {} }
 	for _, face in { Enum.NormalId.Top, Enum.NormalId.Bottom } do
 		local g = make("SurfaceGui", {
-			Face = face, LightInfluence = 0, Brightness = opts.brightness or 3, CanvasSize = Vector2.new(512, 512),
+			Face = face, LightInfluence = 0, Brightness = (opts.brightness or 3) * GLOW, CanvasSize = Vector2.new(512, 512),
 			SizingMode = Enum.SurfaceGuiSizingMode.FixedSize, ZOffset = opts.z or 0, ResetOnSpawn = false,
 		}, part)
 		local img = make("ImageLabel", {
@@ -282,7 +285,7 @@ end
 function Fx.sprite(parent, tex, studs, color, opts)
 	opts = opts or {}
 	local bb = make("BillboardGui", {
-		Size = UDim2.fromScale(studs, studs), LightInfluence = 0, Brightness = opts.brightness or 3, MaxDistance = 600,
+		Size = UDim2.fromScale(studs, studs), LightInfluence = 0, Brightness = (opts.brightness or 3) * GLOW, MaxDistance = 600,
 		AlwaysOnTop = opts.onTop or false, ResetOnSpawn = false, StudsOffsetWorldSpace = opts.offset or Vector3.zero,
 	}, parent)
 	local img = make("ImageLabel", {
