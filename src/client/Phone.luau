@@ -131,3 +131,5 @@ R.OpenPanel.OnClientEvent:Connect(function(kind, d)
 		body.Visible = false -- another panel opened (spin shop, clothes...)
 	end
 end)
+
+return {}
