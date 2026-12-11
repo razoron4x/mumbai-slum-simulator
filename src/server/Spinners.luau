@@ -200,71 +200,43 @@ local function panelData(id, player)
 		methods = armsMethods, id = id, kind = d.kind, title = title, cost = Config.SPIN_COST, currency = "tickets", odds = oddsFor(d.kind, player, nil), have = State.count(player, "bazaar_ticket"), note = "Bazaar Tickets are found in loot bags and never sold for Robux." .. (blessed and " 🪔 Temple blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or "") }
 end
 
-local TIER_COL = { Color3.fromRGB(235, 235, 245), Color3.fromRGB(90, 225, 110), Color3.fromRGB(70, 165, 255), Color3.fromRGB(190, 90, 255), Color3.fromRGB(255, 196, 40) }
-local TIER_DK = { Color3.fromRGB(120, 122, 150), Color3.fromRGB(28, 140, 60), Color3.fromRGB(24, 80, 190), Color3.fromRGB(100, 36, 170), Color3.fromRGB(200, 120, 10) }
-local INK = Color3.fromRGB(14, 10, 28)
-local function sg(class, props, parent)
-	local i = Instance.new(class)
-	for k, v in props do
-		i[k] = v
-	end
-	i.Parent = parent
-	return i
-end
-local function inkStroke(parent, t, mode)
-	return sg("UIStroke", { Color = INK, Thickness = t, ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round }, parent)
-end
-
+-- The dealer's signboard. The server only places the board and describes the prizes; each client
+-- builds the artwork on it (src/client/Signs.luau) so it uses the same UI kit and item art as the windows.
 function Spinners.banner(pos, kind, id)
 	local list = pool(kind)
 	local total = 0
 	for _, e in list do
 		total += e.weight
 	end
-	local post = Instance.new("Part")
-	post.Name = "Banner_" .. id
-	post.Anchored = true
-	post.Size = Vector3.new(12, 9, 0.6)
-	post.Position = pos + Vector3.new(0, 7.5, 5)
-	post.Material = Enum.Material.SmoothPlastic
-	post.Color = Color3.fromRGB(30, 28, 80)
-	post.Parent = workspace
 	local sorted = table.clone(list)
 	table.sort(sorted, function(a, b)
 		return a.weight < b.weight
 	end)
-	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
-		local g = sg("SurfaceGui", { Face = face, CanvasSize = Vector2.new(600, 450), LightInfluence = 0, Brightness = 1.2 }, post)
-		local body = sg("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, g)
-		sg("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(56, 70, 170), Color3.fromRGB(26, 24, 78)) }, body)
-		inkStroke(body, 12)
-		local head = sg("Frame", { Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, body)
-		sg("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 200, 80), Color3.fromRGB(235, 110, 30), Color3.fromRGB(190, 70, 20)) }, head)
-		inkStroke(head, 8)
-		local t = sg("TextLabel", { Size = UDim2.new(1, -30, 1, -14), Position = UDim2.fromOffset(15, 7), BackgroundTransparency = 1, Text = string.gsub(TITLES[kind], "^[^%w]+", ""), TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, head)
-		sg("UIStroke", { Color = INK, Thickness = 5, LineJoinMode = Enum.LineJoinMode.Round }, t)
-		local grid = sg("Frame", { Size = UDim2.new(1, -40, 1, -130), Position = UDim2.fromOffset(20, 108), BackgroundTransparency = 1 }, body)
-		sg("UIGridLayout", { CellSize = UDim2.fromOffset(128, 150), CellPadding = UDim2.fromOffset(14, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, grid)
-		for i = 1, math.min(8, #sorted) do
-			local e = sorted[i]
-			local tier = tierOf(e)
-			local _, em = prizeInfo(e)
-			local cell = sg("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = i }, grid)
-			sg("UICorner", { CornerRadius = UDim.new(0, 14) }, cell)
-			sg("UIGradient", { Rotation = 90, Color = ColorSequence.new(TIER_COL[tier]:Lerp(TIER_DK[tier], 0.3), TIER_DK[tier]) }, cell)
-			inkStroke(cell, 6)
-			sg("TextLabel", { Size = UDim2.new(1, 0, 0, 90), Position = UDim2.fromOffset(0, 8), BackgroundTransparency = 1, Text = em, TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, cell)
-			local pct = sg("TextLabel", { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 102), BackgroundTransparency = 1, Text = ("%.1f%%"):format(e.weight / total * 100), TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, cell)
-			sg("UIStroke", { Color = INK, Thickness = 4, LineJoinMode = Enum.LineJoinMode.Round }, pct)
-		end
+	local prizes = {}
+	for i = 1, math.min(8, #sorted) do
+		local e = sorted[i]
+		local label, em = prizeInfo(e)
+		table.insert(prizes, { label = label, emoji = em, icon = iconKey(e), tier = tierOf(e), pct = math.floor(e.weight / total * 1000 + 0.5) / 10 })
 	end
-	for _, dx in { -5.5, 5.5 } do
+	local post = Instance.new("Part")
+	post.Name = "Banner_" .. id
+	post.Anchored = true
+	post.CanCollide = false
+	post.Size = Vector3.new(15, 8.4, 0.5)
+	post.CFrame = CFrame.new(pos + Vector3.new(0, 10.6, -4.4)) * CFrame.Angles(math.rad(8), 0, 0)
+	post.Material = Enum.Material.SmoothPlastic
+	post.Color = Color3.fromRGB(16, 12, 30)
+	post:SetAttribute("Kind", kind)
+	post:SetAttribute("Prizes", game:GetService("HttpService"):JSONEncode(prizes))
+	post.Parent = workspace
+	game:GetService("CollectionService"):AddTag(post, "DealerSign")
+	for _, dx in { -6.6, 6.6 } do
 		local leg = Instance.new("Part")
 		leg.Anchored = true
-		leg.Size = Vector3.new(0.6, 8, 0.6)
-		leg.Position = pos + Vector3.new(dx, 4, 5)
+		leg.Size = Vector3.new(0.5, 7, 0.5)
+		leg.Position = pos + Vector3.new(dx, 3.5, -4.9)
 		leg.Material = Enum.Material.Wood
-		leg.Color = Color3.fromRGB(100, 70, 40)
+		leg.Color = Color3.fromRGB(92, 62, 36)
 		leg.Parent = workspace
 	end
 	return post
@@ -488,6 +460,27 @@ function Spinners.demo(player, kind, wantTier)
 	local strip, at = buildStrip(kind, player, "tickets", e, label)
 	R.SpinResult:FireClient(player, kind, label, emoji, {}, nil, strip, at, { tier = tierOf(e), icon = iconKey(e), focus = pos, name = d.model.Name, model = d.model, id = id, demo = true })
 	return true
+end
+
+-- Showcase: stand the player in front of a dealer and hand back the dealer model (for pose / window demos)
+function Spinners.demoVisit(player, kind, dist)
+	local id, d
+	for did, dd in dealers do
+		if dd.kind == (kind or "guru") and not dd.owner then
+			id, d = did, dd
+			break
+		end
+	end
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not d or not hrp then
+		return nil
+	end
+	local pos = d.model:GetPivot().Position
+	pcall(function()
+		player:RequestStreamAroundAsync(pos, 4)
+	end)
+	hrp.CFrame = CFrame.lookAt(pos + Vector3.new(0, 0, dist or 12), pos)
+	return d.model, id
 end
 
 function Spinners.demoDialogue(player)

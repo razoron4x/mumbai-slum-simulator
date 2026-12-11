@@ -267,7 +267,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
--- ===== Dealer spin window lives in SpinUI (cinematic spin in SpinFx) =====
+-- ===== Dealer spin window lives in SpinUI (the spin itself plays in SpinShow) =====
 local SpinUI = require(script.Parent.SpinUI)
 SpinUI.register(registerPanel)
 
