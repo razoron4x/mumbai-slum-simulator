@@ -63,6 +63,8 @@ local function wire(folder, a, b, sag)
 	end
 end
 
+local anchors = {} -- crossarm tips of every pole: the cable pass only ever hangs wires from these
+
 local function poles(map)
 	local rng = Random.new(31)
 	local folder = Instance.new("Folder")
@@ -72,6 +74,11 @@ local function poles(map)
 	local function pole(x, z, horizontal)
 		Util.part({ Name = "Pole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(18, 0.9, 0.9), Color = C(86, 70, 54), Material = Enum.Material.Wood, CFrame = CFrame.new(x, 9, z) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
 		local arm = Util.part({ Name = "Crossarm", Size = horizontal and Vector3.new(0.5, 0.5, 7) or Vector3.new(7, 0.5, 0.5), Color = C(70, 56, 42), Material = Enum.Material.Wood, CFrame = CFrame.new(x, 16.5, z) }, folder)
+		for _, side in { -1, 1 } do
+			local tip = horizontal and Vector3.new(x, 16.5, z + side * 3.2) or Vector3.new(x + side * 3.2, 16.5, z)
+			table.insert(anchors, { pos = tip, pole = Vector3.new(x, 16.5, z) })
+			Util.part({ Name = "Insulator", Size = Vector3.new(0.3, 0.5, 0.3), Color = C(200, 200, 190), Material = Enum.Material.Glass, CanCollide = false, CFrame = CFrame.new(tip + Vector3.new(0, 0.45, 0)) }, folder)
+		end
 		if rng:NextNumber() < 0.2 then
 			Util.part({ Name = "Transformer", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.2, 2.2), Color = C(96, 100, 98), Material = Enum.Material.Metal, CFrame = CFrame.new(x + 1.4, 13, z) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
 		end
@@ -378,32 +385,140 @@ local function riverLook(map)
 end
 
 
--- random aerial cable tangles strung between buildings and poles through the slum core
+-- aerial cables: every wire runs from a pole crossarm to either another pole or a real wall (found by raycast),
+-- with a bracket on the wall end. Nothing is ever strung between two empty points in the sky.
 local function cables(map)
 	local rng = Random.new(4242)
 	local folder = Instance.new("Folder")
 	folder.Name = "CableTangles"
 	folder.Parent = map.world
-	local made, tries = 0, 0
-	while made < 260 and tries < 3000 do
-		tries += 1
-		local x, z = rng:NextNumber(-300, 300), rng:NextNumber(-420, 270)
-		if Neighborhood.inRect(x, z) and Extras.riverDist(x, z) > 28 then
-			local ang = rng:NextNumber(0, math.pi)
-			local len = rng:NextNumber(8, 15)
-			local dx, dz = math.cos(ang) * len, math.sin(ang) * len
-			if Neighborhood.inRect(x + dx, z + dz) then
-				local y1, y2 = rng:NextNumber(8, 17), rng:NextNumber(8, 17)
-				for k = 1, rng:NextInteger(2, 4) do
-					wire(folder, Vector3.new(x, y1 + k * 0.25, z), Vector3.new(x + dx, y2 + k * 0.25, z + dz), rng:NextNumber(0.6, 2.6))
-				end
-				made += 1
-				if made % 20 == 0 then
-					task.wait()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { folder }
+	for _, n in { "UtilityPoles", "RiverLife", "Crowd", "Crowds" } do
+		local f = map.world:FindFirstChild(n)
+		if f then
+			table.insert(skip, f)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	local made = 0
+	local function hang(a, b, sag)
+		for k = 0, rng:NextInteger(0, 1) do
+			wire(folder, a + Vector3.new(0, k * 0.3, 0), b + Vector3.new(0, k * 0.3, 0), sag)
+		end
+	end
+	for idx, an in anchors do
+		if made >= 320 then
+			break
+		end
+		if rng:NextNumber() < 0.7 then
+			-- try a few directions: first hit decides the other end
+			for _ = 1, 4 do
+				local ang = rng:NextNumber(0, math.pi * 2)
+				local dir = Vector3.new(math.cos(ang), rng:NextNumber(-0.25, 0.1), math.sin(ang)).Unit
+				local hit = workspace:Raycast(an.pos, dir * 26, params)
+				if hit and hit.Instance:IsA("BasePart") and math.abs(hit.Normal.Y) < 0.35 and hit.Instance.Size.Magnitude > 4 and hit.Instance.Name ~= "Wire" and (hit.Position - an.pos).Magnitude > 5 and hit.Position.Y > 4 and hit.Position.Y < 40 then
+					local endp = hit.Position + hit.Normal * 0.12
+					Util.part({ Name = "WallBracket", Size = Vector3.new(0.4, 0.4, 0.4), Color = C(120, 120, 124), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.lookAt(endp, endp + hit.Normal) }, folder)
+					hang(an.pos, endp, rng:NextNumber(0.6, 1.8))
+					made += 1
+					break
 				end
 			end
 		end
+		if idx % 25 == 0 then
+			task.wait()
+		end
 	end
+	-- pole to pole links across gaps (line of sight must be clear)
+	for idx = 1, #anchors, 2 do
+		local a = anchors[idx]
+		for _ = 1, 6 do
+			local b = anchors[rng:NextInteger(1, #anchors)]
+			local dist = (b.pos - a.pos).Magnitude
+			if b ~= a and dist > 12 and dist < 34 and (b.pole - a.pole).Magnitude > 6 then
+				local mid = (a.pos + b.pos) / 2
+				if not workspace:Raycast(a.pos, b.pos - a.pos, params) and not workspace:Raycast(b.pos, a.pos - b.pos, params) and mid.Y > 0 then
+					hang(a.pos, b.pos, rng:NextNumber(1, 2.4))
+					made += 1
+					break
+				end
+			end
+		end
+		if idx % 30 == 1 then
+			task.wait()
+		end
+	end
+end
+
+-- ===== rooftop satellite dishes, TV aerials and water tanks on nearly every home =====
+local DISH_COLS = { C(228, 228, 232), C(205, 205, 208), C(190, 80, 55), C(150, 150, 156), C(236, 214, 170), C(60, 110, 150) }
+local function roofGear(map)
+	local rng = Random.new(909)
+	local folder = Instance.new("Folder")
+	folder.Name = "RoofGear"
+	folder.Parent = map.world
+	local roofs = {}
+	for _, d in map.world:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Roof" and d.Size.X >= 4 and d.Size.Z >= 4 and d.Position.Y > 4 and d.CFrame.UpVector.Y > 0.9 and d.Transparency < 1 then
+			table.insert(roofs, d)
+		end
+	end
+	local dishes = 0
+	local function dish(pos, facing)
+		local diam = rng:NextNumber(1.5, 3.2)
+		local el = math.rad(rng:NextNumber(35, 58))
+		local az = facing + math.rad(rng:NextNumber(-18, 18))
+		local d = Vector3.new(math.sin(az) * math.cos(el), math.sin(el), -math.cos(az) * math.cos(el))
+		local col = DISH_COLS[rng:NextInteger(1, #DISH_COLS)]
+		local mastH = rng:NextNumber(0.9, 1.9)
+		Util.part({ Name = "DishMast", Size = Vector3.new(0.22, mastH, 0.22), Color = C(80, 80, 86), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, mastH / 2, 0)) }, folder)
+		local c = pos + Vector3.new(0, mastH + diam * 0.25, 0)
+		Util.part({ Name = "Dish", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.22, diam, diam), Color = col, Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.lookAt(c, c + d) * CFrame.Angles(0, math.rad(90), 0) }, folder)
+		local arm = diam * 0.55
+		local tip = c + d * arm
+		Util.part({ Name = "DishArm", Size = Vector3.new(0.1, 0.1, arm), Color = C(40, 40, 44), CanCollide = false, CFrame = CFrame.lookAt((c + tip) / 2, tip) }, folder)
+		Util.part({ Name = "DishLNB", Size = Vector3.new(0.25, 0.25, 0.35), Color = C(30, 30, 34), CanCollide = false, CFrame = CFrame.lookAt(tip, tip + d) }, folder)
+		dishes += 1
+	end
+	for i, r in roofs do
+		local cf, sz = r.CFrame, r.Size
+		local top = r.Position.Y + sz.Y / 2
+		local function spot(margin)
+			local lx = rng:NextNumber(-sz.X / 2 + margin, sz.X / 2 - margin)
+			local lz = rng:NextNumber(-sz.Z / 2 + margin, sz.Z / 2 - margin)
+			local p = cf:PointToWorldSpace(Vector3.new(lx, sz.Y / 2, lz))
+			return p
+		end
+		if dishes < 1600 and rng:NextNumber() < 0.78 then
+			local facing = math.rad(rng:NextNumber(120, 170)) -- most dishes look toward the same patch of sky
+			for _ = 1, rng:NextInteger(1, math.min(3, math.max(1, math.floor(sz.X * sz.Z / 30) + 1))) do
+				dish(spot(1.2), facing)
+			end
+		end
+		if rng:NextNumber() < 0.3 then -- old-school TV aerial
+			local p = spot(1)
+			local mh = rng:NextNumber(3.5, 6.5)
+			Util.part({ Name = "Aerial", Size = Vector3.new(0.16, mh, 0.16), Color = C(70, 70, 74), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(p + Vector3.new(0, mh / 2, 0)) }, folder)
+			local yaw = rng:NextNumber(0, math.pi)
+			for k = 1, 3 do
+				Util.part({ Size = Vector3.new(0.1, 0.1, 2.6 - k * 0.45), Color = C(160, 160, 166), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(p + Vector3.new(0, mh - k * 0.8, 0)) * CFrame.Angles(0, yaw, 0) }, folder)
+			end
+		end
+		if rng:NextNumber() < 0.22 then -- black plastic water tank on a stand
+			local p = spot(1.8)
+			local rad = rng:NextNumber(1.4, 2)
+			for _, o in { Vector3.new(-0.8, 0, -0.8), Vector3.new(0.8, 0, 0.8) } do
+				Util.part({ Size = Vector3.new(0.3, 1, 0.3), Color = C(90, 86, 80), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(p + o + Vector3.new(0, 0.5, 0)) }, folder)
+			end
+			Util.part({ Name = "RoofTank", Shape = Enum.PartType.Cylinder, Size = Vector3.new(rad * 1.5, rad * 2, rad * 2), Color = rng:NextNumber() < 0.7 and C(24, 24, 27) or C(40, 70, 120), Material = Enum.Material.Plastic, CanCollide = false, CFrame = CFrame.new(p + Vector3.new(0, 1 + rad * 0.75, 0)) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
+		end
+		if i % 40 == 0 then
+			task.wait()
+		end
+	end
+	print("[WorldPass] roof gear on " .. #roofs .. " roofs, " .. dishes .. " dishes")
 end
 
 function WorldPass.init(map)
@@ -429,6 +544,7 @@ function WorldPass.init(map)
 		step("river", river, map)
 		step("litter", litterUp, map)
 		step("cables", cables, map)
+		step("roofGear", roofGear, map)
 		step("riverLife", function() require(script.Parent.RiverLife).init(map) end)
 		step("streetlife", function() require(script.Parent.Streetlife).init(map) end)
 		step("aqi", function() require(script.Parent.Aqi).init(map) end)

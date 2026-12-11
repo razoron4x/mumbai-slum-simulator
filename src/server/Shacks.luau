@@ -526,13 +526,7 @@ local function decor(folder, cf, P, rng, w, d, h)
 	local function world(v)
 		return (cf * CFrame.new(v)).Position
 	end
-	-- satellite dish and TV aerial
-	if h >= 8 and rng:NextNumber() < 0.55 then
-		local dx, dz = rng:NextNumber(-w / 3, w / 3), rng:NextNumber(-d / 3, d / 3)
-		P({ Size = Vector3.new(0.25, 1.4, 0.25), Color = C(90, 90, 94), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(dx, h + 1.1, dz))
-		P({ Name = "Dish", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.8, 2.8), Color = rng:NextNumber() < 0.5 and C(225, 225, 228) or C(200, 90, 60), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(dx, h + 2.1, dz) * CFrame.Angles(0, rng:NextNumber(0, 6), 0) * CFrame.Angles(0.7, 0, 0) * CFrame.Angles(0, 0, math.rad(90)))
-		P({ Size = Vector3.new(0.2, 0.2, 0.9), Color = C(40, 40, 44), CanCollide = false }, CFrame.new(dx, h + 2.9, dz - 0.6))
-	end
+	-- (satellite dishes are added to every roof by WorldPass.roofGear)
 	if h >= 8 and rng:NextNumber() < 0.45 then
 		local ax, az = rng:NextNumber(-w / 3, w / 3), rng:NextNumber(-d / 3, d / 3)
 		local mh = rng:NextNumber(5, 9)
@@ -541,12 +535,18 @@ local function decor(folder, cf, P, rng, w, d, h)
 			P({ Size = Vector3.new(3.2 - k * 0.5, 0.12, 0.12), Color = C(150, 150, 156), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(ax, h + mh - k * 1.2, az))
 		end
 	end
-	-- cables sticking out of the walls like sticks, a few hanging loose
+	-- cable runs: bundles clipped flat to the wall (they never stick out into the air)
 	if rng:NextNumber() < 0.85 then
-		for _ = 1, rng:NextInteger(2, 5) do
+		for _ = 1, rng:NextInteger(1, 3) do
 			local sx = rng:NextNumber() < 0.5 and -1 or 1
-			local len = rng:NextNumber(3, 7)
-			P({ Name = "Cable", Size = Vector3.new(len, 0.12, 0.12), Color = C(14, 14, 16), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false }, CFrame.new(sx * (w / 2 + len / 2 - 0.2), rng:NextNumber(4, math.max(5, h - 1)), rng:NextNumber(-d / 2, d / 2)) * CFrame.Angles(0, 0, sx * rng:NextNumber(0.05, 0.4)))
+			local wz = rng:NextNumber(-d / 2 + 0.6, d / 2 - 0.6)
+			local x = sx * (w / 2 + 0.12)
+			local top = rng:NextNumber(math.min(4, h - 1), math.max(4.5, h - 0.8))
+			local run = rng:NextNumber(2, math.max(2.5, top - 0.5))
+			local col = rng:NextNumber() < 0.7 and C(14, 14, 16) or C(70, 70, 74)
+			P({ Name = "Cable", Size = Vector3.new(0.12, run, 0.12), Color = col, Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false }, CFrame.new(x, top - run / 2, wz))
+			P({ Name = "Cable", Size = Vector3.new(0.12, 0.12, rng:NextNumber(1.5, 4)), Color = col, Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false }, CFrame.new(x, top, wz + 1))
+			P({ Size = Vector3.new(0.3, 0.45, 0.45), Color = C(120, 120, 124), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(x, top - run, wz)) -- junction box at the foot
 		end
 	end
 	-- open pipe jutting out of a wall, dripping
