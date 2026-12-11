@@ -19,6 +19,11 @@ local function S(player)
 	return fx[player]
 end
 
+function Combat.setSprint(player, on)
+	S(player).sprint = on or nil
+	Combat.refreshSpeed(player)
+end
+
 function Combat.refreshSpeed(player)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -32,7 +37,7 @@ function Combat.refreshSpeed(player)
 		hum.WalkSpeed = 0
 		hum.JumpPower = 0
 	else
-		hum.WalkSpeed = 16 * (s.speedUntil > now and s.speedMult or 1) * ((s.tummyUntil or 0) > now and s.tummySlow or 1)
+		hum.WalkSpeed = 16 * (s.sprint and 1.6 or 1) * (s.speedUntil > now and s.speedMult or 1) * ((s.tummyUntil or 0) > now and s.tummySlow or 1)
 		hum.JumpPower = 50 * (s.jumpUntil > now and s.jumpMult or 1)
 	end
 end
