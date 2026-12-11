@@ -6,6 +6,8 @@ local Debris = game:GetService("Debris")
 local Util = {}
 
 function Util.part(props, parent)
+	local variant = props.variant
+	props.variant = nil
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.TopSurface = Enum.SurfaceType.Smooth
@@ -13,25 +15,31 @@ function Util.part(props, parent)
 	for k, v in props do
 		p[k] = v
 	end
+	if variant then
+		require(script.Parent.Textures).apply(p, variant)
+	end
 	p.Parent = parent
 	return p
 end
 
+-- Labels are small and only visible up close. Landmarks (maxDist >= 120) stay readable from far away.
 function Util.billboard(adornee, text, opts)
 	opts = opts or {}
+	local landmark = opts.maxDist and opts.maxDist >= 120
+	local scale = landmark and 1 or 0.55
 	local bg = Instance.new("BillboardGui")
-	bg.Size = UDim2.fromOffset(opts.w or 240, opts.h or 50)
+	bg.Size = UDim2.fromOffset((opts.w or 240) * scale, (opts.h or 50) * scale)
 	bg.StudsOffset = Vector3.new(0, opts.y or 3, 0)
 	bg.AlwaysOnTop = opts.onTop or false
-	bg.MaxDistance = opts.maxDist or 90
+	bg.MaxDistance = landmark and opts.maxDist or math.min(opts.maxDist or 24, 24)
 	local tl = Instance.new("TextLabel")
 	tl.Size = UDim2.fromScale(1, 1)
 	tl.BackgroundTransparency = 1
 	tl.Text = text
 	tl.TextScaled = true
-	tl.Font = Enum.Font.FredokaOne
+	tl.Font = Enum.Font.GothamBold
 	tl.TextColor3 = opts.color or Color3.new(1, 1, 1)
-	tl.TextStrokeTransparency = 0
+	tl.TextStrokeTransparency = 0.3
 	tl.Parent = bg
 	bg.Adornee = adornee
 	bg.Parent = adornee
@@ -218,8 +226,34 @@ local function getTemplate()
 		return template
 	end
 	buildingTemplate = true
+	-- Wait (briefly) for a player: we copy ONLY the body shape of a real avatar, so NPCs get the same
+	-- smooth modern body parts as players. Clothes, accessories, face and colors are all stripped.
+	local waited = 0
+	while #Players:GetPlayers() == 0 and waited < 20 do
+		task.wait(0.5)
+		waited += 0.5
+	end
 	local ok, m = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+		local desc
+		local first = Players:GetPlayers()[1]
+		if first then
+			local okDesc, d = pcall(function()
+				return Players:GetHumanoidDescriptionFromUserId(first.UserId)
+			end)
+			if okDesc and d then
+				desc = d
+			end
+		end
+		desc = desc or Instance.new("HumanoidDescription")
+		for _, prop in { "HatAccessory", "HairAccessory", "FaceAccessory", "NeckAccessory", "ShouldersAccessory", "FrontAccessory", "BackAccessory", "WaistAccessory" } do
+			desc[prop] = ""
+		end
+		desc.Shirt, desc.Pants, desc.GraphicTShirt, desc.Face = 0, 0, 0, 0
+		desc:SetAccessories({}, true)
+		for _, anim in { "ClimbAnimation", "FallAnimation", "IdleAnimation", "JumpAnimation", "RunAnimation", "SwimAnimation", "WalkAnimation" } do
+			desc[anim] = 0
+		end
+		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
 	end)
 	buildingTemplate = false
 	if ok and m then

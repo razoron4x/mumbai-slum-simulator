@@ -24,11 +24,15 @@ end
 
 local function makeBag(folder, pos)
 	local m = Instance.new("Model")
-	m.Name = "RaddiBag"
-	local sack = Util.part({ Name = "Sack", Size = Vector3.new(3.4, 3.6, 3), Color = Color3.fromRGB(184, 150, 100), Material = Enum.Material.Fabric, CFrame = CFrame.new(pos + Vector3.new(0, 1.8, 0)) * CFrame.Angles(0, math.random() * 6, 0) }, m)
-	Util.part({ Size = Vector3.new(2, 0.8, 1.8), Color = Color3.fromRGB(150, 120, 80), Material = Enum.Material.Fabric, CanCollide = false, CFrame = sack.CFrame * CFrame.new(0, 2.1, 0) }, m)
-	Util.billboard(sack, "RADDI BAG", { y = 3.2, w = 160, h = 34, color = Color3.fromRGB(255, 230, 120) })
-	Util.prompt(sack, "Open Bag", "Raddi Bag (free!)", { hold = 0.4, dist = 9 })
+	m.Name = "GarbageBag"
+	local black = Color3.fromRGB(24, 24, 27)
+	local yaw = CFrame.Angles(0, math.random() * 6, 0)
+	local sack = Util.part({ Name = "Sack", Shape = Enum.PartType.Ball, Size = Vector3.new(3.8, 3.4, 3.6), Color = black, Material = Enum.Material.SmoothPlastic, Reflectance = 0.08, variant = "GarbageBag", CFrame = CFrame.new(pos + Vector3.new(0, 1.6, 0)) * yaw }, m)
+	Util.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.4, 2.2, 2.2), Color = Color3.fromRGB(34, 32, 30), Material = Enum.Material.SmoothPlastic, Reflectance = 0.06, CanCollide = false, CFrame = sack.CFrame * CFrame.new(1.1, -0.5, 0.6) }, m)
+	Util.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 1.1, 1.1), Color = black, Material = Enum.Material.SmoothPlastic, CanCollide = false, CFrame = sack.CFrame * CFrame.new(0, 1.85, 0) }, m) -- knotted top
+	Util.part({ Size = Vector3.new(0.12, 0.9, 0.12), Color = black, CanCollide = false, CFrame = sack.CFrame * CFrame.new(0.35, 2.4, 0) * CFrame.Angles(0, 0, 0.5) }, m)
+	Util.billboard(sack, "GARBAGE BAG", { y = 2.6, w = 140, h = 30, color = Color3.fromRGB(255, 235, 150), maxDist = 14 })
+	Util.prompt(sack, "Open Bag", "Garbage Bag (free!)", { hold = 0.4, dist = 8 })
 	m.PrimaryPart = sack
 	m.Parent = folder
 	return m
@@ -56,9 +60,9 @@ function Map.build()
 	Lighting.FogEnd = 1200
 
 	-- ground + roads
-	Util.part({ Name = "Ground", Size = Vector3.new(560, 2, 560), Color = Color3.fromRGB(205, 170, 120), Material = Enum.Material.Sand, CFrame = CFrame.new(0, -1, -60) }, world)
+	Util.part({ Name = "Ground", Size = Vector3.new(760, 2, 760), Color = Color3.fromRGB(150, 128, 98), Material = Enum.Material.Mud, CFrame = CFrame.new(0, -1, -60) }, world)
 	Util.part({ Name = "ChowkPlaza", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 120, 120), Color = Color3.fromRGB(235, 140, 70), Material = Enum.Material.Cobblestone, CFrame = CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)) }, world)
-	Util.part({ Name = "BazaarRoad", Size = Vector3.new(36, 0.3, 140), Color = Color3.fromRGB(95, 95, 100), Material = Enum.Material.Asphalt, CFrame = CFrame.new(0, 0.15, -120) }, world)
+	Util.part({ Name = "BazaarRoad", Size = Vector3.new(36, 0.3, 140), Color = Color3.fromRGB(80, 78, 78), Material = Enum.Material.Asphalt, CFrame = CFrame.new(0, 0.15, -120) }, world)
 
 	-- fallback spawn in the plaza
 	local spawn = Instance.new("SpawnLocation")
@@ -137,9 +141,9 @@ function Map.build()
 		end
 	end
 
-	-- Scrap Row: raddi bags scattered at the end of the lane
+	-- Scrap Row: garbage bags scattered at the end of the lane
 	local bagFolder = Instance.new("Folder")
-	bagFolder.Name = "RaddiBags"
+	bagFolder.Name = "GarbageBags"
 	bagFolder.Parent = world
 	local bagSpots = {
 		Vector3.new(-12, 0, -110), Vector3.new(12, 0, -118), Vector3.new(-10, 0, -132),

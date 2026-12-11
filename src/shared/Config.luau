@@ -4,7 +4,7 @@ local Config = {}
 
 Config.GAME_TITLE = "MUMBAI HUSTLE TO BILLIONAIRE" -- in-game wording stays moderation-safe
 Config.START_RUPEES = 50
-Config.BAG_COOLDOWN = 10 -- seconds between raddi bags per player
+Config.BAG_COOLDOWN = 10 -- seconds between garbage bags per player
 Config.MAX_OFFLINE_SECONDS = 12 * 3600
 Config.BAZAAR_TAX = 0.05
 
@@ -30,7 +30,7 @@ Config.STUN_SECONDS = 3
 Config.HOME_SAFE_RADIUS = 28 -- no item drops from stuns near your own cart
 Config.CHOR_MARK_SECONDS = 10
 
--- Rarity tiers. weight = chance a raddi bag rolls this tier.
+-- Rarity tiers. weight = chance a garbage bag rolls this tier.
 Config.Rarities = {
 	Common = { order = 1, weight = 62, color = Color3.fromRGB(240, 240, 240), reveal = "Nice." },
 	Uncommon = { order = 2, weight = 25, color = Color3.fromRGB(80, 220, 110), reveal = "Ooh, shiny!" },
@@ -44,41 +44,51 @@ export type ItemDef = {
 	emoji: string,
 	rarity: string,
 	value: number,
-	food: { mult: number, secs: number }?,
+	use: string?, -- "Eat" or "Use": shows a button in the stash
+	buff: { speed: number?, jump: number?, power: number?, secs: number }?,
+	aoe: { radius: number, stun: number }?,
+	opens: boolean?,
 	passive: number?, -- rupees per minute while you own it (also earns offline)
 	gag: string?, weapon: string?, eventOnly: boolean?,
 }
 
+-- buff.speed = walk speed multiplier, buff.jump = jump multiplier, buff.power = chappal/puri/blast strength
 Config.Items = {
 	-- Common
-	samosa = { name = "Samosa", emoji = "🥟", rarity = "Common", value = 10, food = { mult = 1.3, secs = 5 } },
-	chai_glass = { name = "Chai Glass", emoji = "🍵", rarity = "Common", value = 8 },
-	cricket_ball = { name = "Cricket Ball", emoji = "🏏", rarity = "Common", value = 12 },
+	samosa = { name = "Samosa", emoji = "🥟", rarity = "Common", value = 10, use = "Eat", buff = { speed = 1.3, secs = 5 } },
+	chai_glass = { name = "Hot Chai", emoji = "🍵", rarity = "Common", value = 8, use = "Eat", buff = { speed = 1.2, jump = 1.2, secs = 6 } },
+	cricket_ball = { name = "Cricket Ball", emoji = "🏏", rarity = "Common", value = 12, use = "Use", buff = { power = 1.3, secs = 10 } },
 	old_newspaper = { name = "Old Newspaper", emoji = "📰", rarity = "Common", value = 5 },
 	-- Uncommon
-	vada_pav = { name = "Vada Pav", emoji = "🍔", rarity = "Uncommon", value = 30, food = { mult = 1.5, secs = 6 } },
-	masala_soda = { name = "Masala Soda", emoji = "🥤", rarity = "Uncommon", value = 35 },
-	kite = { name = "Rooftop Kite", emoji = "🪁", rarity = "Uncommon", value = 40 },
+	vada_pav = { name = "Vada Pav", emoji = "🍔", rarity = "Uncommon", value = 30, use = "Eat", buff = { speed = 1.5, secs = 6 } },
+	masala_soda = { name = "Masala Soda", emoji = "🥤", rarity = "Uncommon", value = 35, use = "Eat", buff = { jump = 1.8, secs = 10 } },
+	kite = { name = "Rooftop Kite", emoji = "🪁", rarity = "Uncommon", value = 40, use = "Use", buff = { jump = 3, secs = 8 } },
+	whoopee_cushion = { name = "Whoopee Cushion", emoji = "💨", rarity = "Uncommon", value = 45, use = "Use", gag = "whoopee" },
+	red_chili = { name = "Fiery Chili Powder", emoji = "🌶️", rarity = "Uncommon", value = 45, use = "Eat", buff = { power = 1.6, jump = 1.3, secs = 15 } },
 	-- Rare
-	butter_chicken = {
-		name = "Butter Chicken",
-		emoji = "🍗",
-		rarity = "Rare",
-		value = 150,
-		food = { mult = 3, secs = 12 }, -- eat it and ZOOM
-	},
-	jalebi_tower = { name = "Jalebi Tower", emoji = "🍯", rarity = "Rare", value = 120 },
-	tiffin_box = { name = "Dabbawala Tiffin", emoji = "🍱", rarity = "Rare", value = 100 },
-	whoopee_cushion = { name = "Whoopee Cushion", emoji = "💨", rarity = "Uncommon", value = 45, gag = "whoopee" },
+	butter_chicken = { name = "Butter Chicken", emoji = "🍗", rarity = "Rare", value = 150, use = "Eat", buff = { speed = 3, secs = 12 } }, -- eat it and ZOOM
+	jalebi_tower = { name = "Jalebi Tower", emoji = "🍯", rarity = "Rare", value = 120, use = "Eat", buff = { speed = 1.8, jump = 1.5, secs = 8 } },
+	tiffin_box = { name = "Dabbawala Tiffin", emoji = "🍱", rarity = "Rare", value = 100, use = "Use", opens = true },
+	masala_bomb = { name = "Masala Bomb", emoji = "💥", rarity = "Rare", value = 140, use = "Use", aoe = { radius = 12, stun = 2 } },
 	-- Epic
-	pani_puri_blaster = { name = "Spicy Pani Puri Blaster", emoji = "🌶️", rarity = "Epic", value = 600, weapon = "puri" },
-	golden_mango = { name = "Golden Mango", emoji = "🥭", rarity = "Epic", value = 500 },
-	vintage_bat = { name = "Vintage Cricket Bat", emoji = "🏏", rarity = "Epic", value = 450 },
-	dhol = { name = "Festival Dhol", emoji = "🥁", rarity = "Epic", value = 400 },
+	golden_mango = { name = "Golden Mango", emoji = "🥭", rarity = "Epic", value = 500, use = "Eat", buff = { speed = 2, jump = 2, power = 2, secs = 20 } },
+	vintage_bat = { name = "Vintage Cricket Bat", emoji = "🏏", rarity = "Epic", value = 450, use = "Use", buff = { power = 2.2, secs = 30 } },
+	dhol = { name = "Festival Dhol", emoji = "🥁", rarity = "Epic", value = 400, use = "Use", aoe = { radius = 28, stun = 1.5 } },
+	pani_puri_blaster = { name = "Spicy Pani Puri Blaster", emoji = "🔫", rarity = "Epic", value = 600, weapon = "puri" },
 	-- Legendary
 	nokia_3310 = { name = "Old Nokia 3310", emoji = "📱", rarity = "Legendary", value = 2000, passive = 30 },
 	raja_pearl = { name = "River Raja's Golden Pearl", emoji = "🦪", rarity = "Legendary", value = 10000, eventOnly = true },
 	golden_rickshaw = { name = "Golden Rickshaw", emoji = "🛺", rarity = "Legendary", value = 5000, passive = 15 },
+}
+
+-- Optional PBR textures. Leave empty to use Roblox's built-in 2022 materials. When you upload CC0 images
+-- (see TEXTURES.md), paste their asset IDs here and the game builds MaterialVariants from them.
+Config.Textures = {
+	GarbageBag = { base = "SmoothPlastic", tile = 4, ColorMap = "", NormalMap = "", RoughnessMap = "", MetalnessMap = "" },
+	RustMetal = { base = "CorrodedMetal", tile = 6, ColorMap = "", NormalMap = "", RoughnessMap = "", MetalnessMap = "" },
+	RottenWood = { base = "WoodPlanks", tile = 6, ColorMap = "", NormalMap = "", RoughnessMap = "", MetalnessMap = "" },
+	MoldyConcrete = { base = "Concrete", tile = 8, ColorMap = "", NormalMap = "", RoughnessMap = "", MetalnessMap = "" },
+	CrackedGlass = { base = "Glass", tile = 6, ColorMap = "", NormalMap = "", RoughnessMap = "", MetalnessMap = "" },
 }
 
 -- Timed world boss: River Raja rises from the Goods River

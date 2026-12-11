@@ -13,12 +13,14 @@ local Loot = require(script.Parent.Loot)
 local Combat = require(script.Parent.Combat)
 local Trade = require(script.Parent.Trade)
 local Tutorial = require(script.Parent.Tutorial)
+local Textures = require(script.Parent.Textures)
 local Extras = require(script.Parent.Extras)
 local Neighborhood = require(script.Parent.Neighborhood)
 local Crowds = require(script.Parent.Crowds)
 
 Players.CharacterAutoLoads = false
 
+Textures.init()
 local map = Map.build()
 Plots.init(map)
 Loot.init(map)

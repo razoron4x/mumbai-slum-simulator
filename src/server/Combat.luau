@@ -13,7 +13,7 @@ local fx = {} -- [Player] = { stunUntil, boostUntil, boostMult, lastSnatch, last
 
 local function S(player)
 	if not fx[player] then
-		fx[player] = { stunUntil = 0, boostUntil = 0, boostMult = 1, lastSnatch = 0, lastThrow = 0 }
+		fx[player] = { stunUntil = 0, speedUntil = 0, speedMult = 1, jumpUntil = 0, jumpMult = 1, powerUntil = 0, powerMult = 1, lastSnatch = 0, lastThrow = 0 }
 	end
 	return fx[player]
 end
@@ -26,15 +26,19 @@ function Combat.refreshSpeed(player)
 	end
 	local s = S(player)
 	local now = os.clock()
+	hum.UseJumpPower = true
 	if s.stunUntil > now then
 		hum.WalkSpeed = 0
 		hum.JumpPower = 0
-		hum.JumpHeight = 0
 	else
-		hum.WalkSpeed = s.boostUntil > now and 16 * s.boostMult or 16
-		hum.UseJumpPower = true
-		hum.JumpPower = 50
+		hum.WalkSpeed = 16 * (s.speedUntil > now and s.speedMult or 1)
+		hum.JumpPower = 50 * (s.jumpUntil > now and s.jumpMult or 1)
 	end
+end
+
+local function power(player)
+	local s = S(player)
+	return s.powerUntil > os.clock() and s.powerMult or 1
 end
 
 local function isStunned(player)
@@ -53,6 +57,74 @@ function Combat.stun(player, seconds)
 	end)
 end
 
+local FOODS = { "samosa", "samosa", "vada_pav", "masala_soda", "butter_chicken" }
+
+function Combat.applyBuff(player, buff)
+	local s, now = S(player), os.clock()
+	local parts = {}
+	if buff.speed then
+		s.speedMult, s.speedUntil = buff.speed, now + buff.secs
+		table.insert(parts, ("Speed x%.1f"):format(buff.speed))
+	end
+	if buff.jump then
+		s.jumpMult, s.jumpUntil = buff.jump, now + buff.secs
+		table.insert(parts, ("Jump x%.1f"):format(buff.jump))
+	end
+	if buff.power then
+		s.powerMult, s.powerUntil = buff.power, now + buff.secs
+		table.insert(parts, ("Power x%.1f"):format(buff.power))
+	end
+	Combat.refreshSpeed(player)
+	task.delay(buff.secs + 0.05, function()
+		if player.Parent then
+			Combat.refreshSpeed(player)
+		end
+	end)
+	return table.concat(parts, ", ") .. " for " .. buff.secs .. "s"
+end
+
+-- Area blast (Masala Bomb / Dhol): harmless slapstick stun + fling around the user
+function Combat.blast(player, id, def)
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp or not State.removeItem(player, id, 1) then
+		return
+	end
+	local pw = power(player)
+	local hit = 0
+	for _, other in Players:GetPlayers() do
+		local ohrp = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if other ~= player and ohrp and (ohrp.Position - hrp.Position).Magnitude <= def.aoe.radius * math.min(pw, 1.5) then
+			hit += 1
+			Combat.stun(other, def.aoe.stun * pw)
+			local away = (ohrp.Position - hrp.Position)
+			away = away.Magnitude > 0.1 and away.Unit or Vector3.new(0, 0, 1)
+			ohrp.AssemblyLinearVelocity = away * 45 * pw + Vector3.new(0, 55, 0)
+			local head = other.Character:FindFirstChild("Head")
+			if head then
+				local bg = Util.billboard(head, id == "masala_bomb" and "ACHOO!! 🤧" or "BOOM!! 🥁", { y = 2.5, w = 200, h = 40, color = Color3.fromRGB(255, 150, 60), onTop = true })
+				Debris:AddItem(bg, 3)
+			end
+		end
+	end
+	local ring = Util.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), Color = id == "masala_bomb" and Color3.fromRGB(230, 90, 30) or Color3.fromRGB(255, 205, 40), Material = Enum.Material.Neon, Transparency = 0.4, CanCollide = false, CFrame = hrp.CFrame }, workspace)
+	game:GetService("TweenService"):Create(ring, TweenInfo.new(0.5), { Size = Vector3.new(def.aoe.radius * 2, def.aoe.radius * 2, def.aoe.radius * 2), Transparency = 1 }):Play()
+	Debris:AddItem(ring, 0.6)
+	R.Announce:FireAllClients((id == "masala_bomb" and "💥 " .. player.DisplayName .. " dropped a MASALA BOMB! " or "🥁 " .. player.DisplayName .. " unleashed a DHOL BLAST! ") .. (hit > 0 and hit .. " people flew!" or "Nobody was near. Awkward."), "funny")
+end
+
+function Combat.openTiffin(player, id)
+	if not State.removeItem(player, id, 1) then
+		return
+	end
+	local got = {}
+	for _ = 1, 3 do
+		local f = FOODS[math.random(#FOODS)]
+		State.addItem(player, f, 1)
+		table.insert(got, Config.Items[f].emoji)
+	end
+	State.notify(player, "🍱 Tiffin opened! Inside: " .. table.concat(got, " "), Color3.fromRGB(255, 220, 140))
+end
+
 function Combat.eat(player, id)
 	local def = Config.Items[id]
 	if type(id) ~= "string" or not def then
@@ -61,23 +133,18 @@ function Combat.eat(player, id)
 	if def.gag then
 		return Combat.useGag(player, id)
 	end
-	if not def.food then
+	if def.aoe then
+		return Combat.blast(player, id, def)
+	end
+	if def.opens then
+		return Combat.openTiffin(player, id)
+	end
+	if not def.buff or not State.removeItem(player, id, 1) then
 		return
 	end
-	if not State.removeItem(player, id, 1) then
-		return
-	end
-	local s = S(player)
-	s.boostMult = def.food.mult
-	s.boostUntil = os.clock() + def.food.secs
-	Combat.refreshSpeed(player)
-	task.delay(def.food.secs + 0.05, function()
-		if player.Parent then
-			Combat.refreshSpeed(player)
-		end
-	end)
-	State.notify(player, ("%s Ate %s! Speed x%.1f for %ds"):format(def.emoji, def.name, def.food.mult, def.food.secs), Color3.fromRGB(255, 220, 120))
-	if def.food.mult >= 3 then
+	local text = Combat.applyBuff(player, def.buff)
+	State.notify(player, def.emoji .. " " .. def.name .. "! " .. text, Color3.fromRGB(255, 220, 120))
+	if def.buff.speed and def.buff.speed >= 3 then
 		R.Announce:FireAllClients(player.DisplayName .. " ate BUTTER CHICKEN and is ZOOMING through traffic! 🍗💨", "funny")
 	end
 end
@@ -317,9 +384,10 @@ function Combat.throwChappal(player, target, kind)
 			Combat.spice(player, victim, model)
 			return
 		end
-		Combat.stun(victim, Config.STUN_SECONDS)
+		local pw = power(player)
+		Combat.stun(victim, Config.STUN_SECONDS * pw)
 		if vhrp then
-			vhrp.AssemblyLinearVelocity = dir * 55 + Vector3.new(0, 50, 0)
+			vhrp.AssemblyLinearVelocity = dir * 55 * pw + Vector3.new(0, 50, 0)
 		end
 		-- drop one item unless the victim is hanging out at home
 		local slot = Plots.byPlayer[victim]
@@ -350,7 +418,8 @@ end
 function Combat.spice(shooter, victim, model)
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local head = model:FindFirstChild("Head")
-	Combat.stun(victim, 1.5)
+	local pw = power(shooter)
+	Combat.stun(victim, 1.5 * pw)
 	R.Announce:FireAllClients("🌶️ " .. shooter.DisplayName .. " blasted " .. victim.DisplayName .. " with SPICY PANI PURI! Mouth on fire!", "funny")
 	if head then
 		local bg = Util.billboard(head, "🔥 SPICYYY!! 🌶️", { y = 2.5, w = 240, h = 50, color = Color3.fromRGB(255, 120, 40), onTop = true })
@@ -364,7 +433,7 @@ function Combat.spice(shooter, victim, model)
 		for _ = 1, 5 do
 			task.wait(0.8)
 			if hum and hum.Parent and hum.Health > 25 then
-				hum:TakeDamage(4)
+				hum:TakeDamage(4 * pw)
 			end
 		end
 	end)

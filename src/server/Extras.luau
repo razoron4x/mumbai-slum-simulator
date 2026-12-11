@@ -148,15 +148,42 @@ function Extras.riverX(z)
 	return 96 + 15 * math.sin(-z / 38) + 5 * math.sin(-z / 14)
 end
 
+local PATH
+-- The river first wraps around the home plaza (south and east), then meanders north through the district.
+function Extras.riverPath()
+	if PATH then
+		return PATH
+	end
+	local pts = {}
+	for a = 160, -8, -4 do
+		local rad = math.rad(a)
+		local r = 122 + 7 * math.sin(rad * 3)
+		table.insert(pts, Vector3.new(math.cos(rad) * r, 0, math.sin(rad) * r))
+	end
+	for z = RIVER_Z1, RIVER_Z2, -5 do
+		table.insert(pts, Vector3.new(Extras.riverX(z), 0, z))
+	end
+	PATH = pts
+	return pts
+end
+
+function Extras.riverDist(x, z)
+	local best = math.huge
+	for _, p in Extras.riverPath() do
+		local d = (p.X - x) ^ 2 + (p.Z - z) ^ 2
+		if d < best then
+			best = d
+		end
+	end
+	return math.sqrt(best)
+end
+
 local function buildRiver(world)
 	local folder = Instance.new("Folder")
 	folder.Name = "GoodsRiver"
 	folder.Parent = world
 	-- sample the centre line
-	local pts, cum = {}, { 0 }
-	for z = RIVER_Z1, RIVER_Z2, -5 do
-		table.insert(pts, Vector3.new(Extras.riverX(z), 0, z))
-	end
+	local pts, cum = Extras.riverPath(), { 0 }
 	for i = 2, #pts do
 		cum[i] = cum[i - 1] + (pts[i] - pts[i - 1]).Magnitude
 	end
@@ -203,7 +230,7 @@ local function buildRiver(world)
 	end
 	local brown, tan = Color3.fromRGB(160, 110, 60), Color3.fromRGB(215, 180, 110)
 	local kinds = {
-		{ "Sack of Goods", true, function() return mk({ Size = Vector3.new(3, 2.4, 3), Color = Color3.fromRGB(190, 155, 100), Material = Enum.Material.Fabric }) end },
+		{ "Sack of Goods", true, function() return mk({ Size = Vector3.new(3, 2.4, 3), Color = Color3.fromRGB(150, 120, 80), Material = Enum.Material.Fabric }) end },
 		{ "Mystery Crate", true, function() return mk({ Size = Vector3.new(3, 3, 3), Color = brown, Material = Enum.Material.WoodPlanks }) end },
 		{ "Wicker Basket", true, function() return mk({ Size = Vector3.new(3.2, 2, 3.2), Color = tan, Material = Enum.Material.Wood }) end },
 		{ "Barrel of Stuff", true, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.8, 2.8), Color = Color3.fromRGB(70, 110, 170), Material = Enum.Material.Metal }) end },
@@ -212,9 +239,10 @@ local function buildRiver(world)
 		{ "Tire", false, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.9, 3, 3), Color = Color3.fromRGB(30, 30, 30), Material = Enum.Material.Rubber }) end },
 		{ "Plank", false, function() return mk({ Size = Vector3.new(0.5, 0.3, math.random(5, 9)), Color = Color3.fromRGB(140, 100, 60), Material = Enum.Material.WoodPlanks }) end },
 		{ "Cardboard", false, function() return mk({ Size = Vector3.new(3, 0.2, 2.4), Color = Color3.fromRGB(190, 150, 100), Material = Enum.Material.Fabric }) end },
-		{ "Bottles", false, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 0.6, 0.6), Color = Color3.fromRGB(120, 200, 150), Material = Enum.Material.Glass, Transparency = 0.3 }) end },
+		{ "Bottles", false, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 0.6, 0.6), Color = Color3.fromRGB(110, 80, 40), Material = Enum.Material.Glass, Transparency = 0.3 }) end },
 		{ "Foam", false, function() return mk({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, math.random(3, 6), math.random(3, 6)), Color = Color3.fromRGB(225, 230, 215), Transparency = 0.35, Material = Enum.Material.SmoothPlastic }) end },
-		{ "Bag", false, function() return mk({ Size = Vector3.new(2.2, 0.3, 1.8), Color = Color3.fromRGB(240, 240, 235), Transparency = 0.25, Material = Enum.Material.Fabric }) end },
+		{ "Bag", false, function() return mk({ Size = Vector3.new(2.2, 0.3, 1.8), Color = Color3.fromRGB(26, 26, 28), Material = Enum.Material.SmoothPlastic, Reflectance = 0.08 }) end },
+		{ "Garbage Bag", false, function() return mk({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.6, 2, 2.4), Color = Color3.fromRGB(24, 24, 27), Material = Enum.Material.SmoothPlastic, Reflectance = 0.08 }) end },
 	}
 	local function spawnFloater()
 		local k = kinds[math.random(#kinds)]

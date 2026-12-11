@@ -1,4 +1,4 @@
--- The guided first 60 seconds: serve -> raddi bag -> sell -> snatcher -> guard.
+-- The guided first 60 seconds: serve -> garbage bag -> sell -> snatcher -> guard.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
@@ -10,9 +10,9 @@ Tutorial.plots = nil -- set by Main
 
 local TEXT = {
 	[1] = "👆 Serve your first customer! Click the glowing prompt on them.",
-	[2] = "📣 \"Bhaiya, scrap pile!\" Run north through the rickshaw gate to the RADDI BAGS and open one.",
+	[2] = "📣 \"Bhaiya, scrap pile!\" Run north through the rickshaw gate to the GARBAGE BAGS and open one.",
 	[3] = "💰 Sell it to Pappu the Trader at the end of Bazaar Lane. Haggle for a big payout!",
-	[4] = "🎒 Open another raddi bag. Watch your pockets...",
+	[4] = "🎒 Open another garbage bag. Watch your pockets...",
 	[5] = "🐄 A cricket-ball kid snatched your stuff! Go home and hire the Guard Cow (or buy a padlock).",
 	[6] = "🏆 You're a hustler now! Reach Market Mogul. Beware of thieves, and fling a chappal with F!",
 }

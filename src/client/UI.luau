@@ -143,7 +143,7 @@ local function refreshInventory()
 	end)
 	if #ids == 0 then
 		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 40), BackgroundTransparency = 1 }, invList)
-		text(row, { Size = UDim2.fromScale(1, 1), Text = "Empty! Open raddi bags up north.", TextColor3 = Color3.fromRGB(200, 200, 200) })
+		text(row, { Size = UDim2.fromScale(1, 1), Text = "Empty! Open garbage bags up north.", TextColor3 = Color3.fromRGB(200, 200, 200) })
 	end
 	for _, id in ids do
 		local def = Config.Items[id]
@@ -153,8 +153,8 @@ local function refreshInventory()
 		local sub = def.passive and ("  (+₹%d/min!)"):format(def.passive) or ("  ₹%d"):format(def.value)
 		text(row, { Size = UDim2.new(0.55, 0, 1, 0), Position = UDim2.fromOffset(6, 0), Text = ("%s %s x%d%s"):format(def.emoji, def.name, count, sub), TextColor3 = Config.Rarities[def.rarity].color, TextXAlignment = Enum.TextXAlignment.Left })
 		local x = 0.56
-		if def.food or def.gag then
-			local eat = make("TextButton", { Size = UDim2.new(0.2, 0, 0.8, 0), Position = UDim2.new(x, 0, 0.1, 0), Text = def.gag and "Use" or "Eat", BackgroundColor3 = Color3.fromRGB(230, 130, 40), Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = Color3.new(1, 1, 1) }, row)
+		if def.use then
+			local eat = make("TextButton", { Size = UDim2.new(0.2, 0, 0.8, 0), Position = UDim2.new(x, 0, 0.1, 0), Text = def.use, BackgroundColor3 = Color3.fromRGB(230, 130, 40), Font = Enum.Font.FredokaOne, TextSize = 16, TextColor3 = Color3.new(1, 1, 1) }, row)
 			corner(eat, 6)
 			eat.Activated:Connect(function()
 				R.Eat:FireServer(id)

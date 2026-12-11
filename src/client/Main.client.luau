@@ -6,6 +6,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local R = require(ReplicatedStorage.Shared.Remotes)
 local UI = require(script.Parent.UI)
+require(script.Parent.Sway).start()
 
 local lp = Players.LocalPlayer
 local camera = workspace.CurrentCamera

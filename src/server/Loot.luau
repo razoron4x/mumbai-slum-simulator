@@ -1,4 +1,4 @@
--- Raddi bags (loot) and Pappu the Trader (selling + haggling).
+-- Garbage bags (loot) and Pappu the Trader (selling + haggling).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -131,7 +131,7 @@ function Loot.sellAll(player)
 	end
 	if total == 0 then
 		Util.say(traderModel, "Nothing to sell, bhaiya! (I keep Nokias out of this.)", 3, true)
-		State.notify(player, "Nothing sellable. Open some raddi bags!", Color3.fromRGB(255, 200, 120))
+		State.notify(player, "Nothing sellable. Open some garbage bags!", Color3.fromRGB(255, 200, 120))
 		return
 	end
 	for id, c in sold do

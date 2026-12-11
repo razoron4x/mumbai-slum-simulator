@@ -24,7 +24,7 @@ Edits you make in the repo show up in Studio live while Rojo is connected.
 | Do this | How |
 |---|---|
 | Serve a customer | Walk up, hold/press **E** on the customer. 10% chance of a 3x tip. |
-| Open raddi bags (loot) | Run north through the rickshaw gate. Press **E** on a bag. 10s cooldown. First bag is guaranteed Uncommon+. |
+| Open garbage bags (loot) | Run north through the rickshaw gate. Press **E** on a bag. 10s cooldown. First bag is guaranteed Uncommon+. |
 | Sell loot | **E** on Pappu the Trader (haggle roll, sometimes a huge win), or the *Sell* button in 🎒 Stash while near him. |
 | Upgrade | **E** on the green board at your cart: Cart → Stall (₹500) → Shop (₹5,000). |
 | Defend | Buy a padlock (₹200, thieves need 3 tries) and hire the **Guard Cow** (₹400, blocks 70% of snatches). |
@@ -37,7 +37,7 @@ Edits you make in the repo show up in Studio live while Rojo is connected.
 
 World extras: wandering cows (and a rare **Golden Cow** that gives a Rare+ item), the **Goods River** (fish out floating sacks and crates; every 4th catch is Rare+), the **Kabadi Scrapyard** (every 5th dig is Rare+), **Mr. Poopsie** (a silly poop-emoji mascot who coughs up items when squeezed), whoopee cushions, and a timed boss: **River Raja**, a four-armed fish-man with a trident, rises from the Goods River (countdown announced), roams for 5 minutes, splashes players with his trident, and drops a Golden Pearl that everyone fights over. Hit him with chappals (F) and puri (G) to defeat him early. First one arrives about 3 minutes after the server starts (`Config.EVENT_*`).
 
-Look: lanes lined with stalls, ~300 shacks and chawl apartment blocks with alleys to hide in, heavy smog with chimney and cooking smoke (visual only), thousands of bits of litter, a winding murky Goods River full of floating goods and debris, and 150+ junk piles in 8 varieties (about a third are diggable, the rest are scenery). NPCs are real animated R15 characters colored procedurally; everything is built from Roblox's built-in materials, so no outside assets or Toolbox models are used.
+Look (see TEXTURES.md for upgrading to CC0 PBR textures; in Studio also set Lighting Technology = Future and Workspace StreamingEnabled = true): enterable shacks and apartment blocks, DIY stick-and-scrap shanties (some super cramped), a leaning run-down mega tower with a client-side sway, a river that wraps around home, lanes lined with stalls, ~300 shacks and chawl apartment blocks with alleys to hide in, heavy smog with chimney and cooking smoke (visual only), thousands of bits of litter, a winding murky Goods River full of floating goods and debris, and 150+ junk piles in 8 varieties (about a third are diggable, the rest are scenery). NPCs are real animated R15 characters colored procedurally; everything is built from Roblox's built-in materials, so no outside assets or Toolbox models are used.
 
 People: ~130 animated R15 NPCs with dozens of mix-and-match looks (builds from thin to very heavy, turbans, beards, dreads, saris, dhotis, vests, kurtas; everyone is always covered). Roles: vendors, shopkeepers in 6 real shops (including scammy Lucky Dabba mystery boxes), haggling shoppers, neighbors asking for coins, pickpockets, shakedown thugs in gangs (pay with E, or scare them with a chappal), and quiet sadhus as respectful background. NPC chat bubbles are rare (max 2 at once) and only show when you're close. Far-away NPCs stop animating to keep things fast.
 
