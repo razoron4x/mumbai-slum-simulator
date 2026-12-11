@@ -80,7 +80,7 @@ end
 UI.fitScale = fitScale
 
 -- ===== rupee counter and rank ribbon (top left) =====
-local wallet = make("Frame", { Name = "Wallet", Size = UDim2.fromOffset(206, 44), Position = UDim2.fromOffset(34, 12), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, gui)
+local wallet = make("Frame", { Name = "Wallet", Size = UDim2.fromOffset(206, 44), Position = UDim2.fromOffset(232, 8), BackgroundColor3 = WHITE, BorderSizePixel = 0 }, gui)
 Kit.corner(wallet, UDim.new(0.5, 0))
 make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(44, 48, 112), C(18, 16, 48)) }, wallet)
 Kit.stroke(wallet, 3.5)
@@ -88,7 +88,7 @@ local walletIcon = Kit.art(wallet, "item:rupees", "₹", { Size = UDim2.fromOffs
 local walletScale = make("UIScale", { Scale = 1 }, walletIcon)
 local rupeeLabel = Kit.text(wallet, { Size = UDim2.new(1, -52, 1, -6), Position = UDim2.fromOffset(42, 2), Text = "₹0", TextColor3 = C(140, 255, 130), TextXAlignment = Enum.TextXAlignment.Left, Outline = 3, ZIndex = 3 })
 Kit.fit(rupeeLabel, 30, 14)
-local rank = make("Frame", { Name = "Rank", Size = UDim2.fromOffset(176, 22), Position = UDim2.fromOffset(50, 60), BackgroundColor3 = WHITE, BorderSizePixel = 0, Rotation = -1.5 }, gui)
+local rank = make("Frame", { Name = "Rank", Size = UDim2.fromOffset(176, 22), Position = UDim2.fromOffset(50, 62), BackgroundColor3 = WHITE, BorderSizePixel = 0, Rotation = -1.5 }, gui)
 Kit.corner(rank, 6)
 Kit.fill(rank, "yellow", true)
 Kit.stroke(rank, 3)
@@ -505,7 +505,7 @@ function UI.payout(amount, label)
 		local t1 = 0.25 + math.random() * 0.2
 		Kit.tween(coin, t1, { Position = mid, Rotation = math.random(-90, 90) })
 		task.delay(t1 + 0.1 + math.random() * 0.2, function()
-			Kit.tween(coin, 0.45, { Position = UDim2.fromOffset(30, 20), Size = UDim2.fromOffset(18, 18) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			Kit.tween(coin, 0.45, { Position = UDim2.fromOffset(226, 16), Size = UDim2.fromOffset(18, 18) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end)
 		Debris:AddItem(coin, 1.3)
 	end

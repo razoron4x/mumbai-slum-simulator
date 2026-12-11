@@ -518,7 +518,7 @@ task.spawn(function()
 				local d = (hrp.Position - pointerBase).Magnitude
 				pointerPart.Position = pointerBase + Vector3.new(0, math.sin(os.clock() * 3) * 1.5, 0)
 				pointerText.Text = ("%s\n%dm ▼"):format(pointerText:GetAttribute("Label") or "", math.floor(d))
-				pointerGui.Enabled = d > 12
+				pointerGui.Enabled = d > 12 and not lp:GetAttribute("Cinematic")
 			end
 		end
 	end

@@ -4,6 +4,7 @@
 -- purple, gold) until it reaches the prize's rarity, everything collapses into one point, the world
 -- freezes for a beat, and it bursts into the reveal. Rarer prize = more breakthroughs = a bigger show.
 -- Everything is client-side and temporary; the server already decided the prize.
+local StarterGui = game:GetService("StarterGui")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -85,6 +86,10 @@ local function setup(info)
 			table.insert(ctx.hidden, g)
 		end
 	end
+	lp:SetAttribute("Cinematic", true)
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, false)
+	end)
 	local sign = info.id and workspace:FindFirstChild("Banner_" .. info.id)
 	if sign then
 		for _, d in sign:GetDescendants() do
@@ -162,6 +167,10 @@ local function teardown(ctx, instant)
 	end
 	ctx.fx:Destroy()
 	ctx.gui:Destroy()
+	lp:SetAttribute("Cinematic", nil)
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, true)
+	end)
 	for _, g in ctx.hidden do
 		if g.Parent then
 			g.Enabled = true
@@ -422,7 +431,7 @@ local function recolor(ctx, tier)
 	end
 	local g = ctx.grade
 	Fx.tween(g.cc, 0.3, { TintColor = WHITE:Lerp(main, 0.1 + 0.03 * tier), Saturation = 0.06 * tier, Contrast = 0.05 + 0.03 * tier, Brightness = -0.04 - 0.02 * tier })
-	Fx.tween(g.bloom, 0.3, { Intensity = 0.5 + 0.22 * tier, Threshold = 1.05 - 0.05 * tier })
+	Fx.tween(g.bloom, 0.3, { Intensity = 0.35 + 0.1 * tier, Threshold = 1.3 - 0.05 * tier })
 end
 
 -- the aura breaks through to the next rarity
@@ -850,8 +859,8 @@ local function round(ctx, info, label)
 	local g = ctx.grade
 	g.cc.Saturation, g.cc.Contrast, g.cc.Brightness = 0.1 * tier, 0.1, 0
 	Fx.tween(g.cc, 0.8, { Brightness = -0.06, Contrast = 0.12, Saturation = 0.08 * tier, TintColor = WHITE:Lerp(main, 0.16) })
-	g.bloom.Intensity = 2.2
-	Fx.tween(g.bloom, 0.9, { Intensity = 0.7 + 0.2 * tier })
+	g.bloom.Intensity = 1.3
+	Fx.tween(g.bloom, 0.9, { Intensity = 0.45 + 0.08 * tier })
 	Fx.flash(ctx.gui, WHITE, tier >= 3 and 1 or 0.75, 0.35 + 0.16 * tier, 9)
 	Fx.shake(0.35 + 0.4 * tier, 0.5 + 0.12 * tier)
 	ctx.camNow.fov = 40
