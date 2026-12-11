@@ -7,6 +7,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local UI = require(script.Parent.UI)
+local Kit = require(script.Parent.Kit)
 
 local lp = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -41,20 +42,23 @@ end
 
 local function corner(p, r)
 	make("UICorner", { CornerRadius = UDim.new(0, r or 10) }, p)
+	if (p:IsA("Frame") or p:IsA("TextBox")) and not p:FindFirstChildOfClass("UIStroke") then
+		Kit.stroke(p, 2.5)
+	end
 end
 local function label(parent, props)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
 	props.Font = props.Font or Enum.Font.FredokaOne
 	props.TextScaled = props.TextScaled == nil and true or props.TextScaled
 	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
-	return make("TextLabel", props, parent)
+	local l = make("TextLabel", props, parent)
+	Kit.outline(l, 2)
+	return l
 end
 local function button(parent, txt, size, pos, color, onClick)
-	local b = make("TextButton", { Size = size, Position = pos, BackgroundColor3 = color or C(230, 130, 40), Text = txt, Font = Enum.Font.FredokaOne, TextSize = 18, TextColor3 = Color3.new(1, 1, 1), AutoButtonColor = true }, parent)
-	corner(b, 10)
-	if onClick then
-		b.Activated:Connect(onClick)
-	end
+	local b = Kit.button(parent, txt, size, color or C(235, 140, 40), onClick)
+	b.Position = pos
+	b.TextSize = 18
 	return b
 end
 local allPanels = {}
@@ -71,9 +75,15 @@ local function registerPanel(f)
 	end)
 end
 local function panel(w, h)
-	local f = make("Frame", { Size = UDim2.fromOffset(w, h), Position = UDim2.new(0.5, -w / 2, 0.5, -h / 2), BackgroundColor3 = C(34, 28, 24), BackgroundTransparency = 0.05, Visible = false }, gui)
-	corner(f, 16)
-	make("UIStroke", { Color = C(255, 190, 90), Thickness = 2 }, f)
+	local f = make("Frame", { Size = UDim2.fromOffset(w, h), Position = UDim2.new(0.5, -w / 2, 0.5, -h / 2), BackgroundColor3 = Color3.new(1, 1, 1), Visible = false }, gui)
+	make("UICorner", { CornerRadius = UDim.new(0, 18) }, f)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(46, 54, 132), C(22, 20, 62)) }, f)
+	Kit.stroke(f, 5)
+	local band = make("Frame", { Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, f)
+	make("UICorner", { CornerRadius = UDim.new(0, 16) }, band)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 180, 70), C(235, 110, 30), C(190, 70, 20)) }, band)
+	Kit.stroke(band, 4)
+	Kit.gloss(band, UDim.new(0, 12))
 	-- only one big panel open at a time (stops overlapping windows)
 	table.insert(allPanels, f)
 	f:GetPropertyChangedSignal("Visible"):Connect(function()

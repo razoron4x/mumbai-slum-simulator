@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Icons = require(ReplicatedStorage.Shared.Icons)
 local UI = require(script.Parent.UI)
 local Anim = require(script.Parent.Anim)
+local Kit = require(script.Parent.Kit)
 
 local lp = Players.LocalPlayer
 local C = Color3.fromRGB
@@ -58,22 +59,8 @@ local function sfx(id, vol, speed)
 end
 
 -- ===== icon tile used on 3D cards and UI (image if one was uploaded, else a built tile with the emoji)
-function SpinFx.iconTile(parent, iconKey, emoji, tier, size)
-	local id = Icons.get(iconKey)
-	local col = TIER_COLOR[tier or 1]
-	local frame = make("Frame", { Size = size or UDim2.fromScale(1, 1), BackgroundColor3 = TIER_DARK[tier or 1], BorderSizePixel = 0 }, parent)
-	make("UICorner", { CornerRadius = UDim.new(0.18, 0) }, frame)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(TIER_DARK[tier or 1]:Lerp(Color3.new(1, 1, 1), 0.18), TIER_DARK[tier or 1]:Lerp(Color3.new(0, 0, 0), 0.35)) }, frame)
-	make("UIStroke", { Color = col, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, frame)
-	-- soft glow disc behind the art
-	local glow = make("Frame", { Size = UDim2.fromScale(0.7, 0.7), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = col, BackgroundTransparency = 0.78, BorderSizePixel = 0 }, frame)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, glow)
-	if id then
-		make("ImageLabel", { Size = UDim2.fromScale(0.86, 0.86), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Image = id, ScaleType = Enum.ScaleType.Fit }, frame)
-	else
-		make("TextLabel", { Size = UDim2.fromScale(0.8, 0.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Text = emoji or "?", TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, frame)
-	end
-	return frame
+function SpinFx.iconTile(parent, iconKey, emoji, tier, size, count)
+	return Kit.tile(parent, iconKey, emoji, tier, size, count)
 end
 
 local function ease(u)
@@ -525,8 +512,8 @@ local function revealCard(ctx, info, label)
 
 	local card = make("Frame", { Size = UDim2.fromOffset(310, 400), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.47), BackgroundColor3 = TIER_DARK[tier], ClipsDescendants = true, ZIndex = 12 }, root)
 	make("UICorner", { CornerRadius = UDim.new(0, 20) }, card)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(TIER_DARK[tier]:Lerp(Color3.new(1, 1, 1), 0.12), TIER_DARK[tier]:Lerp(Color3.new(0, 0, 0), 0.55)) }, card)
-	local stroke = make("UIStroke", { Color = col, Thickness = 4 }, card)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(col:Lerp(TIER_DARK[tier], 0.35), TIER_DARK[tier]:Lerp(Color3.new(0, 0, 0), 0.35)) }, card)
+	local stroke = make("UIStroke", { Color = Kit.INK, Thickness = 6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
 	local sc = make("UIScale", { Scale = 0.05 }, card)
 	card.Rotation = -12
 	TweenService:Create(sc, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -535,10 +522,8 @@ local function revealCard(ctx, info, label)
 	-- ribbon
 	local ribbon = make("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 13 }, card)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(col, 0.35), col:Lerp(Color3.new(0, 0, 0), 0.25)) }, ribbon)
-	make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = TIER_WORD[tier], TextColor3 = tier == 1 and C(40, 40, 50) or Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextSize = 28, ZIndex = 14 }, ribbon)
-	if tier >= 2 then
-		make("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1.5, Transparency = 0.5 }, ribbon:FindFirstChildOfClass("TextLabel"))
-	end
+	Kit.text(ribbon, { Size = UDim2.fromScale(1, 1), Text = TIER_WORD[tier], TextSize = 30, TextScaled = false, ZIndex = 14, Outline = 3.5 })
+	Kit.stroke(ribbon, 4)
 
 	-- art plate
 	local plate = make("Frame", { Size = UDim2.fromOffset(210, 210), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 66), BackgroundTransparency = 1, ZIndex = 13 }, card)
@@ -554,10 +539,9 @@ local function revealCard(ctx, info, label)
 		TweenService:Create(glyph, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.fromScale(0.5, 0.46) }):Play()
 	end
 
-	local name = make("TextLabel", { Size = UDim2.new(1, -28, 0, 70), Position = UDim2.fromOffset(14, 290), BackgroundTransparency = 1, Text = label, TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.FredokaOne, TextScaled = true, TextWrapped = true, ZIndex = 14 }, card)
-	make("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 2, Transparency = 0.4 }, name)
+	local name = Kit.text(card, { Size = UDim2.new(1, -28, 0, 70), Position = UDim2.fromOffset(14, 290), Text = label, TextScaled = true, TextWrapped = true, ZIndex = 14, Outline = 3 })
 	make("UITextSizeConstraint", { MaxTextSize = 32, MinTextSize = 16 }, name)
-	local sub = make("TextLabel", { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 366), BackgroundTransparency = 1, Text = Config.Rarities[TIER_NAMES[tier]].reveal, TextColor3 = col, Font = Enum.Font.GothamBold, TextSize = 15, ZIndex = 14 }, card)
+	Kit.text(card, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 366), Text = Config.Rarities[TIER_NAMES[tier]].reveal, TextColor3 = Color3.new(1, 1, 1), TextScaled = false, TextSize = 16, ZIndex = 14, Outline = 2 })
 
 	-- shine sweep
 	local shine = make("Frame", { Size = UDim2.fromOffset(70, 520), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(-0.3, 0, 0.5, 0), Rotation = 20, BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 15 }, card)
@@ -571,7 +555,7 @@ local function revealCard(ctx, info, label)
 		end
 	end)
 	if tier >= 3 then
-		TweenService:Create(stroke, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 8 }):Play()
+		TweenService:Create(stroke, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 9 }):Play()
 	end
 
 	local hint = make("TextLabel", { Size = UDim2.fromOffset(300, 26), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.47, 215), BackgroundTransparency = 1, Text = "TAP TO CONTINUE", TextColor3 = C(235, 235, 235), TextTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 16, ZIndex = 14 }, root)

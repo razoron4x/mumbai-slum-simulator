@@ -27,6 +27,9 @@ end
 
 local function corner(parent, r)
 	make("UICorner", { CornerRadius = UDim.new(0, r or 10) }, parent)
+	if (parent:IsA("Frame") or parent:IsA("TextButton")) and not parent:FindFirstChildOfClass("UIStroke") then
+		make("UIStroke", { Color = Color3.fromRGB(14, 10, 28), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round }, parent)
+	end
 end
 
 local function text(parent, props)
@@ -34,7 +37,9 @@ local function text(parent, props)
 	props.Font = props.Font or Enum.Font.FredokaOne
 	props.TextScaled = props.TextScaled == nil and true or props.TextScaled
 	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
-	return make("TextLabel", props, parent)
+	local l = make("TextLabel", props, parent)
+	make("UIStroke", { Color = Color3.fromRGB(14, 10, 28), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, LineJoinMode = Enum.LineJoinMode.Round }, l)
+	return l
 end
 
 -- master SFX volume (0..1). Default is quiet; the Volume button cycles it.

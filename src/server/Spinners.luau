@@ -200,6 +200,21 @@ local function panelData(id, player)
 		methods = armsMethods, id = id, kind = d.kind, title = title, cost = Config.SPIN_COST, currency = "tickets", odds = oddsFor(d.kind, player, nil), have = State.count(player, "bazaar_ticket"), note = "Bazaar Tickets are found in loot bags and never sold for Robux." .. (blessed and " 🪔 Temple blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or "") }
 end
 
+local TIER_COL = { Color3.fromRGB(235, 235, 245), Color3.fromRGB(90, 225, 110), Color3.fromRGB(70, 165, 255), Color3.fromRGB(190, 90, 255), Color3.fromRGB(255, 196, 40) }
+local TIER_DK = { Color3.fromRGB(120, 122, 150), Color3.fromRGB(28, 140, 60), Color3.fromRGB(24, 80, 190), Color3.fromRGB(100, 36, 170), Color3.fromRGB(200, 120, 10) }
+local INK = Color3.fromRGB(14, 10, 28)
+local function sg(class, props, parent)
+	local i = Instance.new(class)
+	for k, v in props do
+		i[k] = v
+	end
+	i.Parent = parent
+	return i
+end
+local function inkStroke(parent, t, mode)
+	return sg("UIStroke", { Color = INK, Thickness = t, ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round }, parent)
+end
+
 function Spinners.banner(pos, kind, id)
 	local list = pool(kind)
 	local total = 0
@@ -211,46 +226,37 @@ function Spinners.banner(pos, kind, id)
 	post.Anchored = true
 	post.Size = Vector3.new(12, 9, 0.6)
 	post.Position = pos + Vector3.new(0, 7.5, 5)
-	post.Material = Enum.Material.Fabric
-	post.Color = Color3.fromRGB(35, 25, 60)
+	post.Material = Enum.Material.SmoothPlastic
+	post.Color = Color3.fromRGB(30, 28, 80)
 	post.Parent = workspace
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Back
-	gui.CanvasSize = Vector2.new(480, 360)
-	gui.Parent = post
-	local face2 = Instance.new("SurfaceGui")
-	face2.Face = Enum.NormalId.Front
-	face2.CanvasSize = Vector2.new(480, 360)
-	face2.Parent = post
-	for _, g in { gui, face2 } do
-		local t = Instance.new("TextLabel")
-		t.Size = UDim2.new(1, 0, 0, 56)
-		t.BackgroundTransparency = 1
-		t.Text = TITLES[kind]
-		t.TextScaled = true
-		t.Font = Enum.Font.FredokaOne
-		t.TextColor3 = Color3.fromRGB(255, 220, 120)
-		t.Parent = g
-		local lines = {}
-		local sorted = table.clone(list)
-		table.sort(sorted, function(a, b)
-			return a.weight > b.weight
-		end)
-		for i = 1, math.min(7, #sorted) do
-			local label = prizeInfo(sorted[i])
-			table.insert(lines, ("%s  %.1f%%"):format(label, sorted[i].weight / total * 100))
+	local sorted = table.clone(list)
+	table.sort(sorted, function(a, b)
+		return a.weight < b.weight
+	end)
+	for _, face in { Enum.NormalId.Back, Enum.NormalId.Front } do
+		local g = sg("SurfaceGui", { Face = face, CanvasSize = Vector2.new(600, 450), LightInfluence = 0, Brightness = 1.2 }, post)
+		local body = sg("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, g)
+		sg("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(56, 70, 170), Color3.fromRGB(26, 24, 78)) }, body)
+		inkStroke(body, 12)
+		local head = sg("Frame", { Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, body)
+		sg("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 200, 80), Color3.fromRGB(235, 110, 30), Color3.fromRGB(190, 70, 20)) }, head)
+		inkStroke(head, 8)
+		local t = sg("TextLabel", { Size = UDim2.new(1, -30, 1, -14), Position = UDim2.fromOffset(15, 7), BackgroundTransparency = 1, Text = string.gsub(TITLES[kind], "^[^%w]+", ""), TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, head)
+		sg("UIStroke", { Color = INK, Thickness = 5, LineJoinMode = Enum.LineJoinMode.Round }, t)
+		local grid = sg("Frame", { Size = UDim2.new(1, -40, 1, -130), Position = UDim2.fromOffset(20, 108), BackgroundTransparency = 1 }, body)
+		sg("UIGridLayout", { CellSize = UDim2.fromOffset(128, 150), CellPadding = UDim2.fromOffset(14, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, grid)
+		for i = 1, math.min(8, #sorted) do
+			local e = sorted[i]
+			local tier = tierOf(e)
+			local _, em = prizeInfo(e)
+			local cell = sg("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = i }, grid)
+			sg("UICorner", { CornerRadius = UDim.new(0, 14) }, cell)
+			sg("UIGradient", { Rotation = 90, Color = ColorSequence.new(TIER_COL[tier]:Lerp(TIER_DK[tier], 0.3), TIER_DK[tier]) }, cell)
+			inkStroke(cell, 6)
+			sg("TextLabel", { Size = UDim2.new(1, 0, 0, 90), Position = UDim2.fromOffset(0, 8), BackgroundTransparency = 1, Text = em, TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, cell)
+			local pct = sg("TextLabel", { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 102), BackgroundTransparency = 1, Text = ("%.1f%%"):format(e.weight / total * 100), TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1) }, cell)
+			sg("UIStroke", { Color = INK, Thickness = 4, LineJoinMode = Enum.LineJoinMode.Round }, pct)
 		end
-		local b = Instance.new("TextLabel")
-		b.Size = UDim2.new(1, -20, 1, -64)
-		b.Position = UDim2.fromOffset(10, 60)
-		b.BackgroundTransparency = 1
-		b.Text = table.concat(lines, "\n")
-		b.TextSize = 24
-		b.Font = Enum.Font.GothamBold
-		b.TextXAlignment = Enum.TextXAlignment.Left
-		b.TextYAlignment = Enum.TextYAlignment.Top
-		b.TextColor3 = Color3.new(1, 1, 1)
-		b.Parent = g
 	end
 	for _, dx in { -5.5, 5.5 } do
 		local leg = Instance.new("Part")
