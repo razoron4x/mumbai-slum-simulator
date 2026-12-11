@@ -452,6 +452,11 @@ local hotKey = ""
 function refreshHotbar(force)
 	local ids = {}
 	for _, id in sortedIds(UI.state.items) do
+		if Config.Items[id].knife then
+			table.insert(ids, id)
+		end
+	end
+	for _, id in sortedIds(UI.state.items) do
 		if Config.Items[id].use then
 			table.insert(ids, id)
 		end
@@ -507,7 +512,12 @@ function refreshHotbar(force)
 		keyBadge(b, tostring(n))
 		squash(b)
 		local function use()
-			R.Eat:FireServer(id)
+			if def.knife then
+				-- a weapon slot swings it
+				R.Melee:FireServer(Players.LocalPlayer:GetMouse().Hit.Position)
+			else
+				R.Eat:FireServer(id)
+			end
 		end
 		b.Activated:Connect(use)
 		slotPress[n] = use

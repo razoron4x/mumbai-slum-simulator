@@ -193,6 +193,11 @@ local function teardown(ctx, instant)
 			end
 		end
 	end
+	for part in ctx.occluders or {} do
+		if part.Parent then
+			part.LocalTransparencyModifier = 0
+		end
+	end
 	if ctx.sign and ctx.sign.Parent then
 		for _, d in ctx.sign:GetDescendants() do
 			if d:IsA("BasePart") then
@@ -283,6 +288,39 @@ local function frame(ctx, dt)
 						end
 					end
 				end
+			end
+		end
+	end
+
+	-- stall posts, awnings and walls that stand between the camera and the dealer fade out of the shot
+	ctx.occT = (ctx.occT or 1) + dt
+	if ctx.occT > 0.25 then
+		ctx.occT = 0
+		ctx.occluders = ctx.occluders or {}
+		local target = ctx.base + Vector3.new(0, ctx.bodyH + 2, 0)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local skipList = { ctx.fx }
+		if ctx.dealer then
+			table.insert(skipList, ctx.dealer)
+		end
+		if lp.Character then
+			table.insert(skipList, lp.Character)
+		end
+		for part in ctx.occluders do
+			table.insert(skipList, part)
+		end
+		params.FilterDescendantsInstances = skipList
+		for _, aim in { target, ctx.base + Vector3.new(0, ctx.bodyH * 0.5, 0) } do
+			for _ = 1, 6 do
+				local hit = workspace:Raycast(pos, aim - pos, params)
+				local part = hit and hit.Instance
+				if not part or not part:IsA("BasePart") or part:IsA("Terrain") then
+					break
+				end
+				ctx.occluders[part] = true
+				part.LocalTransparencyModifier = 1
+				params:AddToFilter(part)
 			end
 		end
 	end
