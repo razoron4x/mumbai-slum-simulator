@@ -126,8 +126,8 @@ local function buildScrapyard(world)
 	Util.billboard(hub, "KABADI SCRAPYARD\nDig for treasure!", { y = 6, w = 300, h = 60, color = Color3.fromRGB(255, 230, 120), maxDist = 120 })
 	pile.Parent = workspace
 	local digs, cd = {}, perPlayerCooldown(Config.DIG_COOLDOWN)
-	Util.prompt(hub, "Dig through scrap", "Every " .. Config.DIG_JACKPOT_EVERY .. "th dig finds something RARE", { hold = 1.2, dist = 14 }).Triggered:Connect(function(player)
-		if not cd(player) then
+	Util.prompt(hub, "Dig through scrap", "Every " .. Config.DIG_JACKPOT_EVERY .. "th dig finds something RARE", { hold = 1.2, dist = 14, pickup = true }).Triggered:Connect(function(player)
+		if not Util.canGrab(player, hub) or not cd(player) then
 			return
 		end
 		digs[player] = (digs[player] or 0) + 1

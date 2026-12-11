@@ -170,9 +170,9 @@ local function river(map)
 				if rng:NextNumber() < KNIFE_CHANCE and Config.Items.rusty_knife then
 					part:SetAttribute("Knife", true)
 					Util.billboard(part, "🔪 something shiny...", { y = 2.2, w = 170, h = 24, color = C(230, 240, 255), maxDist = 30 })
-					local pp = Util.prompt(part, "Grab", "Rusty knife", { hold = 0.6, dist = 12 })
+					local pp = Util.prompt(part, "Grab", "Rusty knife", { hold = 0.6, dist = 12, pickup = true })
 					pp.Triggered:Connect(function(player)
-						if not part.Parent then
+						if not part.Parent or not Util.canGrab(player, part) then
 							return
 						end
 						part:Destroy()

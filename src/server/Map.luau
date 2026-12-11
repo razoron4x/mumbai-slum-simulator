@@ -32,7 +32,7 @@ local function makeBag(folder, pos)
 	Util.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 1.1, 1.1), Color = black, Material = Enum.Material.SmoothPlastic, CanCollide = false, CFrame = sack.CFrame * CFrame.new(0, 1.85, 0) }, m) -- knotted top
 	Util.part({ Size = Vector3.new(0.12, 0.9, 0.12), Color = black, CanCollide = false, CFrame = sack.CFrame * CFrame.new(0.35, 2.4, 0) * CFrame.Angles(0, 0, 0.5) }, m)
 	Util.billboard(sack, "GARBAGE BAG", { y = 2.6, w = 140, h = 30, color = Color3.fromRGB(255, 235, 150), maxDist = 14 })
-	Util.prompt(sack, "Open Bag", "Garbage Bag (free!)", { hold = 0.4, dist = 8 })
+	Util.prompt(sack, "Open Bag", "Garbage Bag (free!)", { hold = 0.4, dist = 8, pickup = true })
 	m.PrimaryPart = sack
 	m.Parent = folder
 	return m
