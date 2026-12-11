@@ -778,6 +778,20 @@ function Landmarks.init(map)
 	if Districts.maze then
 		table.insert(dests, Vector3.new((Districts.maze.x1 + Districts.maze.x2) / 2, 0, Districts.maze.z1 + 10))
 	end
+	for _, f in Landmarks.factories or {} do
+		table.insert(dests, f.pos)
+	end
+	local gz = Landmarks.gullyZone or (pcall(function() return require(script.Parent.Gully).zone end) and require(script.Parent.Gully).zone)
+	if gz and gz.x1 then
+		table.insert(dests, Vector3.new((gz.x1 + gz.x2) / 2, 0, (gz.z1 + gz.z2) / 2))
+	end
+	table.insert(dests, Vector3.new(55, 0, -175)) -- kabadi scrapyard
+	table.insert(dests, Vector3.new(175, 0, 150)) -- the run-down tower
+	for _, t in Landmarks.temples do
+		if t.size ~= "large" and t.pos then
+			table.insert(dests, t.pos)
+		end
+	end
 	guarded(mainPaths, folder, rng, dests)
 
 	-- extra call-centre towers
