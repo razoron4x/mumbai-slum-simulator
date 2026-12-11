@@ -51,9 +51,8 @@ function Aqi.init(map)
 	if mz then
 		add("MazeDistrict", 2, 300, mz.x1, mz.x2, mz.z1, mz.z2)
 	end
-	local f = Landmarks.factory
-	if f then
-		add("FactoryBelt", 3, 450, f.pos.X - 85, f.pos.X + 85, f.pos.Z - 85, f.pos.Z + 85)
+	for i, f in Landmarks.factories or {} do
+		add("FactoryBelt" .. i, 3, 450, f.pos.X - 85, f.pos.X + 85, f.pos.Z - 85, f.pos.Z + 85)
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "AqiZones"

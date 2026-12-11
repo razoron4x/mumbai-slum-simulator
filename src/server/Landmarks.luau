@@ -1,6 +1,7 @@
 -- Landmarks placed before the neighbourhood so the rest of the district leaves room for them:
 -- temples (1 large, 3 small shrines; respectful: no figures, just architecture, lamps and bells),
 -- statues of FICTIONAL politicians (garlanded, pigeons) in the plaza, and a few extra call-centre towers.
+local CollectionService = game:GetService("CollectionService")
 local Util = require(script.Parent.Util)
 local Extras = require(script.Parent.Extras)
 local Neighborhood = require(script.Parent.Neighborhood)
@@ -305,13 +306,13 @@ end
 
 -- ===== the polluting factory: dumps sewage into the river and belches smoke, workers inside =====
 Landmarks.factory = nil
-local function factory(parent, rng)
+local function factory(parent, rng, lo, hi, name)
 	local pts = Extras.riverPath()
 	local W = Extras.RIVER_W
 	-- find open ground on a riverbank 40-60 studs from the water, north reach
 	local fx, fz, nx, nz
 	for _ = 1, 200 do
-		local i = rng:NextInteger(#pts - 50, #pts - 8)
+		local i = rng:NextInteger(lo or (#pts - 50), hi or (#pts - 8))
 		local p, q = pts[i], pts[i + 1]
 		local tan = (q - p).Unit
 		local sd = rng:NextNumber() < 0.5 and -1 or 1
@@ -333,7 +334,7 @@ local function factory(parent, rng)
 		return
 	end
 	local model = Instance.new("Model")
-	model.Name = "RajuChemicalWorks"
+	model.Name = name or "RajuChemicalWorks"
 	-- face the river: local -Z (front) points toward the water
 	local cf = CFrame.lookAt(Vector3.new(fx, 0, fz), Vector3.new(fx - nx, 0, fz - nz))
 	local function P(props, lcf)
@@ -392,7 +393,7 @@ local function factory(parent, rng)
 	end
 	-- sign over the door
 	local sign = P({ Name = "Sign", Size = Vector3.new(22, 3.2, 0.5), Color = C(30, 34, 40), Material = Enum.Material.SmoothPlastic }, CFrame.new(0, h + 3.5, -d / 2 - 1))
-	Util.billboard(sign, "RAJU CHEMICAL WORKS ✅ Totally Compliant", { y = 0, w = 380, h = 50, color = C(255, 230, 120), maxDist = 190 })
+	Util.billboard(sign, name and "SHETTY DYEING MILLS - Fully Certified" or "RAJU CHEMICAL WORKS - Fully Certified", { y = 0, w = 380, h = 50, color = C(255, 230, 120), maxDist = 190 })
 	-- outflow: a big raised pipe runs from the wall over the channel wall and spews sewage into the water
 	local dist = Extras.riverDist(fx, fz)
 	local run = math.max(dist - W / 2 + 0.5 - (d / 2 + 0.7), 6)
@@ -429,7 +430,9 @@ local function factory(parent, rng)
 	end
 	model.Parent = parent
 	Neighborhood.addRect(fx, fz, w + 6, d + 6)
-		Landmarks.factory = { pos = Vector3.new(fx, 0, fz) }
+		Landmarks.factory = Landmarks.factory or { pos = Vector3.new(fx, 0, fz) }
+	Landmarks.factories = Landmarks.factories or {}
+	table.insert(Landmarks.factories, { pos = Vector3.new(fx, 0, fz) })
 end
 
 -- Clear spot for gameplay buildings that other modules place after the neighbourhood exists. Reserves the footprint.
@@ -444,6 +447,262 @@ function Landmarks.place(half, rmin, rmax, fallback)
 	end
 	Neighborhood.addRect(x, z, half * 2, half * 2)
 	return Vector3.new(x, 0, z)
+end
+
+-- ===== the Grand Mandir: Nagara-style sandstone temple in the spirit of the new Ayodhya mandir (architecture only) =====
+local PINK, PINK2, CREAM = C(224, 168, 148), C(206, 150, 132), C(238, 216, 188)
+local function grandMandir(parent, rng, x, z)
+	local model = Instance.new("Model")
+	model.Name = "GrandMandir"
+	model.Parent = parent
+	local base = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(0, 0, 0)) -- front (-z local) faces the plaza
+	local function P(props, ox, oy, oz)
+		props.CFrame = base * CFrame.new(ox, oy, oz)
+		return Util.part(props, model)
+	end
+	local function pillar(ox, oy, oz, h)
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 1.3, 1.3), Color = PINK, Material = Enum.Material.Sandstone }, ox, oy + h / 2, oz).CFrame = base * CFrame.new(ox, oy + h / 2, oz) * CFrame.Angles(0, 0, math.rad(90))
+		P({ Size = Vector3.new(2.2, 0.7, 2.2), Color = CREAM, Material = Enum.Material.Marble }, ox, oy + 0.35, oz)
+		P({ Size = Vector3.new(2.4, 0.9, 2.4), Color = PINK2, Material = Enum.Material.Sandstone }, ox, oy + h + 0.45, oz)
+	end
+	-- three-tier plinth and a wide front stair
+	local sizes = { { 52, 88 }, { 48, 84 }, { 44, 80 } }
+	for i, sz in sizes do
+		P({ Name = "Plinth", Size = Vector3.new(sz[1], 2, sz[2]), Color = i == 2 and CREAM or PINK, Material = Enum.Material.Sandstone }, 0, 1 + (i - 1) * 2, 0)
+	end
+	for k = 1, 10 do
+		P({ Name = "Step", Size = Vector3.new(24, 0.6 * k, 1.7), Color = CREAM, Material = Enum.Material.Marble }, 0, 0.3 * k, -40 - (11 - k) * 1.7 + 0.8)
+	end
+	local fy = 6
+	-- five mandapas front to back, each with a rising pyramid roof, then the sanctum
+	local zc = { -30, -14, 2, 18 }
+	for i, mz in zc do
+		local ph = 9 + i * 1.5
+		for _, sx in { -9, -3, 3, 9 } do
+			pillar(sx, fy, mz - 5, ph)
+			pillar(sx, fy, mz + 5, ph)
+		end
+		P({ Name = "MandapRoof", Size = Vector3.new(24, 1, 13.5), Color = PINK2, Material = Enum.Material.Sandstone }, 0, fy + ph + 1.4, mz)
+		local ty = fy + ph + 1.9
+		local tiers = 2 + i
+		for t = 1, tiers do
+			local k = 1 - (t - 1) / (tiers + 1)
+			P({ Name = "Samvarana", Size = Vector3.new(21 * k, 1.8, 11 * k), Color = t % 2 == 0 and CREAM or PINK, Material = Enum.Material.Sandstone }, 0, ty + (t - 0.5) * 1.8, mz)
+			P({ Size = Vector3.new(21 * k + 0.6, 0.3, 11 * k + 0.6), Color = C(225, 180, 70), Material = Enum.Material.Metal }, 0, ty + t * 1.8, mz)
+		end
+		local top = ty + tiers * 1.8
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.6, 2.6), Color = CREAM, Material = Enum.Material.Marble }, 0, top + 0.5, mz).CFrame = base * CFrame.new(0, top + 0.5, mz) * CFrame.Angles(0, 0, math.rad(90))
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.4, 1.8, 1.4), Color = C(235, 190, 60), Material = Enum.Material.Metal }, 0, top + 1.8, mz)
+	end
+	-- sanctum block with a doorway and the great shikhara
+	local sz0, sh = 34, 24
+	local sw, sd = 22, 20
+	P({ Name = "SanctumBack", Size = Vector3.new(sw, sh, 1), Color = PINK, Material = Enum.Material.Sandstone }, 0, fy + sh / 2, sz0 + sd / 2)
+	for _, sx in { -1, 1 } do
+		P({ Name = "SanctumSide", Size = Vector3.new(1, sh, sd), Color = PINK, Material = Enum.Material.Sandstone }, sx * sw / 2, fy + sh / 2, sz0)
+		P({ Name = "SanctumFront", Size = Vector3.new(7.5, sh, 1), Color = PINK, Material = Enum.Material.Sandstone }, sx * 7.25, fy + sh / 2, sz0 - sd / 2)
+	end
+	P({ Size = Vector3.new(7, sh - 12, 1), Color = PINK2, Material = Enum.Material.Sandstone }, 0, fy + 12 + (sh - 12) / 2, sz0 - sd / 2)
+	P({ Name = "SanctumFloor", Size = Vector3.new(sw - 1, 0.4, sd - 1), Color = CREAM, Material = Enum.Material.Marble }, 0, fy + 0.2, sz0)
+	P({ Name = "Altar", Size = Vector3.new(8, 1.2, 4), Color = CREAM, Material = Enum.Material.Marble }, 0, fy + 0.8, sz0 + sd / 2 - 3.5)
+	local glow = P({ Name = "TempleLight", Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1), Color = C(255, 190, 80), Material = Enum.Material.Neon, CanCollide = false }, 0, fy + 7, sz0)
+	local pl = Instance.new("PointLight")
+	pl.Color = C(255, 190, 110)
+	pl.Range = 36
+	pl.Brightness = 1.3
+	pl.Parent = glow
+	-- tall curved shikhara: tapering tiers, side spires climbing it, amalaka, kalasha and a saffron flag
+	local tiers = 15
+	local ty = fy + sh
+	for t = 1, tiers do
+		local k = 1 - (t / (tiers + 1)) ^ 1.35
+		local w = (sw + 2) * k
+		P({ Name = "Shikhara", Size = Vector3.new(w, 3.4, (sd + 2) * k), Color = t % 3 == 0 and CREAM or PINK, Material = Enum.Material.Sandstone }, 0, ty + (t - 0.5) * 3.4, sz0)
+		P({ Size = Vector3.new(w + 0.5, 0.3, (sd + 2) * k + 0.5), Color = C(225, 180, 70), Material = Enum.Material.Metal }, 0, ty + t * 3.4, sz0)
+		if t % 3 == 1 and t < 11 then -- urushringa: little spires hugging the main tower
+			for _, sx in { -1, 1 } do
+				for m = 1, 3 do
+					local mk = 1 - (m - 1) / 4
+					P({ Size = Vector3.new(4.4 * mk, 2.4, 4.4 * mk), Color = m % 2 == 0 and CREAM or PINK2, Material = Enum.Material.Sandstone }, sx * (w / 2 + 1.5), ty + (t - 0.5) * 3.4 + (m - 1) * 2.2 - 2, sz0)
+				end
+			end
+		end
+	end
+	local topY = ty + tiers * 3.4
+	P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 7, 7), Color = CREAM, Material = Enum.Material.Marble }, 0, topY + 0.7, sz0).CFrame = base * CFrame.new(0, topY + 0.7, sz0) * CFrame.Angles(0, 0, math.rad(90))
+	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.4, 3.2, 2.4), Color = C(235, 190, 60), Material = Enum.Material.Metal }, 0, topY + 3, sz0)
+	P({ Size = Vector3.new(0.3, 9, 0.3), Color = C(225, 180, 70), Material = Enum.Material.Metal }, 0, topY + 7, sz0)
+	P({ Name = "Dhwaja", Size = Vector3.new(0.1, 2.6, 5.5), Color = SAFFRON, Material = Enum.Material.Fabric, CanCollide = false }, 0, topY + 10, sz0 - 3)
+	-- four corner shikharas on pedestals
+	for _, cx in { -17, 17 } do
+		for _, cz in { -34, 34 } do
+			P({ Size = Vector3.new(7, 12, 7), Color = PINK, Material = Enum.Material.Sandstone }, cx, fy + 6, cz)
+			for t = 1, 7 do
+				local k = 1 - (t - 1) / 8
+				P({ Size = Vector3.new(7 * k, 2.2, 7 * k), Color = t % 2 == 0 and CREAM or PINK2, Material = Enum.Material.Sandstone }, cx, fy + 12 + (t - 0.5) * 2.2, cz)
+			end
+			P({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 2, 1.6), Color = C(235, 190, 60), Material = Enum.Material.Metal }, cx, fy + 12 + 7 * 2.2 + 1, cz)
+		end
+	end
+	-- marigold torana over the main entrance and bells
+	for k = -3, 3 do
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1), Color = k % 2 == 0 and C(240, 150, 30) or C(250, 200, 40), Material = Enum.Material.Fabric, CanCollide = false }, k * 1.1, fy + 10.5 - math.abs(k) * 0.2, -35)
+	end
+	P({ Name = "Bell", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), Color = C(210, 160, 50), Material = Enum.Material.Metal, CanCollide = false }, 0, fy + 8, -35.5)
+	-- parkota: low sandstone boundary wall with a front gate
+	for _, e in { { 0, 56, 70, 1 }, { -35, 0, 1, 112 }, { 35, 0, 1, 112 } } do
+		P({ Name = "Parkota", Size = Vector3.new(e[3], 3.2, e[4]), Color = PINK2, Material = Enum.Material.Sandstone }, e[1], 1.6, e[2])
+	end
+	for _, sx in { -1, 1 } do
+		P({ Name = "Parkota", Size = Vector3.new(29, 3.2, 1), Color = PINK2, Material = Enum.Material.Sandstone }, sx * 20.5, 1.6, -56)
+		P({ Size = Vector3.new(2.2, 8, 2.2), Color = PINK, Material = Enum.Material.Sandstone }, sx * 6.5, 4, -56)
+	end
+	P({ Size = Vector3.new(15, 1.2, 2.2), Color = PINK, Material = Enum.Material.Sandstone }, 0, 8.4, -56)
+	local sign = P({ Size = Vector3.new(11, 1.6, 0.3), Color = C(70, 34, 22), Material = Enum.Material.Wood }, 0, 10, -56.4)
+	Util.billboard(sign, "MAHA MANDIR", { y = 1.8, w = 260, h = 40, color = C(255, 225, 150), maxDist = 220 })
+	-- the akhada: a traditional wrestling ground beside the temple grounds
+	local ax = 66
+	local ringPos = (base * CFrame.new(ax, 0.45, 0)).Position
+	local ring = Util.part({ Name = "AkhadaRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 30, 30), Color = C(204, 164, 112), Material = Enum.Material.Sand, CFrame = base * CFrame.new(ax, 0.4, 0) * CFrame.Angles(0, 0, math.rad(90)) }, model)
+	CollectionService:AddTag(ring, "ArenaRing")
+	for a = 0, 23 do
+		local ang = a / 24 * math.pi * 2
+		P({ Name = "AkhadaEdge", Size = Vector3.new(4, 1.2, 1.2), Color = PINK2, Material = Enum.Material.Sandstone }, ax + math.cos(ang) * 15.4, 0.6, math.sin(ang) * 15.4).CFrame = base * CFrame.new(ax + math.cos(ang) * 15.4, 0.6, math.sin(ang) * 15.4) * CFrame.Angles(0, -ang + math.pi / 2, 0)
+	end
+	for tier = 1, 2 do -- spectator steps all round except the temple-side entrance
+		for a = 0, 23 do
+			local ang = a / 24 * math.pi * 2
+			if math.abs(math.cos(ang) + 1) > 0.35 then
+				local r = 17.2 + tier * 2.6
+				P({ Name = "Seat", Size = Vector3.new(4.6, 1.2 * tier + 0.4, 2.6), Color = CREAM, Material = Enum.Material.Marble }, ax + math.cos(ang) * r, 0.6 * tier + 0.2, math.sin(ang) * r).CFrame = base * CFrame.new(ax + math.cos(ang) * r, 0.6 * tier + 0.2, math.sin(ang) * r) * CFrame.Angles(0, -ang + math.pi / 2, 0)
+			end
+		end
+	end
+	for _, sz in { -11, 11 } do -- mallakhamb poles and weight racks
+		P({ Name = "Mallakhamb", Shape = Enum.PartType.Cylinder, Size = Vector3.new(9, 0.9, 0.9), Color = C(150, 100, 56), Material = Enum.Material.Wood }, ax + 22, 4.5, sz).CFrame = base * CFrame.new(ax + 22, 4.5, sz) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	P({ Size = Vector3.new(0.5, 3.4, 6), Color = C(90, 62, 40), Material = Enum.Material.Wood }, ax - 21, 1.7, 14)
+	for k = 0, 3 do
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.4, 1.4, 1.4), Color = C(70, 66, 62), Material = Enum.Material.Metal }, ax - 20.4, 3.7, 12 + k * 1.4)
+	end
+	P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, 2, 2), Color = C(170, 96, 60), Material = Enum.Material.Concrete }, ax - 20, 1.1, -13).CFrame = base * CFrame.new(ax - 20, 1.1, -13) * CFrame.Angles(0, 0, math.rad(90))
+	local entry = Util.part({ Name = "AkhadaEntry", Size = Vector3.new(6, 0.5, 6), Color = C(235, 130, 40), Material = Enum.Material.Fabric, CFrame = base * CFrame.new(ax - 24, 0.3, 0) }, model)
+	CollectionService:AddTag(entry, "ArenaEntry")
+	local exit = Util.part({ Name = "AkhadaExit", Size = Vector3.new(4, 0.4, 4), Transparency = 1, CanCollide = false, CFrame = base * CFrame.new(ax - 28, 0.3, -9) }, model)
+	CollectionService:AddTag(exit, "ArenaExit")
+	local asign = P({ Size = Vector3.new(8, 1.4, 0.3), Color = C(70, 34, 22), Material = Enum.Material.Wood }, ax - 27, 5, 0)
+	Util.billboard(asign, "AKHADA", { y = 1.6, w = 200, h = 34, color = C(255, 225, 150), maxDist = 140 })
+	P({ Size = Vector3.new(0.5, 5, 0.5), Color = C(90, 62, 40), Material = Enum.Material.Wood }, ax - 27, 2.5, -4)
+	P({ Size = Vector3.new(0.5, 5, 0.5), Color = C(90, 62, 40), Material = Enum.Material.Wood }, ax - 27, 2.5, 4)
+	-- register: footprint covers the temple grounds and the akhada
+	local cx, cz = (base * CFrame.new(33, 0, 0)).Position.X, (base * CFrame.new(33, 0, 0)).Position.Z
+	Neighborhood.addRect(cx, cz, 160, 160)
+	table.insert(Landmarks.temples, { pos = Vector3.new(x, 0, z), size = "large", model = model })
+	model:SetAttribute("TempleSize", "large")
+	model:SetAttribute("AkhadaPos", ringPos)
+	model.WorldPivot = CFrame.new(x, 0, z)
+end
+
+-- ===== Spin Bazaar: all spin dealers together in one market square =====
+local SPIN_STALLS = {
+	{ kind = "arms", label = "ARMS", col = C(190, 60, 50), dx = -17, dz = -14 },
+	{ kind = "guru", label = "GURU JI", col = C(235, 150, 40), dx = 0, dz = -14 },
+	{ kind = "weapons", label = "WEAPONS", col = C(70, 90, 150), dx = 17, dz = -14 },
+	{ kind = "fashion", label = "FASHION", col = C(200, 70, 140), dx = -17, dz = 12 },
+	{ kind = "ability", label = "POWERS", col = C(110, 70, 170), dx = 0, dz = 12 },
+	{ kind = "market", label = "TRADE", col = C(50, 140, 100), dx = 17, dz = 12 },
+}
+local function spinBazaar(parent, rng, x, z)
+	local model = Instance.new("Model")
+	model.Name = "SpinBazaar"
+	model.Parent = parent
+	local function P(props, ox, oy, oz)
+		props.CFrame = CFrame.new(x + ox, oy, z + oz)
+		return Util.part(props, model)
+	end
+	P({ Name = "BazaarFloor", Size = Vector3.new(56, 0.3, 54), Color = C(168, 124, 92), Material = Enum.Material.Cobblestone }, 0, 0.15, 0)
+	for _, st in SPIN_STALLS do
+		-- the dealer stands at the SpinSpot; counter behind (-z), awning above, banner on top
+		P({ Name = "Counter", Size = Vector3.new(8, 3, 2.4), Color = C(120, 84, 56), Material = Enum.Material.WoodPlanks }, st.dx, 1.6, st.dz - 2.4)
+		for _, sx in { -3.8, 3.8 } do
+			P({ Size = Vector3.new(0.4, 8, 0.4), Color = C(80, 60, 44), Material = Enum.Material.Wood }, st.dx + sx, 4, st.dz - 2.4)
+		end
+		P({ Name = "Awning", Size = Vector3.new(9.4, 0.3, 6), Color = st.col, Material = Enum.Material.Fabric }, st.dx, 8.2, st.dz - 1)
+		local banner = P({ Name = "Banner", Size = Vector3.new(7.5, 1.8, 0.2), Color = C(30, 24, 22), Material = Enum.Material.SmoothPlastic }, st.dx, 9.6, st.dz - 4)
+		Util.billboard(banner, st.label, { y = 0, w = 200, h = 44, color = C(255, 225, 150), maxDist = 110 })
+		local spot = P({ Name = "SpinSpot_" .. st.kind, Size = Vector3.new(2, 1, 2), Transparency = 1, CanCollide = false, CanQuery = false }, st.dx, 0.5, st.dz)
+		spot:SetAttribute("SpinKind", st.kind)
+		CollectionService:AddTag(spot, "SpinSpot")
+	end
+	-- entrance gate facing the plaza, string lights, a central lantern pole
+	local gx, gz = x, z + (z > 0 and -1 or 1) * 0
+	local toPlaza = Vector3.new(-x, 0, -z).Unit
+	local gate = Vector3.new(x, 0, z) + toPlaza * 28
+	for _, sd in { -6, 6 } do
+		Util.part({ Size = Vector3.new(1, 9, 1), Color = C(150, 60, 50), Material = Enum.Material.Wood, CFrame = CFrame.new(gate + Vector3.new(sd * -toPlaza.Z, 4.5, sd * toPlaza.X)) }, model)
+	end
+	local bar = Util.part({ Size = Vector3.new(14, 2.2, 0.6), Color = C(230, 160, 40), Material = Enum.Material.Wood, CFrame = CFrame.lookAt(gate + Vector3.new(0, 9.4, 0), gate + Vector3.new(0, 9.4, 0) + toPlaza) }, model)
+	Util.billboard(bar, "SPIN BAZAAR", { y = 0, w = 320, h = 60, color = C(40, 20, 10), maxDist = 200 })
+	for k = -2, 2 do
+		local bulb = P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.7, 0.7, 0.7), Color = C(255, 220, 130), Material = Enum.Material.Neon, CanCollide = false }, k * 11, 11, -1)
+	end
+	P({ Size = Vector3.new(0.5, 11, 0.5), Color = C(60, 56, 52), Material = Enum.Material.Metal }, 0, 5.5, -1)
+	P({ Size = Vector3.new(56, 0.08, 0.08), Color = C(30, 30, 30), CanCollide = false }, 0, 11, -1)
+	Neighborhood.addRect(x, z, 62, 62)
+	Landmarks.spinBazaar = { pos = Vector3.new(x, 0, z) }
+end
+
+-- ===== dirt main roads from the plaza to the important places, with a plank bridge where one crosses the river =====
+local function mainPaths(parent, rng, dests)
+	local folder = Instance.new("Folder")
+	folder.Name = "MainPaths"
+	folder.Parent = parent
+	local function strip(a, b)
+		local mid = (a + b) / 2
+		Util.part({ Name = "DirtPath", Size = Vector3.new(8, 0.16, (b - a).Magnitude + 0.6), Color = C(178, 150, 112), Material = Enum.Material.Sand, CFrame = CFrame.lookAt(Vector3.new(mid.X, 0.08, mid.Z), Vector3.new(b.X, 0.08, b.Z)) }, folder)
+	end
+	local function bridge(a, b)
+		local mid = (a + b) / 2
+		local len = (b - a).Magnitude
+		local cf = CFrame.lookAt(Vector3.new(mid.X, 0.15, mid.Z), Vector3.new(b.X, 0.15, b.Z))
+		Util.part({ Name = "PlankBridge", Size = Vector3.new(9, 0.6, len), Color = C(130, 96, 62), Material = Enum.Material.WoodPlanks, CFrame = cf }, folder)
+		for _, sx in { -4.4, 4.4 } do
+			Util.part({ Name = "BridgeRail", Size = Vector3.new(0.3, 1.2, len), Color = C(90, 66, 44), Material = Enum.Material.Wood, CFrame = cf * CFrame.new(sx, 1, 0) }, folder)
+		end
+		for k = 0, math.floor(len / 10) do
+			for _, sx in { -4, 4 } do
+				Util.part({ Name = "BridgePost", Size = Vector3.new(0.8, 9, 0.8), Color = C(80, 60, 44), Material = Enum.Material.Wood, CFrame = cf * CFrame.new(sx, -3.6, -len / 2 + k * 10 + 1) }, folder)
+			end
+		end
+	end
+	for _, to in dests do
+		local from = Vector3.new(to.X, 0, to.Z).Unit * 64
+		local dir = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+		local len = dir.Magnitude - 28
+		if len > 20 then
+			dir = dir.Unit
+			local step, bs, be = 14, nil, nil
+			for i = 0, math.floor(len / step) do
+				local a = from + dir * (i * step)
+				local b = from + dir * math.min((i + 1) * step, len)
+				local mid = (a + b) / 2
+				if Extras.riverDist(mid.X, mid.Z) < 24 then
+					bs = bs or a
+					be = b
+				else
+					if bs then
+						bridge(bs, be)
+						Neighborhood.addRect((bs.X + be.X) / 2, (bs.Z + be.Z) / 2, 14, 14)
+						bs, be = nil, nil
+					end
+					if not Neighborhood.inRect(mid.X, mid.Z) and not Neighborhood.inRect(a.X, a.Z) then
+						strip(a, b)
+						Neighborhood.addRect(mid.X, mid.Z, 13, 13)
+					end
+				end
+			end
+		end
+	end
 end
 
 function Landmarks.init(map)
@@ -461,11 +720,21 @@ function Landmarks.init(map)
 
 	guarded(haveli, folder, rng)
 	guarded(factory, folder, rng)
+	guarded(factory, folder, rng, 12, #Extras.riverPath() - 52, "ShettyDyeingMills")
 
 	-- 1 grand temple, 3 small shrines
-	local x, z = findSpot(rng, 24, 90, 220)
+	local x, z = findSpot(rng, 62, 90, 230, 400)
 	if x then
-		guarded(temple, folder, rng, x, z, true)
+		guarded(grandMandir, folder, rng, x, z)
+	else
+		x, z = findSpot(rng, 24, 90, 220)
+		if x then
+			guarded(temple, folder, rng, x, z, true)
+		end
+	end
+	local bx, bz = findSpot(rng, 36, 75, 170, 400)
+	if bx then
+		guarded(spinBazaar, folder, rng, bx, bz)
 	end
 	for _ = 1, 3 do
 		local sx, sz = findSpot(rng, 10, 75, 230)
@@ -491,6 +760,25 @@ function Landmarks.init(map)
 			guarded(statue, folder, rng, sx, sz, NAMES[rng:NextInteger(1, #NAMES)], 1)
 		end
 	end
+
+	-- main dirt roads from the plaza to the important places
+	local dests = {}
+	local cc = Districts.callCenter
+	if cc then
+		table.insert(dests, Vector3.new((cc.x1 + cc.x2) / 2, 0, cc.z2 - 10))
+	end
+	if Landmarks.spinBazaar then
+		table.insert(dests, Landmarks.spinBazaar.pos)
+	end
+	for _, t in Landmarks.temples do
+		if t.size == "large" then
+			table.insert(dests, t.pos)
+		end
+	end
+	if Districts.maze then
+		table.insert(dests, Vector3.new((Districts.maze.x1 + Districts.maze.x2) / 2, 0, Districts.maze.z1 + 10))
+	end
+	guarded(mainPaths, folder, rng, dests)
 
 	-- extra call-centre towers
 	for _ = 1, 4 do

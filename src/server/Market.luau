@@ -67,7 +67,13 @@ local function release(l)
 end
 
 function Market.init()
-	local pos = require(script.Parent.Landmarks).place(6, 70, 125, Vector3.new(-24, 0, -46))
+	local pos
+	for _, part in game:GetService("CollectionService"):GetTagged("SpinSpot") do
+		if part:GetAttribute("SpinKind") == "market" then
+			pos = Vector3.new(part.Position.X, part.Position.Y - part.Size.Y / 2, part.Position.Z)
+		end
+	end
+	pos = pos or require(script.Parent.Landmarks).place(6, 70, 125, Vector3.new(-24, 0, -46))
 	Story.targets.market = pos
 	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = "Trade Bazaar", role = "vendor" })
 	Util.billboard(npc.Head, "🤝 Trade Bazaar (player market)", { y = 2.6, w = 260, h = 28, color = C(255, 230, 140), maxDist = 70 })
