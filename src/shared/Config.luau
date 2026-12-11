@@ -166,6 +166,20 @@ Config.ZONE_NAMES = { hazardous = "☣ HAZARDOUS AIR: poison + rare loot", dange
 Config.RUPEE_SPIN = { weapons = 350, fashion = 500, ability = 600 }
 Config.CREW_COST = 400 -- x (crew size + 1)
 Config.CREW_MAX = 3
+-- Flip-phone delivery: order a vendor who walks to you after DELIVERY_WAIT seconds, stays DELIVERY_STAY
+-- seconds, then leaves. fee is paid on ordering on top of the normal price. cd = per-service cooldown (secs).
+-- Fees are high and cooldowns long on purpose, so the Spin Bazaar stays the better deal.
+Config.DELIVERY_WAIT = 60
+Config.DELIVERY_STAY = 45
+Config.DELIVERY = {
+	{ id = "arms", kind = "spin", emoji = "🎯", name = "Arms Dealer", fee = 250, cd = 300, desc = "Bazaar Ticket spin on the spot (no free spin)" },
+	{ id = "guru", kind = "spin", emoji = "🥋", name = "Martial-Arts Guru", fee = 300, cd = 300, desc = "Fighting-style spin on the spot" },
+	{ id = "weapons", kind = "spin", emoji = "🗡️", name = "Weapon Walla", fee = 500, cd = 300, desc = "Weapon spin on the spot" },
+	{ id = "fashion", kind = "spin", emoji = "💎", name = "Boutique Begum", fee = 700, cd = 300, desc = "Ultra-rare fashion spin" },
+	{ id = "ability", kind = "spin", emoji = "⚡", name = "Swami of Special Powers", fee = 800, cd = 300, desc = "Special ability spin" },
+	{ id = "crew", kind = "crew", emoji = "🤝", name = "Gangster for Hire", fee = 200, cd = 240, desc = "A recruiter brings a new crew member (crew price extra)" },
+	{ id = "tailor", kind = "tailor", emoji = "🧵", name = "Fashion Tailor", fee = 150, cd = 120, desc = "The clothes shop comes to you" },
+}
 Config.FOOD_BONUS = 3 -- bazaar owners pay x3 for scavenged food
 Config.DUNG_BONUS = 3.5 -- dung-cake seller multiplier
 Config.ZAP_DAMAGE = 7 -- electric wire zap (never lethal)

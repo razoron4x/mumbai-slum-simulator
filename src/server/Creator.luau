@@ -174,6 +174,9 @@ function Creator.init()
 		Creator.apply(player)
 		R.Wardrobe:FireClient(player, wardrobeData(player))
 	end)
+	Creator.openShop = function(player)
+		R.OpenPanel:FireClient(player, "clothes", wardrobeData(player))
+	end
 	-- Fashion Tailor NPC
 	local pos = Vector3.new(0, 0, 62)
 	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = "Fashion Tailor", role = "shopkeeper" })

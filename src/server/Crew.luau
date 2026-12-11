@@ -104,6 +104,34 @@ local function tick(player)
 	end
 end
 
+function Crew.cost(player)
+	local p = State.get(player)
+	return p and Config.CREW_COST * ((p.crew or 0) + 1) or 0
+end
+
+-- Shared by the Recruiter and flip-phone delivery. Returns true when a member was hired.
+function Crew.hire(player, npc)
+	local p = State.get(player)
+	if not p then
+		return false
+	end
+	if (p.crew or 0) >= Config.CREW_MAX then
+		Util.say(npc, "Your crew is full, boss. Three is plenty!", 3, true)
+		return false
+	end
+	local cost = Config.CREW_COST * ((p.crew or 0) + 1)
+	if not State.spend(player, cost) then
+		State.notify(player, "A new crew member costs ₹" .. cost, C(255, 200, 120))
+		return false
+	end
+	p.crew = (p.crew or 0) + 1
+	State.push(player)
+	reconcile(player)
+	Util.say(npc, "Sharp lad! He will follow you anywhere.", 3, true)
+	R.Announce:FireAllClients("🤝 " .. player.DisplayName .. " now leads a crew of " .. p.crew .. "!", "funny")
+	return true
+end
+
 function Crew.init(combat)
 	Combat = combat
 	local pos = require(script.Parent.Landmarks).place(6, 80, 160, Vector3.new(200, 0, -72))
@@ -112,24 +140,7 @@ function Crew.init(combat)
 	Util.billboard(npc.Head, "🤝 Crew Recruiter 'Sher Singh'", { y = 2.6, w = 260, h = 28, color = C(255, 230, 140), maxDist = 70 })
 	Pois.add("Crew Recruiter", "🤝", pos, "crew")
 	Util.prompt(npc.HumanoidRootPart, "Hire crew", "Recruiter", { hold = 0.4, dist = 10 }).Triggered:Connect(function(player)
-		local p = State.get(player)
-		if not p then
-			return
-		end
-		if (p.crew or 0) >= Config.CREW_MAX then
-			Util.say(npc, "Your crew is full, boss. Three is plenty!", 3, true)
-			return
-		end
-		local cost = Config.CREW_COST * ((p.crew or 0) + 1)
-		if not State.spend(player, cost) then
-			State.notify(player, "A new crew member costs ₹" .. cost, C(255, 200, 120))
-			return
-		end
-		p.crew = (p.crew or 0) + 1
-		State.push(player)
-		reconcile(player)
-		Util.say(npc, "Sharp lad! He will follow you anywhere.", 3, true)
-		R.Announce:FireAllClients("🤝 " .. player.DisplayName .. " now leads a crew of " .. p.crew .. "!", "funny")
+		Crew.hire(player, npc)
 	end)
 	task.spawn(function()
 		while true do

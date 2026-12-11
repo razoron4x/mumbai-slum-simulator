@@ -171,11 +171,15 @@ local function panelData(id, player)
 	end
 	local title = "🎯 Arms Dealer"
 	local wait = math.max(0, (p and p.freeSpinAt or 0) - os.time())
+	local armsMethods = {
+		{ id = "tickets", label = "1 🎟️ Ticket" },
+		{ id = "free", label = wait == 0 and "🎁 FREE spin ready!" or ("Free spin in " .. math.ceil(wait / 60) .. " min") },
+	}
+	if d.owner then
+		armsMethods = { { id = "tickets", label = "1 🎟️ Ticket" } } -- delivery vendors give no free spin
+	end
 	return {
-		methods = {
-			{ id = "tickets", label = "1 🎟️ Ticket" },
-			{ id = "free", label = wait == 0 and "🎁 FREE spin ready!" or ("Free spin in " .. math.ceil(wait / 60) .. " min") },
-		}, id = id, kind = d.kind, title = title, cost = Config.SPIN_COST, currency = "tickets", odds = oddsFor(d.kind, player, nil), have = State.count(player, "bazaar_ticket"), note = "Bazaar Tickets are found in loot bags and never sold for Robux." .. (blessed and " 🪔 Temple blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or "") }
+		methods = armsMethods, id = id, kind = d.kind, title = title, cost = Config.SPIN_COST, currency = "tickets", odds = oddsFor(d.kind, player, nil), have = State.count(player, "bazaar_ticket"), note = "Bazaar Tickets are found in loot bags and never sold for Robux." .. (blessed and " 🪔 Temple blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or "") }
 end
 
 function Spinners.banner(pos, kind, id)
@@ -261,6 +265,12 @@ local function doSpin(player, id, method)
 	local p = State.get(player)
 	if not d or not hrp or not p or (hrp.Position - d.model:GetPivot().Position).Magnitude > 16 then
 		return
+	end
+	if d.owner and d.owner ~= player then
+		return -- delivered vendors only serve whoever ordered them
+	end
+	if d.owner and method == "free" then
+		method = "tickets"
 	end
 	local label, emoji, symbols = nil, nil, {}
 	local strip, stripAt
@@ -399,6 +409,28 @@ local function doSpin(player, id, method)
 		end
 	end
 	R.SpinResult:FireClient(player, d.kind, label, emoji, symbols, panelData(id, player), strip, stripAt)
+end
+
+-- Flip-phone delivery: registers an already-built NPC as a private dealer for `owner`.
+-- Returns the dealer id, and a function that returns the spin panel data.
+function Spinners.addDelivered(owner, kind, npc)
+	if kind == "curry" or not POOLS[kind] then
+		return nil
+	end
+	local id = "dlv_" .. owner.UserId .. "_" .. kind
+	dealers[id] = { kind = kind, model = npc, owner = owner }
+	return id
+end
+
+function Spinners.removeDelivered(id)
+	dealers[id] = nil
+end
+
+function Spinners.panel(id, player)
+	if dealers[id] then
+		return panelData(id, player)
+	end
+	return nil
 end
 
 -- The visuals thread can tag any part "SpinSpot" with a string attribute SpinKind
