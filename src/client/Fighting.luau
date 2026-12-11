@@ -490,3 +490,5 @@ blockBtn = UI.addAction("🛡️\nBlock (R)", function()
 	setBlock(not blocking)
 	blockBtn.BackgroundColor3 = blocking and C(40, 120, 190) or C(40, 35, 30)
 end)
+
+return {}

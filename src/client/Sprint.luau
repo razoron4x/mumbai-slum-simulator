@@ -134,3 +134,5 @@ RunService.PreRender:Connect(function()
 		rj.Transform = CFrame.new(0, math.abs(math.sin(t)) * 0.35, 0) * CFrame.Angles(math.rad(-16), 0, math.sin(t) * 0.08)
 	end
 end)
+
+return {}
