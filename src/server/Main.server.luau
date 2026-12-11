@@ -17,6 +17,10 @@ local Textures = require(script.Parent.Textures)
 local Extras = require(script.Parent.Extras)
 local Neighborhood = require(script.Parent.Neighborhood)
 local Crowds = require(script.Parent.Crowds)
+local Police = require(script.Parent.Police)
+local Spinners = require(script.Parent.Spinners)
+local Creator = require(script.Parent.Creator)
+local Autos = require(script.Parent.Autos)
 
 Players.CharacterAutoLoads = false
 
@@ -29,9 +33,15 @@ Trade.init()
 Extras.init(map, Combat)
 Neighborhood.init(map)
 Crowds.init(map, Combat, Plots)
+Police.init(map, Combat, Plots)
+Spinners.init()
+Creator.init()
+Autos.Combat = Combat
+Autos.init()
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)
+	State.addXp(player, 5)
 	Tutorial.event(player, "served")
 end
 Plots.onGuardHired = function(player)
@@ -41,10 +51,12 @@ end
 
 local function passivePerMinute(profile)
 	local total = 0
-	for id, count in profile.items do
-		local def = Config.Items[id]
-		if def and def.passive then
-			total += def.passive * count
+	for _, box in { profile.items, profile.vault } do
+		for id, count in box do
+			local def = Config.Items[id]
+			if def and def.passive then
+				total += def.passive * count
+			end
 		end
 	end
 	return total
@@ -59,6 +71,10 @@ local function setupLeaderstats(player)
 	local t = Instance.new("StringValue")
 	t.Name = "Title"
 	t.Parent = ls
+	local lv = Instance.new("IntValue")
+	lv.Name = "Level"
+	lv.Value = 1
+	lv.Parent = ls
 	ls.Parent = player
 end
 
@@ -90,6 +106,7 @@ local function onPlayerAdded(player)
 	end
 	player.CharacterAdded:Connect(function(char)
 		Combat.onCharacter(player, char)
+		Creator.onCharacter(player, char)
 	end)
 	State.push(player)
 	player:LoadCharacter()

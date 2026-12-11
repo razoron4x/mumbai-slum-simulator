@@ -130,6 +130,7 @@ local function buildScrapyard(world)
 			return
 		end
 		digs[player] = (digs[player] or 0) + 1
+		State.addXp(player, 4)
 		if digs[player] % Config.DIG_JACKPOT_EVERY == 0 then
 			giveLoot(player, 3)
 		else

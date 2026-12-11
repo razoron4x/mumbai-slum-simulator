@@ -21,12 +21,46 @@ function State.push(player)
 		tier = p.tier,
 		lock = p.lock,
 		guard = p.guard,
+		xp = p.xp,
+		level = p.level,
+		xpNeeded = Config.xpForLevel(p.level),
+		vault = p.vault,
+		styles = p.styles,
+		style = p.style,
+		wardrobe = p.wardrobe,
+		outfit = p.outfit,
 	})
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
 		ls.Rupees.Value = p.rupees
 		ls.Title.Value = Config.Tiers[p.tier].name
+		if ls:FindFirstChild("Level") then
+			ls.Level.Value = p.level
+		end
 	end
+end
+
+-- XP and levels. Level-ups are loud: banner, confetti and a rupee reward.
+function State.addXp(player, amount)
+	local p = Data.profiles[player]
+	if not p or amount <= 0 then
+		return
+	end
+	p.xp += math.floor(amount)
+	local leveled = false
+	while p.level < Config.MAX_LEVEL and p.xp >= Config.xpForLevel(p.level) do
+		p.xp -= Config.xpForLevel(p.level)
+		p.level += 1
+		leveled = true
+		local reward = Config.LEVEL_REWARD * p.level
+		p.rupees += reward
+		R.LevelUp:FireClient(player, p.level, reward)
+		if p.level % 5 == 0 then
+			R.Announce:FireAllClients("⬆️ " .. player.DisplayName .. " reached LEVEL " .. p.level .. "!", "tier")
+		end
+	end
+	State.push(player)
+	return leveled
 end
 
 function State.notify(player, text, color)
@@ -88,6 +122,13 @@ function State.removeItem(player, id, n)
 	end
 	State.push(player)
 	return true
+end
+
+function State.vaultAdd(player, id, n)
+	local p = Data.profiles[player]
+	if p then
+		p.vault[id] = (p.vault[id] or 0) + n
+	end
 end
 
 function State.totalItems(player)

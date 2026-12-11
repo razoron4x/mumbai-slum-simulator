@@ -42,6 +42,9 @@ end
 Loot.lucky = {} -- [Player] = os.clock() expiry of the luck buff
 
 function Loot.roll(minOrder, player)
+	if (minOrder or 1) <= 2 and math.random() < 0.05 then
+		return "bazaar_ticket" -- earned in game only
+	end
 	local rarity = rollRarity(minOrder or 1)
 	if player and Loot.lucky[player] and Loot.lucky[player] > os.clock() then
 		-- luck buff: roll twice, keep the better rarity
@@ -87,6 +90,7 @@ local function openBag(player, bag)
 	elseif def.rarity == "Epic" then
 		R.Announce:FireAllClients(player.DisplayName .. " pulled an EPIC " .. def.name .. " " .. def.emoji, "epic")
 	end
+	State.addXp(player, 6 + Config.Rarities[def.rarity].order * 4)
 	Tutorial.event(player, "bag")
 end
 
@@ -110,6 +114,7 @@ local function haggle(player, total)
 	Util.say(traderModel, lines[math.random(#lines)], 3.5, true)
 	local label = kind == "good" and "HAGGLE WIN! x" .. ("%.1f"):format(mult) or "Sold!"
 	State.pay(player, pay, label)
+	State.addXp(player, math.clamp(math.floor(pay / 12), 3, 80))
 	if kind == "good" and pay >= 500 then
 		R.Announce:FireAllClients(player.DisplayName .. " haggled ₹" .. pay .. " out of Pappu! 😂", "funny")
 	end

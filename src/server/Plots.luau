@@ -249,6 +249,7 @@ function Plots.tryUpgrade(player)
 		return
 	end
 	p.tier += 1
+	State.addXp(player, 50 * p.tier)
 	Plots.rebuild(player)
 	State.push(player)
 	R.Glowup:FireClient(player, nxt.name)

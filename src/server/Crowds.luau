@@ -12,6 +12,7 @@ local Neighborhood = require(script.Parent.Neighborhood)
 
 local Crowds = {}
 local PlotsRef
+local CombatRef
 
 local CULTURE_LINES = {
 	"Chai first, then work. Always.", "Sharma ji's son got 99% again.", "Cricket match tonight. Nobody is working.",
@@ -178,6 +179,34 @@ local function beggar(pos)
 	end)
 end
 
+-- ===== rag-pickers: buy scrap at a bonus =====
+local function ragpicker(pos)
+	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, -1)), { name = "Rag-picker", role = "vendor" })
+	Util.billboard(npc.Head, "♻️ SCRAP BUYER", { y = 2.4, w = 200, h = 26, color = Color3.fromRGB(150, 230, 140), maxDist = 60 })
+	Util.prompt(npc.HumanoidRootPart, "Sell scrap", "Metal, bottles, cardboard, paper: x" .. Config.RAGPICKER_BONUS, { hold = 0.3, dist = 10 }).Triggered:Connect(function(player)
+		local p = State.get(player)
+		if not p then
+			return
+		end
+		local total, count = 0, 0
+		for id, n in p.items do
+			local def = Config.Items[id]
+			if def and def.scrap then
+				total += math.floor(def.value * Config.RAGPICKER_BONUS) * n
+				count += n
+				State.removeItem(player, id, n)
+			end
+		end
+		if count == 0 then
+			Util.say(npc, "Bring me scrap, friend! Metal, bottles, cardboard, paper!", 3, true)
+			return
+		end
+		State.pay(player, total, "Scrap x" .. count)
+		State.addXp(player, 4 * count)
+		Util.say(npc, "Good scrap! Fair price, better than the bazaar!", 3, true)
+	end)
+end
+
 -- ===== sadhus: calm, respectful background figures =====
 local function sadhu(pos)
 	Util.person(CFrame.lookAt(pos, pos + Vector3.new(math.random(-1, 1), 0, 1)), { name = "Sadhu", role = "sadhu" })
@@ -297,6 +326,10 @@ local function extort(thug, home, player, demand)
 		local amount = math.min(demand, State.get(player) and State.get(player).rupees or 0)
 		if amount > 0 and State.spend(player, amount) then
 			R.Alarm:FireClient(player, ("The thug took ₹%d! Chase him (F)!"):format(amount))
+			if CombatRef then
+				CombatRef.stun(player, 1.5)
+				hrp.AssemblyLinearVelocity = (flat(hrp.Position) - flat(thug:GetPivot().Position)).Unit * 45 + Vector3.new(0, 35, 0)
+			end
 			local away = flat(thug:GetPivot().Position) - flat(hrp.Position)
 			away = away.Magnitude > 1 and away.Unit or Vector3.new(0, 0, 1)
 			fleeWithLoot(thug, player, amount, away, 5)
@@ -315,6 +348,10 @@ local function thugGang(center)
 		local pos = center + Vector3.new((i - 2) * 3, 0, math.random(-1, 1))
 		local role = i == 2 and "gangleader" or "thug"
 		local m = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = "Thug", role = role })
+		m:SetAttribute("Fightable", true)
+		m:SetAttribute("MaxHP", role == "gangleader" and Config.GANGLEADER_HP or Config.THUG_HP)
+		m:SetAttribute("HP", m:GetAttribute("MaxHP"))
+		m:SetAttribute("Role", role)
 		members[i] = { model = m, home = pos }
 	end
 	task.spawn(function()
@@ -340,6 +377,7 @@ end
 
 function Crowds.init(map, Combat, Plots)
 	PlotsRef = Plots
+	CombatRef = Combat
 	-- footfall: lots of varied walkers, staggered so startup stays smooth
 	task.spawn(function()
 		for _ = 1, 70 do
@@ -367,14 +405,65 @@ function Crowds.init(map, Combat, Plots)
 			sadhu(zonePoint(ZONES[math.random(2, #ZONES)]) + Vector3.new(math.random(-12, 12), 0, 0))
 			task.wait(0.1)
 		end
+		for _, p in { Vector3.new(30, 0, 124), Vector3.new(-70, 0, 124), Vector3.new(110, 0, 122), Vector3.new(-120, 0, 126) } do
+			ragpicker(p)
+			task.wait(0.1)
+		end
 		for _, c in { Vector3.new(-30, 0, -140), Vector3.new(-75, 0, -210), Vector3.new(-120, 0, -235), Vector3.new(-150, 0, -30) } do
 			thugGang(c)
 			task.wait(0.2)
 		end
 	end)
 
-	Combat.onNpcHit = function(player, model, kind)
-		if not model.Parent or not model:GetAttribute("Hittable") then
+	Combat.onNpcHit = function(player, model, kind, dmg)
+		if not model.Parent then
+			return
+		end
+		if model:GetAttribute("Fightable") then
+			local hp = model:GetAttribute("HP") or 0
+			if hp <= 0 then
+				return
+			end
+			dmg = dmg or (kind == "puri" and 16 or kind == "butter" and 30 or 10)
+			hp -= dmg
+			model:SetAttribute("HP", hp)
+			local head = model:FindFirstChild("Head")
+			if head then
+				local bg = Util.billboard(head, "-" .. math.floor(dmg), { y = 3, w = 90, h = 30, color = Color3.fromRGB(255, 90, 90), onTop = true })
+				Debris:AddItem(bg, 0.8)
+			end
+			if hp > 0 then
+				Util.say(model, ({ "Oof!", "My ribs!", "Okay okay!", "Ow, bhai!" })[math.random(4)], 2, true)
+				if not model:GetAttribute("Demand") then
+					return
+				end
+			else
+				-- defeated: flop, better loot, XP, back up after a minute
+				local leader = model:GetAttribute("Role") == "gangleader"
+				model:SetAttribute("Fightable", nil)
+				model:SetAttribute("Hittable", nil)
+				model:SetAttribute("Scared", true)
+				local id = Loot.roll(leader and 3 or 2, player)
+				State.addItem(player, id, 1)
+				State.pay(player, leader and 120 or 50, leader and "Gang leader down!" or "Thug down!")
+				State.addXp(player, leader and 60 or 25)
+				State.notify(player, "💥 They dropped a " .. Config.Items[id].emoji .. " " .. Config.Items[id].name .. "!", Color3.fromRGB(255, 220, 120))
+				R.Announce:FireAllClients("💥 " .. player.DisplayName .. " knocked out a " .. (leader and "GANG LEADER" or "street thug") .. "!", "funny")
+				Util.say(model, "I give up... I give up...", 3, true)
+				local at = model:GetPivot()
+				model:PivotTo(at * CFrame.new(0, 1.4, 0) * CFrame.Angles(math.rad(-90), 0, 0))
+				task.delay(60, function()
+					if model.Parent then
+						model:PivotTo(at)
+						model:SetAttribute("HP", model:GetAttribute("MaxHP"))
+						model:SetAttribute("Scared", nil)
+						model:SetAttribute("Fightable", true)
+					end
+				end)
+				return
+			end
+		end
+		if not model:GetAttribute("Hittable") then
 			return
 		end
 		if model:GetAttribute("Demand") then

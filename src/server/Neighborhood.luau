@@ -335,8 +335,14 @@ local function diggable(folder, rng, pos, kind)
 			end
 		end)
 		local roll = math.random()
-		if roll < 0.5 then
+		State.addXp(player, 3)
+		if roll < 0.25 then
 			State.pay(player, math.random(5, 20), "Junk sold!")
+		elseif roll < 0.5 then
+			local scraps = { "scrap_metal", "bottle_bundle", "cardboard_bundle", "old_newspaper", "copper_wire" }
+			local id = scraps[math.random(#scraps)]
+			State.addItem(player, id, 1)
+			State.notify(player, "♻️ Found " .. Config.Items[id].emoji .. " " .. Config.Items[id].name .. "! Rag-pickers pay extra.", Color3.fromRGB(150, 230, 140))
 		elseif roll < 0.82 then
 			Extras.giveLoot(player, 1)
 		elseif roll < 0.96 then

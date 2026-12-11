@@ -43,6 +43,22 @@ People: ~130 animated R15 NPCs with dozens of mix-and-match looks (builds from t
 
 Street life: a dense neighborhood of shacks and alleys (good for hiding during chases), hazy warm air, a murky Goods River, and ~20 **junk piles** you can dig for rupees or loot (rare jackpots possible; each pile needs 20s to refill). Foot traffic wanders the streets, **food vendors** sell snacks (butter chicken truck has limited stock), neighbors who ask for ₹10 give you a **90s luck buff** (better loot rolls) when you help, and **pickpockets** lift some of your rupees. Hit them with a chappal (F) to send the money back.
 
+## Progression update (levels, fights, dealers, police)
+
+| Do this | How |
+|---|---|
+| Level up | XP from serving, selling, digging, upgrading, scrap sales and knocking out thugs. Level-ups pay rupees and show a banner. |
+| Death drops / Vault | Dying drops carried items for 40s (rupees stay safe). Store items in the **🏠 Vault** (key **V**) near your home: 100% safe. |
+| Melee | **Q** or Strike button. Styles in the Skills tab: Street Brawl, Kalaripayattu, Gatka (from the Guru's spin). |
+| Butter Chicken Launcher | **T**. Needs the launcher (Arms Dealer spin) and a Butter Chicken per shot. |
+| Dealers | Arms Dealer and Guru cost 🎟️ Bazaar Tickets (found in bags, never sold for Robux). Curry Walla (rupees, limited stock). Odds always shown. |
+| Curries | Buffs with a small chance of **Tummy Trouble** (slow, comic puffs, never lethal). Day-Old Curry always does it. Mystery Curry: super, mild, or tummy. |
+| Rag-pickers | Sell scrap (metal, bottles, cardboard, paper, wire) for x1.5. |
+| Gangs | Thugs now have HP; beat them (F, G, Q, T) for rupees, XP and better loot. They get back up after a minute. |
+| Character creator / Tailor | First join: pick preset name and look. Fashion Tailor sells clothes. |
+| Autos and potholes | Auto-rickshaws zip along the lanes and bump you (slapstick stun, no damage). |
+| Police | Portly patrol cops with batons. They shake you down for a "tea fee" (pay with E or get a fake charge fine). Bribe a cop for a 90s blind eye. Stealing/assault gets reported by bystanders; running from a cop radios a 60s swarm. Caught = fine + 12s in the Chai Cell. Home is safe. |
+
 ## Project layout
 
 ```

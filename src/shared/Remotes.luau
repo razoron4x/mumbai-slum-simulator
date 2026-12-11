@@ -5,9 +5,9 @@ local RunService = game:GetService("RunService")
 local NAMES = {
 	-- server -> client
 	"StateUpdate", "Notify", "LootReveal", "Announce", "Objective", "Payout",
-	"Glowup", "Stunned", "Alarm", "TradeOffer",
+	"Glowup", "Stunned", "Alarm", "TradeOffer", "LevelUp", "SpinResult", "OpenPanel", "ShowCreator", "Wardrobe",
 	-- client -> server
-	"SellItem", "Eat", "ThrowChappal", "TradeSend", "TradeReply",
+	"SellItem", "Eat", "ThrowChappal", "TradeSend", "TradeReply", "VaultMove", "Melee", "CreateCharacter", "BuyClothes", "EquipClothes", "EquipStyle", "Spin",
 }
 
 local isServer = RunService:IsServer()

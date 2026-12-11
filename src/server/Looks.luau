@@ -190,6 +190,18 @@ ROLE_MAKERS.kid = function()
 	return c
 end
 
+ROLE_MAKERS.police = function()
+	local c = base()
+	local khaki = C(176, 150, 96)
+	c.top, c.topColor = "shirt", khaki
+	c.bottom, c.bottomColor = "trousers", C(120, 100, 62)
+	c.head, c.headColor = "cap", khaki
+	c.hair, c.hairColor = "short", C(25, 22, 20)
+	c.beard, c.beardColor = "mustache", C(25, 22, 20)
+	c.build = pick({ "heavy", "veryheavy", "veryheavy", "veryheavy" })
+	c.height = 1.02 + math.random() * 0.1
+	return c
+end
 function Looks.random(role)
 	local maker = ROLE_MAKERS[role] or ROLE_MAKERS.citizen
 	return maker()

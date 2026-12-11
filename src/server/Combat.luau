@@ -31,7 +31,7 @@ function Combat.refreshSpeed(player)
 		hum.WalkSpeed = 0
 		hum.JumpPower = 0
 	else
-		hum.WalkSpeed = 16 * (s.speedUntil > now and s.speedMult or 1)
+		hum.WalkSpeed = 16 * (s.speedUntil > now and s.speedMult or 1) * ((s.tummyUntil or 0) > now and s.tummySlow or 1)
 		hum.JumpPower = 50 * (s.jumpUntil > now and s.jumpMult or 1)
 	end
 end
@@ -139,14 +139,93 @@ function Combat.eat(player, id)
 	if def.opens then
 		return Combat.openTiffin(player, id)
 	end
-	if not def.buff or not State.removeItem(player, id, 1) then
+	if def.ticket or def.scrap or not (def.buff or def.pouch or def.mystery) then
 		return
 	end
-	local text = Combat.applyBuff(player, def.buff)
-	State.notify(player, def.emoji .. " " .. def.name .. "! " .. text, Color3.fromRGB(255, 220, 120))
-	if def.buff.speed and def.buff.speed >= 3 then
+	if not State.removeItem(player, id, 1) then
+		return
+	end
+	local col = Color3.fromRGB(255, 220, 120)
+	if def.pouch then
+		local amt = math.random(def.pouch[1], def.pouch[2])
+		State.pay(player, amt, def.name)
+		return
+	end
+	local buff = def.buff
+	if def.mystery then
+		local r = math.random()
+		if r < 0.4 then
+			buff = { speed = 3, jump = 3, power = 3, secs = 25 }
+			R.Announce:FireAllClients("❓ " .. player.DisplayName .. " ate a MYSTERY CURRY and got SUPER POWERS!! 🦸", "funny")
+		elseif r < 0.7 then
+			buff = { speed = 1.6, jump = 1.6, power = 1.6, secs = 15 }
+		else
+			State.notify(player, "❓ Mystery Curry... uh oh.", Color3.fromRGB(255, 160, 120))
+			return Combat.tummyTrouble(player)
+		end
+	end
+	if buff.luck then
+		local Loot = require(script.Parent.Loot)
+		Loot.lucky[player] = os.clock() + buff.secs
+		State.notify(player, def.emoji .. " " .. def.name .. "! Better loot for " .. buff.secs .. "s", col)
+		return
+	end
+	local text = Combat.applyBuff(player, buff)
+	State.notify(player, def.emoji .. " " .. def.name .. "! " .. text, col)
+	if buff.speed and buff.speed >= 3 and id == "butter_chicken" then
 		R.Announce:FireAllClients(player.DisplayName .. " ate BUTTER CHICKEN and is ZOOMING through traffic! 🍗💨", "funny")
 	end
+	if def.tummy and math.random() < def.tummy then
+		task.delay(1.2, function()
+			if player.Parent then
+				Combat.tummyTrouble(player)
+			end
+		end)
+	end
+end
+
+-- Tummy Trouble: slower + a little comic damage over time. Never lethal.
+function Combat.tummyTrouble(player)
+	local s, T = S(player), Config.TUMMY
+	local now = os.clock()
+	if s.tummyUntil and s.tummyUntil > now then
+		return
+	end
+	s.tummyUntil = now + T.secs
+	s.tummySlow = T.speed
+	Combat.refreshSpeed(player)
+	R.Announce:FireAllClients("💩💨 " .. player.DisplayName .. " has TUMMY TROUBLE! Stay back!", "funny")
+	State.notify(player, "🤢 Tummy Trouble! Slowed for " .. T.secs .. "s", Color3.fromRGB(190, 200, 90))
+	task.spawn(function()
+		for _ = 1, T.ticks do
+			task.wait(T.secs / T.ticks)
+			local char = player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local head = char and char:FindFirstChild("Head")
+			if not hum or hum.Health <= 0 then
+				break
+			end
+			if hum.Health > T.damage + 15 then
+				hum:TakeDamage(T.damage)
+			end
+			if head then
+				local bg = Util.billboard(head, "💨 PFFT", { y = 2.5, w = 160, h = 40, color = Color3.fromRGB(190, 200, 90), onTop = true })
+				Debris:AddItem(bg, 1.2)
+				local snd = Instance.new("Sound")
+				snd.SoundId = Config.Sounds.fart
+				snd.PlaybackSpeed = 0.6 + math.random() * 0.2
+				snd.Volume = 1.2
+				snd.Parent = head
+				snd:Play()
+				Debris:AddItem(snd, 2)
+			end
+		end
+		s.tummyUntil = 0
+		s.tummySlow = nil
+		if player.Parent then
+			Combat.refreshSpeed(player)
+		end
+	end)
 end
 
 -- Whoopee cushion: plant it, someone sits on it, PFFFT.
@@ -191,21 +270,23 @@ function Combat.useGag(player, id)
 end
 
 -- A dropped item anyone can grab for a short time
-local function dropPickup(position, id)
+local function dropPickup(position, id, count, life)
+	count = count or 1
 	local def = Config.Items[id]
 	local color = Config.Rarities[def.rarity].color
 	local part = Util.part({ Name = "DroppedItem", Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), Color = color, Material = Enum.Material.Neon, CanCollide = false, CFrame = CFrame.new(position + Vector3.new(0, 2, 0)) }, workspace)
-	Util.billboard(part, def.emoji .. " " .. def.name, { y = 2, w = 220, h = 36, color = color })
+	Util.billboard(part, def.emoji .. " " .. def.name .. (count > 1 and (" x" .. count) or ""), { y = 2, w = 220, h = 36, color = color })
 	local pp = Util.prompt(part, "Grab!", def.name, { dist = 10 })
 	pp.Triggered:Connect(function(player)
 		if part.Parent then
 			part:Destroy()
-			State.addItem(player, id, 1)
+			State.addItem(player, id, count)
 			State.notify(player, "Grabbed the dropped " .. def.name .. "! " .. def.emoji, Color3.fromRGB(180, 255, 190))
 		end
 	end)
-	Debris:AddItem(part, 25)
+	Debris:AddItem(part, life or 25)
 end
+Combat.dropPickup = dropPickup
 
 local function pickLoot(player)
 	-- one stolen item, random
@@ -275,6 +356,9 @@ function Combat.snatch(thief, slot)
 	end
 	State.addItem(thief, id, 1)
 	local def = Config.Items[id]
+	if Combat.onCrime then
+		Combat.onCrime(thief, owner, "stealing")
+	end
 	ts.chorUntil = now + Config.CHOR_MARK_SECONDS
 	ts.chorOwner = owner
 	ts.chorItem = id
@@ -299,6 +383,9 @@ end
 -- Chappal throw: spawns a slipper that flies where the player aimed
 function Combat.throwChappal(player, target, kind)
 	if typeof(target) ~= "Vector3" or target.X ~= target.X then
+		return
+	end
+	if kind == "butter" then
 		return
 	end
 	kind = kind == "puri" and "puri" or "chappal"
@@ -365,7 +452,7 @@ function Combat.throwChappal(player, target, kind)
 			end
 			return
 		end
-		if model and model:GetAttribute("Hittable") then
+		if model and (model:GetAttribute("Hittable") or model:GetAttribute("Fightable")) then
 			hit = true
 			chappal:Destroy()
 			if Combat.onNpcHit then
@@ -379,6 +466,9 @@ function Combat.throwChappal(player, target, kind)
 		end
 		hit = true
 		chappal:Destroy()
+		if Combat.onCrime then
+			Combat.onCrime(player, victim, "assault")
+		end
 		local vhrp = model:FindFirstChild("HumanoidRootPart")
 		if kind == "puri" then
 			Combat.spice(player, victim, model)
@@ -439,6 +529,40 @@ function Combat.spice(shooter, victim, model)
 	end)
 end
 
+local function dropAll(player, char)
+	local p = State.get(player)
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not p or not hrp then
+		return
+	end
+	local slot = Plots.byPlayer[player]
+	if slot and (hrp.Position - slot.cf.Position).Magnitude < Config.HOME_SAFE_RADIUS then
+		return
+	end
+	local list = {}
+	for id, n in p.items do
+		table.insert(list, { id = id, n = n })
+	end
+	if #list == 0 then
+		return
+	end
+	table.sort(list, function(a, b)
+		return Config.Items[a.id].value * a.n > Config.Items[b.id].value * b.n
+	end)
+	local dropped = 0
+	for i, e in list do
+		if i > Config.DEATH_DROP_CAP then
+			break
+		end
+		if State.removeItem(player, e.id, e.n) then
+			local ang = math.rad(i * 137)
+			dropPickup(hrp.Position + Vector3.new(math.cos(ang) * 4, 0, math.sin(ang) * 4), e.id, e.n, 40)
+			dropped += 1
+		end
+	end
+	State.notify(player, "💀 You dropped your stuff! Rupees and your Vault are safe. Go grab it back!", Color3.fromRGB(255, 120, 120))
+end
+
 function Combat.onCharacter(player, char)
 	local hum = char:WaitForChild("Humanoid", 10)
 	if not hum then
@@ -446,6 +570,7 @@ function Combat.onCharacter(player, char)
 	end
 	Combat.refreshSpeed(player)
 	hum.Died:Connect(function()
+		dropAll(player, char)
 		task.wait(Players.RespawnTime)
 		if player.Parent then
 			player:LoadCharacter()
@@ -453,9 +578,181 @@ function Combat.onCharacter(player, char)
 	end)
 end
 
+-- Vault: totally safe storage at home
+local function vaultMove(player, id, n, toVault)
+	if type(id) ~= "string" or type(n) ~= "number" or not Config.Items[id] then
+		return
+	end
+	n = math.floor(n)
+	local p = State.get(player)
+	local slot = Plots.byPlayer[player]
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not p or not slot or not hrp or n < 1 or (hrp.Position - slot.cf.Position).Magnitude > Config.VAULT_RADIUS then
+		State.notify(player, "The Vault is at your home! Walk closer.", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	if toVault then
+		n = math.min(n, p.items[id] or 0)
+		if n > 0 and State.removeItem(player, id, n) then
+			State.vaultAdd(player, id, n)
+		end
+	else
+		n = math.min(n, p.vault[id] or 0)
+		if n > 0 then
+			p.vault[id] -= n
+			if p.vault[id] <= 0 then
+				p.vault[id] = nil
+			end
+			State.addItem(player, id, n)
+		end
+	end
+	State.push(player)
+end
+
+-- Melee: styles from Config.Styles. Targets players, the boss, and fightable NPCs.
+local function meleeSwing(player, styleName)
+	local s, now = S(player), os.clock()
+	local p = State.get(player)
+	local style = Config.Styles[p and p.style or "brawl"] or Config.Styles.brawl
+	if now - (s.lastMelee or 0) < style.cooldown or isStunned(player) then
+		return
+	end
+	s.lastMelee = now
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return
+	end
+	local pw = power(player)
+	local look = hrp.CFrame.LookVector
+	local function inFront(pos)
+		local d = pos - hrp.Position
+		return d.Magnitude <= style.range and d.Unit:Dot(look) > 0.2 or d.Magnitude < 3
+	end
+	-- swing puff
+	local bg = Util.billboard(hrp, style.emoji, { y = 0.5, w = 80, h = 40, onTop = true })
+	Debris:AddItem(bg, 0.25)
+	for _, other in Players:GetPlayers() do
+		local oc = other.Character
+		local ohrp = oc and oc:FindFirstChild("HumanoidRootPart")
+		local slot = Plots.byPlayer[other]
+		local safe = slot and ohrp and (ohrp.Position - slot.cf.Position).Magnitude < Config.HOME_SAFE_RADIUS
+		if other ~= player and ohrp and not safe and inFront(ohrp.Position) then
+			if Combat.onCrime then
+				Combat.onCrime(player, other, "assault")
+			end
+			Combat.stun(other, style.stun * pw)
+			ohrp.AssemblyLinearVelocity = look * style.fling * pw + Vector3.new(0, 40, 0)
+			R.Announce:FireAllClients(style.emoji .. " " .. player.DisplayName .. " " .. style.name .. "'d " .. other.DisplayName .. "!", "funny")
+		end
+	end
+	for model in Util.npcs do
+		if model.Parent and (model:GetAttribute("Fightable") or model:GetAttribute("Hittable")) and inFront(model:GetPivot().Position) then
+			if Combat.onNpcHit then
+				Combat.onNpcHit(player, model, "melee", style.damage * pw)
+			end
+		end
+	end
+	local raja = workspace:FindFirstChild("RiverRaja", true)
+	if raja and Combat.onBossHit and inFront(raja:GetPivot().Position) then
+		Combat.onBossHit(player, "melee")
+	end
+end
+
+-- Butter Chicken Launcher (T): fires a butter chicken, stuns, big damage to thugs
+local function fireButter(player, target)
+	if typeof(target) ~= "Vector3" or target.X ~= target.X then
+		return
+	end
+	local s, now = S(player), os.clock()
+	if now - (s.lastButter or 0) < 1.2 or isStunned(player) then
+		return
+	end
+	if State.count(player, "butter_launcher") < 1 then
+		State.notify(player, "You need the Butter Chicken Launcher! (Arms Dealer spin)", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	if not State.removeItem(player, "butter_chicken", 1) then
+		State.notify(player, "No Butter Chicken to load! 🍗", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	s.lastButter = now
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return
+	end
+	local origin = hrp.Position + Vector3.new(0, 1.5, 0)
+	local dir = target - origin
+	dir = dir.Magnitude > 1 and dir.Unit or hrp.CFrame.LookVector
+	local blob = Util.part({ Name = "ButterChicken", Shape = Enum.PartType.Ball, Size = Vector3.new(2.4, 2.4, 2.4), Color = Color3.fromRGB(255, 160, 40), Material = Enum.Material.SmoothPlastic, CanCollide = false, CFrame = CFrame.new(origin + dir * 3) }, workspace)
+	local att = Instance.new("Attachment")
+	att.Parent = blob
+	local vf = Instance.new("VectorForce")
+	vf.Attachment0 = att
+	vf.RelativeTo = Enum.ActuatorRelativeTo.World
+	vf.Force = Vector3.new(0, blob.AssemblyMass * workspace.Gravity, 0)
+	vf.Parent = blob
+	blob.AssemblyLinearVelocity = dir * 120
+	blob:SetNetworkOwner(nil)
+	Util.billboard(blob, "🍗", { y = 0, w = 60, h = 40, onTop = true })
+	Debris:AddItem(blob, 1.8)
+	local hit = false
+	blob.Touched:Connect(function(other)
+		if hit or other:IsDescendantOf(player.Character) then
+			return
+		end
+		local model = other:FindFirstAncestorOfClass("Model")
+		if not model then
+			if other.CanCollide then
+				hit = true
+				blob:Destroy()
+			end
+			return
+		end
+		if model.Name == "RiverRaja" then
+			hit = true
+			blob:Destroy()
+			if Combat.onBossHit then
+				Combat.onBossHit(player, "butter")
+			end
+		elseif model:GetAttribute("Hittable") or model:GetAttribute("Fightable") then
+			hit = true
+			blob:Destroy()
+			if Combat.onNpcHit then
+				Combat.onNpcHit(player, model, "butter", 30 * power(player))
+			end
+		else
+			local victim = Players:GetPlayerFromCharacter(model)
+			if victim and victim ~= player then
+				hit = true
+				blob:Destroy()
+				Combat.stun(victim, 2.5)
+				R.Announce:FireAllClients("🍗 " .. player.DisplayName .. " launched BUTTER CHICKEN into " .. victim.DisplayName .. "!", "funny")
+			end
+		end
+	end)
+end
+
 function Combat.init()
 	R.ThrowChappal.OnServerEvent:Connect(Combat.throwChappal)
 	R.Eat.OnServerEvent:Connect(Combat.eat)
+	R.VaultMove.OnServerEvent:Connect(function(player, id, n, toVault)
+		vaultMove(player, id, n, toVault == true)
+	end)
+	R.Melee.OnServerEvent:Connect(meleeSwing)
+	R.EquipStyle.OnServerEvent:Connect(function(player, name)
+		local p = State.get(player)
+		if p and type(name) == "string" and p.styles[name] and Config.Styles[name] then
+			p.style = name
+			State.push(player)
+		end
+	end)
+	-- butter launcher shares the chappal remote with kind "butter"
+	R.ThrowChappal.OnServerEvent:Connect(function(player, target, kind)
+		if kind == "butter" then
+			fireButter(player, target)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(p)
 		fx[p] = nil
 	end)

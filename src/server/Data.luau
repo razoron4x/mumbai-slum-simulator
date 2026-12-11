@@ -27,6 +27,18 @@ local function defaults()
 		tutorial = 1,
 		bags = 0,
 		lastSeen = 0,
+		xp = 0,
+		level = 1,
+		vault = {},
+		created = false,
+		name = "",
+		look = nil,
+		wardrobe = {},
+		outfit = {},
+		styles = { brawl = true },
+		style = "brawl",
+		streak = 0,
+		lastDay = 0,
 	}
 end
 
@@ -55,6 +67,14 @@ function Data.load(player)
 	for id in profile.items do
 		if not Config.Items[id] then
 			profile.items[id] = nil
+		end
+	end
+	if type(profile.vault) ~= "table" then
+		profile.vault = {}
+	end
+	for id in profile.vault do
+		if not Config.Items[id] then
+			profile.vault[id] = nil
 		end
 	end
 	profile.tier = math.clamp(math.floor(tonumber(profile.tier) or 1), 1, #Config.Tiers)
