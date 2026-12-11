@@ -49,9 +49,50 @@ local ZONES = {
 	{ x1 = -245, x2 = 55, z1 = -239, z2 = -231 }, -- Chor Bazaar Lane
 	{ x1 = -245, x2 = -66, z1 = -33, z2 = -27 }, -- Dabba Lane
 }
+local function zoneWidth(z)
+	return math.min(z.x2 - z.x1, z.z2 - z.z1)
+end
+-- Narrow-ish lanes: people hug the walls (outer 30% each side) so the middle stays a clear walking path.
 local function zonePoint(zone)
 	zone = zone or ZONES[math.random(#ZONES)]
-	return Vector3.new(math.random(zone.x1, zone.x2), 0, math.random(zone.z1, zone.z2))
+	local x, z = math.random(zone.x1, zone.x2), math.random(zone.z1, zone.z2)
+	local dx, dz = zone.x2 - zone.x1, zone.z2 - zone.z1
+	if math.min(dx, dz) < 24 and math.min(dx, dz) >= 7 then
+		local side = math.random() < 0.5 and -1 or 1
+		if dx < dz then
+			local c = (zone.x1 + zone.x2) / 2
+			x = c + side * (dx * (0.2 + math.random() * 0.3))
+		else
+			local c = (zone.z1 + zone.z2) / 2
+			z = c + side * (dz * (0.2 + math.random() * 0.3))
+		end
+	end
+	return Vector3.new(x, 0, z)
+end
+
+-- ===== crowd density caps (keep alleys and lanes walkable) =====
+local walkerSet = {}
+local function crowded(pos, limit, radius, skip)
+	local n = 0
+	for m in walkerSet do
+		if m.Parent and m ~= skip then
+			local p = m:GetPivot().Position
+			if (p.X - pos.X) ^ 2 + (p.Z - pos.Z) ^ 2 < radius * radius then
+				n += 1
+				if n >= limit then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+local function laneLimit(width)
+	return width < 14 and 1 or width < 24 and 2 or 4 -- walkers allowed within 10 studs
+end
+-- true when there are buildings close on opposite sides: a tight alley
+local function narrowAt(x, z)
+	return (Neighborhood.inRect(x - 5, z) and Neighborhood.inRect(x + 5, z)) or (Neighborhood.inRect(x, z - 5) and Neighborhood.inRect(x, z + 5))
 end
 
 -- ===== walkers =====
@@ -60,12 +101,16 @@ end
 local function spreadZone()
 	local total = 0
 	for _, z in ZONES do
-		total += math.max(z.x2 - z.x1, z.z2 - z.z1, 8)
+		if zoneWidth(z) >= 7 then -- no walkers in lanes under ~7 studs wide
+			total += math.max(z.x2 - z.x1, z.z2 - z.z1, 8)
+		end
 	end
 	local r = math.random() * total
 	local chosen = ZONES[1]
 	for _, z in ZONES do
-		r -= math.max(z.x2 - z.x1, z.z2 - z.z1, 8)
+		if zoneWidth(z) >= 7 then
+			r -= math.max(z.x2 - z.x1, z.z2 - z.z1, 8)
+		end
 		if r <= 0 then
 			chosen = z
 			break
@@ -93,7 +138,7 @@ local function openPoint(cx, cz, r)
 		else
 			x, z = math.random(-330, 330), math.random(-330, 280)
 		end
-		if not Neighborhood.inRect(x, z) and not Neighborhood.nearRiver(x, z, 14) and (x * x + z * z) > 12 * 12 then
+		if not Neighborhood.inRect(x, z) and not Neighborhood.nearRiver(x, z, 14) and (x * x + z * z) > 12 * 12 and not narrowAt(x, z) then
 			return Vector3.new(x, 0, z)
 		end
 	end
@@ -102,11 +147,19 @@ end
 
 -- tile walkers: each owns a small patch of open ground wherever it spawned, so people are spread over the whole map
 local function tileWalker()
-	local home = openPoint()
+	local home
+	for _ = 1, 8 do
+		local c = openPoint()
+		if c and not crowded(c, 2, 14) then
+			home = c
+			break
+		end
+	end
 	if not home then
 		return false
 	end
 	local npc = Util.person(CFrame.new(home), { name = "Walker", role = "citizen" })
+	walkerSet[npc] = true
 	task.spawn(function()
 		task.wait(math.random() * 8)
 		while npc.Parent do
@@ -115,6 +168,9 @@ local function tileWalker()
 				task.wait(3)
 			else
 				local nxt = openPoint(home.X, home.Z, 22)
+				if nxt and crowded(nxt, 3, 10, npc) then
+					nxt = nil
+				end
 				if nxt then
 					local d = (flat(nxt) - flat(cur)).Magnitude
 					if d > 3 then
@@ -133,8 +189,20 @@ end
 
 local function walker()
 	local zone = spreadZone()
-	local pos = zonePoint(zone)
+	local lim = laneLimit(zoneWidth(zone))
+	local pos
+	for _ = 1, 8 do
+		local c = zonePoint(zone)
+		if not crowded(c, lim, 10) then
+			pos = c
+			break
+		end
+	end
+	if not pos then
+		return false
+	end
 	local npc = Util.person(CFrame.new(pos), { name = "Walker", role = "citizen" })
+	walkerSet[npc] = true
 	task.spawn(function()
 		task.wait(math.random() * 8)
 		while npc.Parent do
@@ -143,7 +211,13 @@ local function walker()
 				task.wait(3) -- far from everyone: stay put (saves performance)
 			else
 				local nxt = zonePoint(zone)
-				local d = (flat(nxt) - flat(cur)).Magnitude
+				for _ = 1, 4 do
+					if not crowded(nxt, lim, 10, npc) then
+						break
+					end
+					nxt = zonePoint(zone)
+				end
+				local d = crowded(nxt, lim, 10, npc) and 0 or (flat(nxt) - flat(cur)).Magnitude
 				if d > 3 then
 					Util.tweenModel(npc, CFrame.lookAt(nxt, nxt + (nxt - flat(cur))), d / 5).Completed:Wait()
 				end
@@ -154,6 +228,7 @@ local function walker()
 			end
 		end
 	end)
+	return true
 end
 
 -- ===== street food vendors =====
@@ -476,7 +551,6 @@ function Crowds.init(map, Combat, Plots)
 			local g = require(script.Parent.Gully).zone
 			if g then
 				table.insert(ZONES, g)
-				table.insert(ZONES, g) -- double weight: busy gully
 			end
 		end)
 		for i = 1, Config.WALKERS or 210 do
@@ -484,8 +558,8 @@ function Crowds.init(map, Combat, Plots)
 				if not tileWalker() then
 					walker()
 				end
-			else
-				walker()
+			elseif not walker() then
+				tileWalker()
 			end
 			task.wait(0.05)
 		end
