@@ -2,6 +2,7 @@
 local Util = require(script.Parent.Util)
 local Extras = require(script.Parent.Extras)
 local Neighborhood = require(script.Parent.Neighborhood)
+local Players = game:GetService("Players")
 
 local Streetlife = {}
 local C = Color3.fromRGB
@@ -17,27 +18,115 @@ local function openAt(x, z, margin)
 	return not Neighborhood.inRect(x, z) and Extras.riverDist(x, z) > (Extras.RIVER_W / 2 + (margin or 6)) and (x * x + z * z) > 64 * 64
 end
 
-local function potholes(folder, rng)
+Streetlife.holes = {} -- { x0, x1, z0, z1, depth } real pits cut into the road
+
+-- Cut an axis-aligned box out of every flat slab (road asphalt, ground tiles) it touches, leaving a floor at floorY.
+local function cutRect(hx0, hx1, hz0, hz1, floorY, names)
+	local box = CFrame.new((hx0 + hx1) / 2, 0.1, (hz0 + hz1) / 2)
+	for _, p in workspace:GetPartBoundsInBox(box, Vector3.new(hx1 - hx0, 0.8, hz1 - hz0)) do
+		if p.ClassName == "Part" and p.Anchored and names[p.Name] and p.Shape == Enum.PartType.Block and p.Orientation == Vector3.zero then
+			local pos, sz = p.Position, p.Size
+			local px0, px1, py0, py1, pz0, pz1 = pos.X - sz.X / 2, pos.X + sz.X / 2, pos.Y - sz.Y / 2, pos.Y + sz.Y / 2, pos.Z - sz.Z / 2, pos.Z + sz.Z / 2
+			local cx0, cx1, cz0, cz1 = math.max(hx0, px0), math.min(hx1, px1), math.max(hz0, pz0), math.min(hz1, pz1)
+			if cx1 - cx0 > 0.05 and cz1 - cz0 > 0.05 then
+				local function piece(x0, x1, y0, y1, z0, z1)
+					if x1 - x0 > 0.05 and y1 - y0 > 0.05 and z1 - z0 > 0.05 then
+						local c = p:Clone()
+						c.Size = Vector3.new(x1 - x0, y1 - y0, z1 - z0)
+						c.CFrame = CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+						c.Parent = p.Parent
+					end
+				end
+				local parent = p.Parent
+				piece(px0, cx0, py0, py1, pz0, pz1)
+				piece(cx1, px1, py0, py1, pz0, pz1)
+				piece(cx0, cx1, py0, py1, pz0, cz0)
+				piece(cx0, cx1, py0, py1, cz1, pz1)
+				piece(cx0, cx1, py0, math.min(py1, floorY), cz0, cz1)
+				p:Destroy()
+			end
+		end
+	end
+end
+
+local function potholes(folder, rng, map)
+	-- wait for the river carve to swap the ground for tiles, so the pits cut the real ground
+	local waited = 0
+	while waited < 120 and not (map.world:FindFirstChild("GroundTiles") and not map.world:FindFirstChild("Ground")) do
+		task.wait(1)
+		waited += 1
+	end
+	local names = { Ground = true }
+	for _, r in Neighborhood.roads do
+		names[r.name] = true
+	end
 	local n = 0
 	for _, r in Neighborhood.roads do
 		local w, len = r.x2 - r.x1, r.z2 - r.z1
 		local alongZ = len > w
 		local length = alongZ and len or w
 		local width = alongZ and w or len
-		for _ = 1, math.floor(length / 16) do
-			local t = rng:NextNumber(0, length)
-			local o = rng:NextNumber(0.5, width - 0.5)
+		for _ = 1, math.floor(length / 20) do
+			local t = rng:NextNumber(4, length - 4)
+			local o = rng:NextNumber(2.5, width - 2.5)
 			local x = alongZ and (r.x1 + o) or (r.x1 + t)
 			local z = alongZ and (r.z1 + t) or (r.z1 + o)
-			local sz = rng:NextNumber(2.2, 5)
-			Util.part({ Name = "PotholeRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.06, sz + 1.2, sz + 1.2), Color = C(104, 100, 96), Material = Enum.Material.Concrete, CanCollide = false, CastShadow = false, CFrame = CFrame.new(x, 0.32, z) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
-			local inner = Util.part({ Name = "Pothole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, sz, sz * rng:NextNumber(0.7, 1)), Color = rng:NextNumber() < 0.35 and C(70, 78, 84) or C(26, 24, 22), Material = rng:NextNumber() < 0.35 and Enum.Material.Glass or Enum.Material.Asphalt, CanCollide = false, CastShadow = false, CFrame = CFrame.new(x, 0.36, z) * CFrame.Angles(0, rng:NextNumber(0, 3), math.rad(90)) }, folder)
-			if rng:NextNumber() < 0.5 then -- crack
-				Util.part({ Name = "Crack", Size = Vector3.new(0.18, 0.05, rng:NextNumber(4, 9)), Color = C(30, 28, 26), CanCollide = false, CastShadow = false, CFrame = CFrame.new(x, 0.34, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0) }, folder)
+			if Extras.riverDist(x, z) > Extras.RIVER_W / 2 + 26 then
+				local depth = rng:NextNumber(1.3, 2)
+				local hw, hd = rng:NextNumber(2.4, 4.4), rng:NextNumber(2, 3.8)
+				local x0, x1, z0, z1 = x - hw / 2, x + hw / 2, z - hd / 2, z + hd / 2
+				cutRect(x0, x1, z0, z1, -depth, names)
+				-- a second, smaller bite makes the outline ragged instead of a clean box
+				local sx, sz = rng:NextNumber(-0.35, 0.35) * hw, rng:NextNumber(-0.35, 0.35) * hd
+				local bw, bd = hw * rng:NextNumber(0.5, 0.8), hd * rng:NextNumber(0.5, 0.8)
+				local ex0, ex1, ez0, ez1 = x + sx - bw / 2, x + sx + bw / 2, z + sz - bd / 2, z + sz + bd / 2
+				cutRect(ex0, ex1, ez0, ez1, -depth, names)
+				local u0, u1, v0, v1 = math.min(x0, ex0), math.max(x1, ex1), math.min(z0, ez0), math.max(z1, ez1)
+				table.insert(Streetlife.holes, { u0, u1, v0, v1, depth })
+				-- dirty puddle at the bottom
+				Util.part({ Name = "PotholePuddle", Size = Vector3.new(hw - 0.5, 0.1, hd - 0.5), Color = C(66, 80, 88), Material = Enum.Material.Glass, Transparency = 0.2, Reflectance = 0.15, CanCollide = false, CastShadow = false, CFrame = CFrame.new(x, -depth + 0.3, z) }, folder)
+				-- broken lips and chunks that fell in
+				for _ = 1, 9 do
+					local ang = rng:NextNumber(0, math.pi * 2)
+					local px, pz = x + math.cos(ang) * (hw / 2 + rng:NextNumber(-0.1, 0.5)), z + math.sin(ang) * (hd / 2 + rng:NextNumber(-0.1, 0.5))
+					local c = rng:NextNumber(0.35, 1.0)
+					local h = rng:NextNumber(0.1, 0.3)
+					Util.part({ Name = "PotholeChunk", Size = Vector3.new(c, h, c * rng:NextNumber(0.5, 1)), Color = rng:NextNumber() < 0.5 and C(78, 76, 76) or C(112, 106, 100), Material = Enum.Material.Asphalt, CanCollide = false, CastShadow = false, CFrame = CFrame.new(px, 0.3 + h / 2, pz) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 3), rng:NextNumber(-0.2, 0.2)) }, folder)
+				end
+				for _ = 1, 3 do
+					local c = rng:NextNumber(0.4, 0.9)
+					Util.part({ Name = "PotholeRubble", Size = Vector3.new(c, c * 0.6, c), Color = C(96, 90, 84), Material = Enum.Material.Concrete, CanCollide = false, CastShadow = false, CFrame = CFrame.new(x + rng:NextNumber(-hw / 3, hw / 3), -depth + 0.4, z + rng:NextNumber(-hd / 3, hd / 3)) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0) }, folder)
+				end
+				if rng:NextNumber() < 0.5 then -- crack running out of the hole
+					Util.part({ Name = "Crack", Size = Vector3.new(0.18, 0.05, rng:NextNumber(4, 9)), Color = C(30, 28, 26), CanCollide = false, CastShadow = false, CFrame = CFrame.new(x, 0.34, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0) }, folder)
+				end
+				n += 1
+				if n % 6 == 0 then
+					task.wait()
+				end
 			end
-			n += 1
-			if n % 40 == 0 then
-				task.wait()
+		end
+	end
+	-- stepping into a pit trips you if you were moving fast
+	local lastTrip = {}
+	while true do
+		task.wait(0.15)
+		for _, pl in Players:GetPlayers() do
+			local char = pl.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if hrp and hum and hum.Health > 0 and hrp.Position.Y < 2.7 and hrp.Position.Y > -3 then
+				local pp = hrp.Position
+				for _, h in Streetlife.holes do
+					if pp.X > h[1] and pp.X < h[2] and pp.Z > h[3] and pp.Z < h[4] then
+						local now = os.clock()
+						if (lastTrip[pl] or 0) + 2.5 < now and hrp.AssemblyLinearVelocity.Magnitude > 9 then
+							lastTrip[pl] = now
+							hum:ChangeState(Enum.HumanoidStateType.FallingDown)
+						end
+						break
+					end
+				end
 			end
 		end
 	end
@@ -447,7 +536,7 @@ function Streetlife.init(map)
 	folder.Parent = map.world
 	local rng = Random.new(8181)
 	for name, fn in { potholes = potholes, grass = grass, mopeds = mopeds, busStops = busStops, billboards = billboards, fires = fires, homeless = homeless, dancers = dancers, filmShoot = filmShoot, school = school, towers = towers } do
-		task.spawn(guard, name, fn, folder, rng)
+		task.spawn(guard, name, fn, folder, rng, map)
 	end
 end
 
