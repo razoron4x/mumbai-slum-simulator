@@ -33,6 +33,9 @@ local function buildAuto()
 end
 
 function Autos.init()
+	if not Config.AUTOS_ENABLED then
+		return
+	end
 	local lanes = {}
 	for _, r in Neighborhood.roads do
 		local horizontal = (r.x2 - r.x1) > (r.z2 - r.z1)

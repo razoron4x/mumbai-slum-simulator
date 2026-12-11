@@ -9,6 +9,7 @@ local Util = require(script.Parent.Util)
 local Extras = require(script.Parent.Extras)
 local Litter = require(script.Parent.Litter)
 local Shops = require(script.Parent.Shops)
+local Districts = require(script.Parent.Districts)
 
 local Neighborhood = {}
 
@@ -243,9 +244,9 @@ local function block(folder, rng, x1, x2, z1, z2, skip, outer)
 					stickShack(folder, rng, px, pz, false)
 				end
 			end
-			z += 20 + rng:NextInteger(0, 3)
+			z += 16 + rng:NextInteger(0, 3)
 		end
-		x += 20 + rng:NextInteger(0, 3)
+		x += 16 + rng:NextInteger(0, 3)
 	end
 end
 
@@ -450,6 +451,9 @@ function Neighborhood.init(map)
 
 	Shops.build(folder, rects) -- real shops with shopkeepers (placed first so nothing overlaps them)
 
+	-- new districts: Gully slum maze (south-west) and Call Center Row (north-east)
+	Districts.build(map.world, { hollowBox = hollowBox, addRect = addRect, nearRiver = nearRiver, pick = pick, MATS = MATS })
+
 	-- the leaning mega tower stands alone in the south-east field
 	local towerPos = Vector3.new(175, 0, 150)
 	buildTower(map.world, rng, towerPos)
@@ -468,8 +472,12 @@ function Neighborhood.init(map)
 	block(folder, rng, 42, 80, -330, -70, scrapyardClear)
 	block(folder, rng, -46, 46, -330, -200, nil)
 	-- outer districts: south, east of the river, far north (cheaper buildings fill the horizon)
-	block(folder, rng, -330, 330, 70, 280, nil, true)
-	block(folder, rng, 150, 340, -330, 60, nil, true)
+	local M, CCB = Districts.maze, Districts.callCenter
+	local function reserved(px, pz)
+		return (px > M.x1 - 6 and px < M.x2 + 6 and pz > M.z1 - 6 and pz < M.z2 + 6) or (px > CCB.x1 - 6 and px < CCB.x2 + 6 and pz > CCB.z1 - 6 and pz < CCB.z2 + 6)
+	end
+	block(folder, rng, -330, 330, 70, 280, reserved, true)
+	block(folder, rng, 150, 340, -330, 60, reserved, true)
 	block(folder, rng, -330, 340, -440, -335, nil, true)
 	-- hem in the plaza
 	for i = 0, 55 do
@@ -489,7 +497,7 @@ function Neighborhood.init(map)
 		end
 	end
 	-- cramped little shanties squeezed into every gap
-	squeeze(folder, rng, -330, -46, -330, 60, 130)
+	squeeze(folder, rng, -330, -46, -330, 60, 220)
 	squeeze(folder, rng, 42, 80, -330, -70, 14)
 	squeeze(folder, rng, -46, 46, -330, -200, 14)
 

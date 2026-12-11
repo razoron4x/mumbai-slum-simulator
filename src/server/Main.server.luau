@@ -23,6 +23,7 @@ local Creator = require(script.Parent.Creator)
 local Autos = require(script.Parent.Autos)
 local Visuals = require(script.Parent.Visuals)
 local Scenery = require(script.Parent.Scenery)
+local Districts = require(script.Parent.Districts)
 
 Players.CharacterAutoLoads = false
 
@@ -42,6 +43,7 @@ Autos.Combat = Combat
 Autos.init()
 Visuals.init()
 Scenery.init(map)
+Districts.init(Combat)
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)
