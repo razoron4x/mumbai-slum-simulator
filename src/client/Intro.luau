@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local R = require(ReplicatedStorage.Shared.Remotes)
 local Kit = require(script.Parent.Kit)
 local Fx = require(script.Parent.Fx)
@@ -27,6 +28,7 @@ local function play(speaker, shots)
 	end
 	running = true
 	lp:SetAttribute("Cinematic", true)
+	ProximityPromptService.Enabled = false
 	local hidden = {}
 	for _, g in lp.PlayerGui:GetChildren() do
 		if g:IsA("ScreenGui") and g.Enabled then
@@ -77,8 +79,8 @@ local function play(speaker, shots)
 		local text = shot.text
 		local t, dur = 0, shot.secs
 		if i > 1 then
-			fade.BackgroundTransparency = 0.25
-			Fx.tween(fade, 0.35, { BackgroundTransparency = 1 })
+			fade.BackgroundTransparency = 0.6
+			Fx.tween(fade, 0.25, { BackgroundTransparency = 1 })
 		end
 		Fx.sound("whoosh", 0.25, 0.8)
 		while t < dur and not skipped do
@@ -105,6 +107,7 @@ local function play(speaker, shots)
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, true)
 	end)
 	lp:SetAttribute("Cinematic", nil)
+	ProximityPromptService.Enabled = true
 	tag:Destroy()
 	caption:Destroy()
 	skip:Destroy()
