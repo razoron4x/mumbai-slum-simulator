@@ -32,6 +32,7 @@ local Temples = require(script.Parent.Temples)
 local Economy = require(script.Parent.Economy)
 local Life = require(script.Parent.Life)
 local Meta = require(script.Parent.Meta)
+local Corners = require(script.Parent.Corners)
 
 Players.CharacterAutoLoads = false
 
@@ -63,6 +64,7 @@ Temples.init()
 Economy.init(map, Combat)
 Life.init(Combat)
 Meta.init(Plots)
+Corners.init(Combat)
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)

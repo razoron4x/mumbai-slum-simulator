@@ -334,6 +334,46 @@ local function buildJail()
 	lamp.Parent = floor
 end
 
+local function addBribe(cop)
+	Util.prompt(cop.HumanoidRootPart, "Bribe ₹" .. BRIBE_COST, "Buy a blind eye for " .. BLIND_EYE_SECONDS .. "s", { hold = 0.5, dist = 9 }).Triggered:Connect(function(player)
+		if not State.spend(player, BRIBE_COST) then
+			State.notify(player, "A bribe costs ₹" .. BRIBE_COST .. ". Come back richer.", Color3.fromRGB(255, 200, 120))
+			return
+		end
+		Police.blind[player] = os.clock() + BLIND_EYE_SECONDS
+		Story.event(player, "bribe")
+		Police.wanted[player] = nil
+		Util.say(cop, "Hm? I see nothing. My eyes are... closed. For " .. BLIND_EYE_SECONDS .. " seconds.", 4, true)
+		State.notify(player, "🙈 Blind eye bought! Cops ignore you for " .. BLIND_EYE_SECONDS .. "s.", Color3.fromRGB(150, 255, 160))
+	end)
+end
+
+-- A cop standing on a corner (visuals thread tags the spots): stops players who walk past
+function Police.spawnCorner(pos)
+	local cop = makeCop(pos)
+	table.insert(patrols, cop)
+	addBribe(cop)
+	local cool = {}
+	task.spawn(function()
+		while cop.Parent do
+			task.wait(2)
+			if not cop:GetAttribute("Demand") then
+				for _, pl in Players:GetPlayers() do
+					local h = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+					local p = State.get(pl)
+					if h and p and p.rupees >= 60 and not busy[pl] and not isBlind(pl) and not atHome(pl, h) and (flat(h.Position) - flat(cop:GetPivot().Position)).Magnitude < 18 and os.clock() - (cool[pl] or 0) > 45 then
+						cool[pl] = os.clock()
+						Util.say(cop, "You there! Stop!", 2, true)
+						shakedown(cop, pl)
+						break
+					end
+				end
+			end
+		end
+	end)
+	return cop
+end
+
 function Police.init(map, Combat, Plots)
 	PlotsRef = Plots
 	buildJail()
@@ -346,17 +386,7 @@ function Police.init(map, Combat, Plots)
 		for i = 1, PATROL_COPS do
 			local cop = makeCop(spots[i])
 			table.insert(patrols, cop)
-			Util.prompt(cop.HumanoidRootPart, "Bribe ₹" .. BRIBE_COST, "Buy a blind eye for " .. BLIND_EYE_SECONDS .. "s", { hold = 0.5, dist = 9 }).Triggered:Connect(function(player)
-				if not State.spend(player, BRIBE_COST) then
-					State.notify(player, "A bribe costs ₹" .. BRIBE_COST .. ". Come back richer.", Color3.fromRGB(255, 200, 120))
-					return
-				end
-				Police.blind[player] = os.clock() + BLIND_EYE_SECONDS
-				Story.event(player, "bribe")
-				Police.wanted[player] = nil
-				Util.say(cop, "Hm? I see nothing. My eyes are... closed. For " .. BLIND_EYE_SECONDS .. " seconds.", 4, true)
-				State.notify(player, "🙈 Blind eye bought! Cops ignore you for " .. BLIND_EYE_SECONDS .. "s.", Color3.fromRGB(150, 255, 160))
-			end)
+			addBribe(cop)
 			task.spawn(patrol, cop, i)
 			task.wait(0.2)
 		end

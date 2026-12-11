@@ -88,6 +88,43 @@ local function buyer(pos, name, billboard, test, mult, eventName, lines)
 	return npc
 end
 
+-- Glowing knife pickups lying around: obvious, respawn after a while
+local function knifeSpot(folder, pos)
+	local def = Config.Items.knife
+	local base = Util.part({ Name = "KnifePickup", Size = Vector3.new(0.4, 0.4, 2.6), Color = C(225, 230, 240), Material = Enum.Material.Neon, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 1.6, 0)) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
+	local glow = Instance.new("PointLight")
+	glow.Color = C(190, 220, 255)
+	glow.Range = 14
+	glow.Brightness = 2
+	glow.Parent = base
+	local bg = Util.billboard(base, "🔪 KNIFE", { y = 2.5, w = 160, h = 30, color = C(255, 230, 120), maxDist = 60, onTop = true })
+	local pp = Util.prompt(base, "Pick up knife", "Melee damage boost", { hold = 0.3, dist = 9 })
+	pp.Triggered:Connect(function(player)
+		if not pp.Enabled then
+			return
+		end
+		State.addItem(player, "knife", 1)
+		State.notify(player, "🔪 You picked up a Rusty Knife! It's in your hand now: stronger melee (Q).", C(255, 230, 120))
+		pp.Enabled = false
+		base.Transparency = 1
+		bg.Enabled = false
+		task.delay(120, function()
+			if base.Parent then
+				pp.Enabled = true
+				base.Transparency = 0
+				bg.Enabled = true
+			end
+		end)
+	end)
+	task.spawn(function()
+		local y0 = base.Position.Y
+		while base.Parent do
+			base.CFrame = base.CFrame * CFrame.Angles(0, 0, math.rad(6))
+			task.wait(0.1)
+		end
+	end)
+end
+
 function Economy.init(map, Combat)
 	local folder = Instance.new("Folder")
 	folder.Name = "StreetBins"
@@ -115,6 +152,9 @@ function Economy.init(map, Combat)
 		first = first or p
 	end
 	Story.targets.bin = Vector3.new(30, 0, 24)
+	for _, kp in { Vector3.new(14, 0, 22), Vector3.new(-96, 0, -70), Vector3.new(-210, 0, 205), Vector3.new(250, 0, -110), Vector3.new(210, 0, -250), Vector3.new(-250, 0, -230) } do
+		knifeSpot(folder, kp)
+	end
 
 	local foodPos = Vector3.new(24, 0, -130)
 	buyer(foodPos, "Chaat Wala", "🥟 Buys scavenged food (x" .. Config.FOOD_BONUS .. ")", function(d)
