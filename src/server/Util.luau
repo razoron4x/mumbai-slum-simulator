@@ -365,15 +365,21 @@ function Util.walkNpc(model, hum, cf, seconds)
 		if flat.Magnitude > 1 then
 			model:PivotTo(CFrame.lookAt(here, here + Vector3.new(flat.X, 0, flat.Z)))
 			Util.setMoving(model, true)
-			local cv = Instance.new("CFrameValue")
-			cv.Value = model:GetPivot()
-			cv.Changed:Connect(function(v)
-				model:PivotTo(v)
-			end)
-			local tw = TweenService:Create(cv, TweenInfo.new(math.max(seconds, 0.1), Enum.EasingStyle.Linear), { Value = CFrame.lookAt(target, target + Vector3.new(flat.X, 0, flat.Z)) })
-			tw:Play()
-			tw.Completed:Wait()
-			cv:Destroy()
+			-- ~20Hz stepping instead of every frame: cheap enough for hundreds of NPCs
+			local startCf = model:GetPivot()
+			local goal = CFrame.lookAt(target, target + Vector3.new(flat.X, 0, flat.Z))
+			local t0, dur = os.clock(), math.max(seconds, 0.1)
+			while model.Parent do
+				local a = (os.clock() - t0) / dur
+				if a >= 1 then
+					break
+				end
+				model:PivotTo(startCf:Lerp(goal, a))
+				task.wait(0.05)
+			end
+			if model.Parent then
+				model:PivotTo(goal)
+			end
 			Util.setMoving(model, false)
 		end
 		if model.Parent then

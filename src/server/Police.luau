@@ -11,7 +11,7 @@ local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 
 local Police = {}
-local PATROL_COPS = 6
+local PATROL_COPS = 11
 local SWARM_COPS = 4
 local CHASE_SECONDS = 60
 local BLIND_EYE_SECONDS = 90
@@ -341,7 +341,7 @@ function Police.init(map, Combat, Plots)
 	end
 	-- bribe prompt on the cops
 	task.spawn(function()
-		local spots = { Vector3.new(0, 0, 30), Vector3.new(-90, 0, -60), Vector3.new(90, 0, -80), Vector3.new(-60, 0, 90), Vector3.new(120, 0, 40), Vector3.new(-130, 0, 20) }
+		local spots = { Vector3.new(0, 0, 30), Vector3.new(-90, 0, -60), Vector3.new(90, 0, -80), Vector3.new(-60, 0, 90), Vector3.new(120, 0, 40), Vector3.new(-130, 0, 20), Vector3.new(-200, 0, 172), Vector3.new(-160, 0, 210), Vector3.new(220, 0, -130), Vector3.new(260, 0, -230), Vector3.new(190, 0, -190) }
 		for i = 1, PATROL_COPS do
 			local cop = makeCop(spots[i])
 			table.insert(patrols, cop)

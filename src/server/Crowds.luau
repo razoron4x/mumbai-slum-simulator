@@ -9,6 +9,7 @@ local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 local Loot = require(script.Parent.Loot)
 local Neighborhood = require(script.Parent.Neighborhood)
+local Districts = require(script.Parent.Districts)
 
 local Crowds = {}
 local PlotsRef
@@ -380,7 +381,11 @@ function Crowds.init(map, Combat, Plots)
 	CombatRef = Combat
 	-- footfall: lots of varied walkers, staggered so startup stays smooth
 	task.spawn(function()
-		for _ = 1, 70 do
+		-- add the Gully alleys and Call Center streets to the walking zones, then ~3x the crowd
+		for _, z in Districts.zones do
+			table.insert(ZONES, z)
+		end
+		for _ = 1, 210 do
 			walker()
 			task.wait(0.05)
 		end
@@ -408,6 +413,11 @@ function Crowds.init(map, Combat, Plots)
 		for _, p in { Vector3.new(30, 0, 124), Vector3.new(-70, 0, 124), Vector3.new(110, 0, 122), Vector3.new(-120, 0, 126) } do
 			ragpicker(p)
 			task.wait(0.1)
+		end
+		-- district gangs: the Gully and Call Center Row are thug country
+		for _, c in { Vector3.new(-200, 0, 171), Vector3.new(-250, 0, 209), Vector3.new(-150, 0, 247), Vector3.new(210, 0, -130), Vector3.new(260, 0, -200), Vector3.new(220, 0, -270), Vector3.new(300, 0, -150), Vector3.new(180, 0, -190) } do
+			thugGang(c)
+			task.wait(0.2)
 		end
 		for _, c in { Vector3.new(-30, 0, -140), Vector3.new(-75, 0, -210), Vector3.new(-120, 0, -235), Vector3.new(-150, 0, -30) } do
 			thugGang(c)

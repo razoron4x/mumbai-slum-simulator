@@ -59,6 +59,13 @@ Street life: a dense neighborhood of shacks and alleys (good for hiding during c
 | Autos and potholes (off, `Config.AUTOS_ENABLED`) | Auto-rickshaws zip along the lanes and bump you (slapstick stun, no damage). |
 | Police | Portly patrol cops with batons. They shake you down for a "tea fee" (pay with E or get a fake charge fine). Bribe a cop for a 90s blind eye. Stealing/assault gets reported by bystanders; running from a cop radios a 60s swarm. Caught = fine + 12s in the Chai Cell. Home is safe. |
 
+## Districts and hazards
+
+- **The Gully** (south-west, past Kabadi Road): a slum maze of long narrow alleys with dead ends, overhanging floors, doors popping out (many swung open), laundry lines and dead-end stash crates (Uncommon+ loot). Gangs and cops patrol it.
+- **Call Center Row** (north-east, level `Config.CALLCENTER_LEVEL`, default 8): ~35 tall, wobbly, broken-down towers (they sway on the client), some with enterable lobbies, with office stash crates (Rare+ loot), many gangs and cops.
+- **Electric hazards:** sparking transformers with tangled wires zap you (`Config.ZAP_DAMAGE`, never lethal) with knockback, a short stun and a funny announcement.
+- Crowds are ~3x bigger (210 walkers, far ones idle) and NPC movement is stepped at ~20Hz to keep the server cheap. Buildings are packed tighter.
+
 ## Project layout
 
 ```
