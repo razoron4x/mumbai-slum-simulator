@@ -4,7 +4,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local STORE_NAME = "MumbaiHustle_v1"
-local store = DataStoreService:GetDataStore(STORE_NAME)
+-- GetDataStore throws in an unpublished place; fall back to no-save mode instead of crashing.
+local okStore, store = pcall(function()
+	return DataStoreService:GetDataStore(STORE_NAME)
+end)
+if not okStore then
+	warn("[Data] DataStore unavailable (publish the place to enable saving). Running without saving.")
+	store = nil
+end
 
 local Data = {}
 Data.profiles = {} -- [Player] = profile table
@@ -26,6 +33,9 @@ end
 function Data.load(player)
 	local profile = defaults()
 	local ok, saved = pcall(function()
+		if not store then
+			error("no DataStore")
+		end
 		return store:GetAsync("p_" .. player.UserId)
 	end)
 	if ok then
