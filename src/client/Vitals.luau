@@ -1,57 +1,96 @@
--- Health bar + air-quality zone warning (compact, top left under the HUD).
+-- Health bar (bottom centre, always on top) and air-quality warning with a screen tint in polluted zones.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local R = require(ReplicatedStorage.Shared.Remotes)
 
 local lp = Players.LocalPlayer
 local C = Color3.fromRGB
 
+-- hide Roblox's own health bar so there is only one
+task.spawn(function()
+	for _ = 1, 10 do
+		if pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+		end) then
+			break
+		end
+		task.wait(1)
+	end
+end)
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "VitalsUI"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.DisplayOrder = 3
+gui.IgnoreGuiInset = true -- positions are measured from the true screen edge, below no topbar
+gui.DisplayOrder = 20
 gui.Parent = lp:WaitForChild("PlayerGui")
 local sc = Instance.new("UIScale")
 sc.Parent = gui
 local function fit()
 	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-	sc.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.62, 1)
+	sc.Scale = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.7, 1)
 end
 fit()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+end
+
+-- polluted-air tint over the whole screen (kept very light so you can still see)
+local tint = Instance.new("Frame")
+tint.Size = UDim2.fromScale(1, 1)
+tint.BackgroundColor3 = C(150, 60, 160)
+tint.BackgroundTransparency = 1
+tint.BorderSizePixel = 0
+tint.Active = false
+tint.ZIndex = 0
+tint.Parent = gui
 
 local bar = Instance.new("Frame")
-bar.Size = UDim2.fromOffset(210, 18)
-bar.Position = UDim2.fromOffset(10, 108)
-bar.BackgroundColor3 = C(30, 25, 20)
-bar.BackgroundTransparency = 0.15
+bar.AnchorPoint = Vector2.new(0.5, 1)
+bar.Size = UDim2.fromOffset(380, 30)
+bar.Position = UDim2.new(0.5, 0, 1, -14)
+bar.BackgroundColor3 = C(20, 16, 14)
+bar.BackgroundTransparency = 0.1
+bar.ZIndex = 5
 bar.Parent = gui
-Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 8)
+Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 10)
+local stroke = Instance.new("UIStroke")
+stroke.Color = C(255, 255, 255)
+stroke.Thickness = 2
+stroke.Parent = bar
+
 local fill = Instance.new("Frame")
 fill.Size = UDim2.fromScale(1, 1)
-fill.BackgroundColor3 = C(220, 60, 60)
+fill.BackgroundColor3 = C(60, 200, 90)
+fill.ZIndex = 6
 fill.Parent = bar
-Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 8)
+Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 10)
+
 local txt = Instance.new("TextLabel")
 txt.Size = UDim2.fromScale(1, 1)
 txt.BackgroundTransparency = 1
 txt.Font = Enum.Font.FredokaOne
-txt.TextSize = 13
+txt.TextSize = 18
 txt.TextColor3 = Color3.new(1, 1, 1)
+txt.TextStrokeTransparency = 0.3
 txt.Text = "HP"
+txt.ZIndex = 7
 txt.Parent = bar
 
 local zone = Instance.new("TextLabel")
-zone.Size = UDim2.fromOffset(210, 20)
-zone.Position = UDim2.fromOffset(10, 130)
+zone.AnchorPoint = Vector2.new(0.5, 1)
+zone.Size = UDim2.fromOffset(380, 22)
+zone.Position = UDim2.new(0.5, 0, 1, -66)
 zone.BackgroundColor3 = C(30, 25, 20)
-zone.BackgroundTransparency = 0.2
+zone.BackgroundTransparency = 0.15
 zone.Font = Enum.Font.FredokaOne
-zone.TextSize = 12
+zone.TextSize = 14
 zone.TextColor3 = Color3.new(1, 1, 1)
 zone.Text = ""
 zone.Visible = false
+zone.ZIndex = 5
 zone.Parent = gui
 Instance.new("UICorner", zone).CornerRadius = UDim.new(0, 8)
 
@@ -70,8 +109,18 @@ RunService.Heartbeat:Connect(function()
 	end
 	local f = math.clamp(hum.Health / math.max(1, hum.MaxHealth), 0, 1)
 	fill.Size = UDim2.fromScale(f, 1)
-	fill.BackgroundColor3 = tier == "hazardous" and C(190, 60, 200) or tier == "dangerous" and C(230, 140, 40) or C(220, 60, 60)
-	txt.Text = ("❤ %d / %d"):format(math.ceil(hum.Health), hum.MaxHealth)
+	local base = f > 0.5 and C(60, 200, 90) or f > 0.25 and C(235, 190, 50) or C(225, 60, 60)
+	if tier == "hazardous" then
+		base = base:Lerp(C(190, 60, 200), 0.55)
+	elseif tier == "dangerous" then
+		base = base:Lerp(C(230, 140, 40), 0.45)
+	end
+	fill.BackgroundColor3 = base
+	stroke.Color = tier == "normal" and C(255, 255, 255) or (tier == "hazardous" and C(220, 90, 230) or C(255, 170, 60))
+	tint.BackgroundColor3 = tier == "hazardous" and C(150, 60, 160) or C(170, 120, 40)
+	local want = tier == "normal" and 1 or (0.9 - 0.04 * math.sin(os.clock() * 3))
+	tint.BackgroundTransparency += (want - tint.BackgroundTransparency) * 0.08
+	txt.Text = ("HP %d / %d"):format(math.ceil(hum.Health), math.ceil(hum.MaxHealth))
 end)
 
 return {}

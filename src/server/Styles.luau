@@ -24,7 +24,7 @@ local function sound(parent, id, speed, vol)
 	local snd = Instance.new("Sound")
 	snd.SoundId = id
 	snd.PlaybackSpeed = speed or 1
-	snd.Volume = vol or 1
+	snd.Volume = (vol or 1) * 0.5
 	snd.Parent = parent
 	snd:Play()
 	Debris:AddItem(snd, 3)

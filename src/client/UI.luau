@@ -37,11 +37,13 @@ local function text(parent, props)
 	return make("TextLabel", props, parent)
 end
 
+-- master SFX volume (0..1). Default is quiet; the Volume button cycles it.
+UI.sfxVolume = 0.45
 local function playSound(id, volume)
-	if not id or id == "" then
+	if not id or id == "" or UI.sfxVolume <= 0 then
 		return
 	end
-	local s = make("Sound", { SoundId = id, Volume = volume or 0.8 }, gui)
+	local s = make("Sound", { SoundId = id, Volume = (volume or 0.8) * UI.sfxVolume }, gui)
 	s:Play()
 	Debris:AddItem(s, 6)
 end
@@ -89,6 +91,15 @@ function UI.addAction(label, onClick, color)
 	b.Activated:Connect(onClick)
 	return b
 end
+local volLevels = { 0.45, 0.25, 0, 0.9 }
+local volNames = { [0.45] = "Medium", [0.25] = "Low", [0] = "Off", [0.9] = "High" }
+local volIdx = 1
+local volBtn
+volBtn = UI.addAction("🔊\nSound: Medium", function()
+	volIdx = volIdx % #volLevels + 1
+	UI.sfxVolume = volLevels[volIdx]
+	volBtn.Text = "🔊\nSound: " .. volNames[UI.sfxVolume]
+end)
 local function bigButton(label, _, onClick)
 	return UI.addAction(label, onClick)
 end

@@ -561,7 +561,7 @@ task.spawn(function()
 end)
 
 -- ===== Dialog box: speaker plate, typewriter text, tap to skip, line counter =====
-local dialogFrame = make("Frame", { Size = UDim2.new(0.62, 0, 0, 160), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), BackgroundColor3 = C(24, 20, 18), BackgroundTransparency = 0.04, Visible = false }, gui)
+local dialogFrame = make("Frame", { Size = UDim2.new(0.62, 0, 0, 160), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -66), BackgroundColor3 = C(24, 20, 18), BackgroundTransparency = 0.04, Visible = false }, gui)
 make("UISizeConstraint", { MaxSize = Vector2.new(720, 200), MinSize = Vector2.new(320, 140) }, dialogFrame)
 corner(dialogFrame, 14)
 make("UIStroke", { Color = C(255, 210, 80), Thickness = 2 }, dialogFrame)

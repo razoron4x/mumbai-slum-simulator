@@ -19,6 +19,11 @@ local function S(player)
 	return fx[player]
 end
 
+function Combat.setSprint(player, on)
+	S(player).sprint = on or nil
+	Combat.refreshSpeed(player)
+end
+
 function Combat.refreshSpeed(player)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -32,7 +37,7 @@ function Combat.refreshSpeed(player)
 		hum.WalkSpeed = 0
 		hum.JumpPower = 0
 	else
-		hum.WalkSpeed = 16 * (s.speedUntil > now and s.speedMult or 1) * ((s.tummyUntil or 0) > now and s.tummySlow or 1)
+		hum.WalkSpeed = 16 * (s.sprint and 1.6 or 1) * (s.speedUntil > now and s.speedMult or 1) * ((s.tummyUntil or 0) > now and s.tummySlow or 1)
 		hum.JumpPower = 50 * (s.jumpUntil > now and s.jumpMult or 1)
 	end
 end
@@ -217,7 +222,7 @@ function Combat.tummyTrouble(player)
 				local snd = Instance.new("Sound")
 				snd.SoundId = Config.Sounds.fart
 				snd.PlaybackSpeed = 0.6 + math.random() * 0.2
-				snd.Volume = 1.2
+				snd.Volume = 0.55
 				snd.Parent = head
 				snd:Play()
 				Debris:AddItem(snd, 2)
@@ -261,7 +266,7 @@ function Combat.useGag(player, id)
 				local snd = Instance.new("Sound")
 				snd.SoundId = Config.Sounds.fart
 				snd.PlaybackSpeed = 0.55
-				snd.Volume = 1.5
+				snd.Volume = 0.7
 				snd.Parent = head
 				snd:Play()
 				Debris:AddItem(snd, 3)
@@ -855,7 +860,7 @@ local function meleeSwing(player, aim)
 	if hits > 0 then
 		local snd = Instance.new("Sound")
 		snd.SoundId = Config.Sounds.oof
-		snd.Volume = 0.8
+		snd.Volume = 0.4
 		snd.PlaybackSpeed = finisher and 0.8 or 1.2
 		snd.Parent = hrp
 		snd:Play()
