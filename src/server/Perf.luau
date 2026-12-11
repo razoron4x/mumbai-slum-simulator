@@ -72,7 +72,6 @@ function Perf.optimize(map)
 						stats.cheapMat += 1
 					end
 					if d:IsA("MeshPart") then
-						d.RenderFidelity = Enum.RenderFidelity.Performance
 						if not d.CanCollide then
 							d.CollisionFidelity = Enum.CollisionFidelity.Box
 						end

@@ -724,8 +724,11 @@ function Shacks.spawnResidents()
 			ledgeQ[i], ledgeQ[j] = ledgeQ[j], ledgeQ[i]
 		end
 		-- rooftops first: they get the most people
+		for _, l in ledgeQ do
+			l.score = (l.roof and 1 or 0) + math.random() * 0.8 -- fixed per entry so the comparator stays consistent
+		end
 		table.sort(ledgeQ, function(a, b)
-			return (a.roof and 1 or 0) + math.random() * 0.8 > (b.roof and 1 or 0) + math.random() * 0.8
+			return a.score > b.score
 		end)
 		local throwers, placed = {}, 0
 		local KITE = { C(255, 80, 90), C(255, 200, 40), C(70, 170, 255), C(120, 220, 120), C(240, 120, 220) }
