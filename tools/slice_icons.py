@@ -48,7 +48,7 @@ def key(img):
     hi = bgm * 0.88
     # Soft glows fade straight into the background, so anything magenta-tinted that is reachable from the
     # background without crossing an ink outline is keyed softly; purple or pink art inside an outline is kept.
-    tinted = (m > bgm * -0.3) & (a.max(axis=2) > 110)
+    tinted = m > bgm * 0.1
     region = m > hi
     for _ in range(400):
         grown = region.copy()
@@ -60,7 +60,7 @@ def key(img):
         if (grown == region).all():
             break
         region = grown
-    lo = np.where(region, bgm * -0.3, bgm * 0.5)
+    lo = np.where(region, bgm * 0.1, bgm * 0.5)
     alpha = 1.0 - np.clip((m - lo) / (hi - lo), 0, 1)
     edge = (alpha > 0.02) & (alpha < 0.999)
     rgb = a.copy()
