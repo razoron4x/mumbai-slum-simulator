@@ -83,7 +83,7 @@ def main():
     since = datetime.datetime(2026, 12, 11, 19, 10, tzinfo=datetime.timezone.utc).timestamp()
     if "--since" in sys.argv:
         since = datetime.datetime.strptime(sys.argv[sys.argv.index("--since") + 1], "%Y-%m-%d %H:%M").replace(tzinfo=datetime.timezone.utc).timestamp()
-    files = [f for f in glob.glob(os.path.join(folder, "Gemini_Generated_Image_*.png")) if os.path.getmtime(f) >= since]
+    files = [f for f in glob.glob(os.path.join(folder, "Gemini_Generated_Image_*.*")) if f.lower().endswith((".png", ".jpeg", ".jpg")) and os.path.getmtime(f) >= since]
     files.sort(key=os.path.getmtime)
     print(len(files), "sheets found,", len(SHEETS), "expected at most")
     os.makedirs(OUT, exist_ok=True)
