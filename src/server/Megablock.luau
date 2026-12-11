@@ -198,6 +198,9 @@ local function building(folder, rng, cell, ctx)
 			Util.billboard(sign, pick(rng, SIGNS), { y = 0, w = 220, h = 26, color = C(30, 20, 20), maxDist = 70 })
 		end
 	end
+	-- everything under the roof counts as indoors (tagged for the air-quality and meditation systems)
+	local zone = Util.part({ Name = "IndoorZone", Size = Vector3.new(FW, h * STOREY, FW), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, CFrame = CFrame.new(bx, h * STOREY / 2, bz) }, model)
+	CollectionService:AddTag(zone, "Indoor")
 	model.Parent = folder
 end
 
@@ -227,7 +230,7 @@ function Megablock.build(folder, rng, H, B, helpers, avoid)
 			if not skip and H.nearRiver(bx, bz, 22) then
 				skip = true
 			end
-			if not skip and rng:NextNumber() < 0.12 then
+			if not skip and rng:NextNumber() < 0.04 then
 				skip = true -- a light well
 			end
 			if not skip then
@@ -259,8 +262,27 @@ function Megablock.build(folder, rng, H, B, helpers, avoid)
 			end
 		end
 	end
+	-- roofed alley: a full-width floor slab across the gap at level s, lit from below, so the alley below becomes
+	-- an enclosed hallway between two building walls (and the slab itself is a walkway between the buildings)
+	local function canopy(cx, cz, sx, sz, s, lamps)
+		local y = (s - 1) * STOREY
+		local roofPart = Util.part({ Name = "AlleyRoof", Size = Vector3.new(sx, 0.5, sz), CFrame = CFrame.new(cx, y - 0.25, cz), Color = C(88, 84, 80), Material = Enum.Material.Concrete }, mega)
+		local long = math.max(sx, sz)
+		Util.part({ Size = sx > sz and Vector3.new(long * 0.8, 0.12, 0.3) or Vector3.new(0.3, 0.12, long * 0.8), CFrame = CFrame.new(cx, y - 0.6, cz), Color = pick(rng, NEON), Material = Enum.Material.Neon, CanCollide = false, CastShadow = false }, mega)
+		if lamps and rng:NextNumber() < 0.3 then
+			local l = Instance.new("PointLight")
+			l.Range = 16
+			l.Brightness = 0.9
+			l.Color = C(255, 210, 150)
+			l.Parent = roofPart
+		end
+		if s == 2 then
+			local zone = Util.part({ Name = "IndoorZone", Size = Vector3.new(sx, STOREY - 0.5, sz), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, CFrame = CFrame.new(cx, (STOREY - 0.5) / 2, cz) }, mega)
+			CollectionService:AddTag(zone, "Indoor")
+		end
+	end
 	local function wireAcross(a, b, alongX)
-		local y1, y2 = rng:NextNumber(6, 34), rng:NextNumber(6, 34)
+		local y1, y2 = rng:NextNumber(8.8, 13), rng:NextNumber(8.8, 13) -- clear of the alley roofs
 		local p0, p1
 		if alongX then
 			p0 = Vector3.new(a.x + HALF + 0.3, y1, a.z + rng:NextNumber(-4, 0))
@@ -286,11 +308,26 @@ function Megablock.build(folder, rng, H, B, helpers, avoid)
 				local top = math.min(a.h, b.h) + 1
 				local linked = false
 				for s = 2, top do
-					if rng:NextNumber() < 0.62 then
+					if s == 2 or rng:NextNumber() < 0.62 then
 						linked = true
 						a.doors[sideA][s], b.doors[sideB][s] = true, true
-						bridge(a, b, alongX, s)
+						-- even levels get a solid roofed walkway across the gap, odd levels a plank bridge: stacked, that closes the alley in
+						if s % 2 == 0 then
+							local gap = PITCH - FW
+							if alongX then
+								canopy((a.x + b.x) / 2, a.z, gap + 0.4, FW, s, true)
+							else
+								canopy(a.x, (a.z + b.z) / 2, FW, gap + 0.4, s, true)
+							end
+						else
+							bridge(a, b, alongX, s)
+						end
 					end
+				end
+				-- the 4x4 crossing where four alleys meet gets a roof too
+				local e, so = grid[a.i + 1] and grid[a.i + 1][a.j], grid[a.i][a.j + 1]
+				if alongX and e and so and a.h >= 2 and so.h >= 2 and e.h >= 2 then
+					canopy(a.x + PITCH / 2, a.z - PITCH / 2, PITCH - FW + 0.4, PITCH - FW + 0.4, 2, false)
 				end
 				if rng:NextNumber() < 0.7 then
 					wireAcross(a, b, alongX)
