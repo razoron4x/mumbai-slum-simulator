@@ -86,6 +86,10 @@ function Gully.init(map)
 	end
 	Neighborhood.addRect((minX + maxX) / 2, (minZ + maxZ) / 2, maxX - minX, maxZ - minZ)
 	Gully.footprint = { x1 = minX, x2 = maxX, z1 = minZ, z2 = maxZ }
+	-- walking zone along the lane centre for street crowds
+	local a, b = (base * CFrame.new(4, 0, 0)).Position, (base * CFrame.new(LENGTH - 4, 0, 0)).Position
+	local half = LANE_W / 2 - 1.5
+	Gully.zone = { x1 = math.floor(math.min(a.X, b.X) - (math.abs(dir.Z) > 0.5 and half or 0)), x2 = math.ceil(math.max(a.X, b.X) + (math.abs(dir.Z) > 0.5 and half or 0)), z1 = math.floor(math.min(a.Z, b.Z) - (math.abs(dir.X) > 0.5 and half or 0)), z2 = math.ceil(math.max(a.Z, b.Z) + (math.abs(dir.X) > 0.5 and half or 0)) }
 
 	local function P(props, x, y, z, rx, ry, rz)
 		props.CFrame = base * CFrame.new(x, y, z) * CFrame.Angles(rx or 0, ry or 0, rz or 0)

@@ -67,6 +67,7 @@ Config.Items = {
 	turmeric = { name = "Turmeric Pinch", emoji = "🟡", rarity = "Common", value = 20, use = "Use", buff = { power = 1.2, speed = 1.1, secs = 8 } },
 	black_pepper = { name = "Black Pepper", emoji = "⚫", rarity = "Common", value = 16, use = "Use", buff = { power = 1.3, secs = 8 }, tummy = 0.05 },
 	day_old_curry = { name = "Day-Old Curry", emoji = "🥣", rarity = "Common", value = 6, use = "Eat", buff = { secs = 1 }, tummy = 1 },
+	rusty_knife = { name = "Rusty Knife", emoji = "🔪", rarity = "Uncommon", value = 60, use = "Use", buff = { power = 1.4, secs = 20 } }, -- fished out of the river clogs
 	-- Uncommon
 	cardamom = { name = "Cardamom Pods", emoji = "🫛", rarity = "Uncommon", value = 50, use = "Use", buff = { jump = 1.5, speed = 1.2, secs = 10 } },
 	paneer_curry = { name = "Paneer Curry", emoji = "🍛", rarity = "Uncommon", value = 60, use = "Eat", buff = { speed = 1.6, secs = 12 }, tummy = 0.1 },
@@ -210,6 +211,8 @@ Config.EVENT_FOLLOW_TIP = 40 -- rupees tipped every 15s to players near him
 
 -- Wandering cows
 Config.COW_COUNT = 4
+Config.WALKERS = 520 -- street crowd size (animations only run near players, so this stays cheap)
+Config.BEGGARS = 30
 Config.GOLDEN_COW_INTERVAL = 240
 Config.GOLDEN_COW_LIFETIME = 100
 

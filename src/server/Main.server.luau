@@ -24,6 +24,8 @@ local Autos = require(script.Parent.Autos)
 local Visuals = require(script.Parent.Visuals)
 local Scenery = require(script.Parent.Scenery)
 local Gully = require(script.Parent.Gully)
+local Landmarks = require(script.Parent.Landmarks)
+local WorldPass = require(script.Parent.WorldPass)
 local Districts = require(script.Parent.Districts)
 
 Players.CharacterAutoLoads = false
@@ -35,7 +37,8 @@ Loot.init(map)
 Combat.init()
 Trade.init()
 Extras.init(map, Combat)
-pcall(Gully.init, map) -- before Neighborhood so the gully footprint is reserved
+pcall(Gully.init, map)
+pcall(Landmarks.init, map) -- before Neighborhood so the gully footprint is reserved
 Neighborhood.init(map)
 Crowds.init(map, Combat, Plots)
 Police.init(map, Combat, Plots)
@@ -43,7 +46,7 @@ Spinners.init()
 Creator.init()
 Autos.Combat = Combat
 Autos.init()
-for _, step in { function() Visuals.init() end, function() Scenery.init(map) end } do
+for _, step in { function() Visuals.init() end, function() Scenery.init(map) end, function() WorldPass.init(map) end } do
 	local ok, err = pcall(step)
 	if not ok then
 		warn("[Visuals] " .. tostring(err))

@@ -1,0 +1,278 @@
+-- Late world pass (runs after everything is built): duller bazaar, smoke, utility poles and live wires,
+-- a trash-clogged river with runoff pipes, and NPCs chucking rubbish into the river.
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local State = require(script.Parent.State)
+local Util = require(script.Parent.Util)
+local Extras = require(script.Parent.Extras)
+local Neighborhood = require(script.Parent.Neighborhood)
+local Districts = require(script.Parent.Districts)
+
+local WorldPass = {}
+local C = Color3.fromRGB
+
+local function step(name, fn, ...)
+	local ok, err = pcall(fn, ...)
+	if not ok then
+		warn("[WorldPass] " .. name .. ": " .. tostring(err))
+	end
+end
+
+-- ===== dull the colours (the bazaar was far too cheerful) =====
+local function dull(root, amount)
+	local n = 0
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.Material ~= Enum.Material.Neon and d.Transparency < 0.5 then
+			local h, s, v = d.Color:ToHSV()
+			d.Color = Color3.fromHSV(h, s * (1 - amount), v * 0.92)
+			n += 1
+			if n % 1500 == 0 then
+				task.wait()
+			end
+		end
+	end
+end
+
+-- ===== smoke / cooking fires: more in the cramped areas =====
+local function smokeUp(root)
+	local n = 0
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Roof" and math.random() < 0.14 then
+			Util.smoke(d, math.random(3, 6), 0.32, C(110, 106, 100))
+			n += 1
+			if n % 40 == 0 then
+				task.wait()
+			end
+		end
+	end
+end
+
+-- ===== utility poles with sagging wires and live-wire hazards =====
+local function wire(folder, a, b, sag)
+	local mid = (a + b) / 2
+	local m1, m2 = a:Lerp(mid, 0.5) , mid:Lerp(b, 0.5)
+	local low = mid - Vector3.new(0, sag, 0)
+	for _, seg in { { a, low }, { low, b } } do
+		local p0, p1 = seg[1], seg[2]
+		local len = (p1 - p0).Magnitude
+		Util.part({ Name = "Wire", Size = Vector3.new(0.14, 0.14, len), Color = C(14, 14, 16), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false, CFrame = CFrame.lookAt((p0 + p1) / 2, p1) }, folder)
+	end
+end
+
+local function poles(map)
+	local rng = Random.new(31)
+	local folder = Instance.new("Folder")
+	folder.Name = "UtilityPoles"
+	folder.Parent = map.world
+	local count = 0
+	local function pole(x, z, horizontal)
+		Util.part({ Name = "Pole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(18, 0.9, 0.9), Color = C(86, 70, 54), Material = Enum.Material.Wood, CFrame = CFrame.new(x, 9, z) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
+		local arm = Util.part({ Name = "Crossarm", Size = horizontal and Vector3.new(0.5, 0.5, 7) or Vector3.new(7, 0.5, 0.5), Color = C(70, 56, 42), Material = Enum.Material.Wood, CFrame = CFrame.new(x, 16.5, z) }, folder)
+		if rng:NextNumber() < 0.5 then
+			Util.part({ Name = "Transformer", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.2, 2.2), Color = C(96, 100, 98), Material = Enum.Material.Metal, CFrame = CFrame.new(x + 1.4, 13, z) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
+		end
+		return arm
+	end
+	local prev
+	for _, r in Neighborhood.roads do
+		local horizontal = (r.x2 - r.x1) > (r.z2 - r.z1)
+		local len = horizontal and (r.x2 - r.x1) or (r.z2 - r.z1)
+		local list = {}
+		for i = 0, math.floor(len / 26) do
+			local t = i * 26 + rng:NextNumber(-3, 3)
+			local x = horizontal and (r.x1 + t) or r.x1 - 1.5
+			local z = horizontal and (r.z1 - 1.5) or (r.z1 + t)
+			if not Neighborhood.inRect(x, z) then
+				pole(x, z, not horizontal)
+				table.insert(list, Vector3.new(x, 16.5, z))
+				count += 1
+				-- live wire dangling off every third pole
+				if i % 3 == 1 and Districts.zapper then
+					pcall(Districts.zapper, folder, rng, x + (horizontal and 0 or 3), z + (horizontal and 3 or 0), 0)
+				end
+			end
+		end
+		for i = 2, #list do
+			for off = -2.4, 2.4, 1.6 do
+				local o = horizontal and Vector3.new(0, 0, off) or Vector3.new(off, 0, 0)
+				wire(folder, list[i - 1] + o, list[i] + o, rng:NextNumber(0.8, 2))
+			end
+		end
+		if count % 6 == 0 then
+			task.wait()
+		end
+	end
+	-- poles scattered through the open districts with tangles hanging off them
+	local placed, tries = 0, 0
+	while placed < 40 and tries < 600 do
+		tries += 1
+		local x, z = rng:NextNumber(-320, 320), rng:NextNumber(-430, 270)
+		if not Neighborhood.inRect(x, z) and Extras.riverDist(x, z) > 24 and not Neighborhood.onRoad(x, z, 2) and x * x + z * z > 62 * 62 then
+			pole(x, z, rng:NextNumber() < 0.5)
+			if placed % 2 == 0 and Districts.zapper then
+				pcall(Districts.zapper, folder, rng, x + 2.5, z, 0)
+			end
+			placed += 1
+			if placed % 8 == 0 then
+				task.wait()
+			end
+		end
+	end
+end
+
+-- ===== river: clogged trash that doesn't move, runoff pipes, knives for the lucky =====
+local TRASH = {
+	function(rng) return { Shape = Enum.PartType.Ball, Size = Vector3.new(2.6, 1.9, 2.4), Color = C(24, 24, 27), Material = Enum.Material.SmoothPlastic, Reflectance = 0.08 } end,
+	function(rng) return { Size = Vector3.new(0.5, 0.35, rng:NextNumber(4, 9)), Color = C(125, 90, 56), Material = Enum.Material.WoodPlanks } end,
+	function(rng) return { Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.9, 3, 3), Color = C(28, 28, 30), Material = Enum.Material.Rubber } end,
+	function(rng) return { Size = Vector3.new(3, 2.6, 3), Color = C(130, 96, 60), Material = Enum.Material.WoodPlanks } end,
+	function(rng) return { Size = Vector3.new(3.4, 0.25, 2.6), Color = C(175, 140, 96), Material = Enum.Material.Fabric } end,
+	function(rng) return { Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 1.4, 1.4), Color = C(60, 110, 190), Material = Enum.Material.SmoothPlastic } end,
+	function(rng) return { Size = Vector3.new(2.2, 0.3, 1.8), Color = C(30, 30, 33), Material = Enum.Material.SmoothPlastic } end,
+	function(rng) return { Size = Vector3.new(2.4, 0.2, 3), Color = C(150, 70, 60), Material = Enum.Material.Fabric } end, -- ragged cloth
+	function(rng) return { Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.3, 0.6, 0.6), Color = C(100, 80, 40), Material = Enum.Material.Glass, Transparency = 0.3 } end,
+}
+local KNIFE_CHANCE = 0.05
+
+local function river(map)
+	local rng = Random.new(808)
+	local folder = Instance.new("Folder")
+	folder.Name = "RiverClogs"
+	folder.Parent = map.world
+	local pts = Extras.riverPath()
+	local made = 0
+	-- dams: dense rafts of rubbish that bridge the whole width and sit still
+	for i = 3, #pts - 3, 3 do
+		if rng:NextNumber() < 0.7 then
+			local p = pts[i]
+			local tan = (pts[i + 1] - pts[i - 1]).Unit
+			local side = Vector3.new(-tan.Z, 0, tan.X)
+			local pieces = rng:NextInteger(7, 16)
+			for _ = 1, pieces do
+				local def = TRASH[rng:NextInteger(1, #TRASH)](rng)
+				def.CanCollide = false
+				def.CastShadow = false
+				local pos = p + side * rng:NextNumber(-11, 11) + tan * rng:NextNumber(-5, 5)
+				def.CFrame = CFrame.new(pos.X, 0.35 + rng:NextNumber(0, 1.1), pos.Z) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), rng:NextNumber(-0.2, 0.2) + ((def.Shape == Enum.PartType.Cylinder and math.rad(90)) or 0))
+				local part = Util.part(def, folder)
+				made += 1
+				if rng:NextNumber() < KNIFE_CHANCE and Config.Items.rusty_knife then
+					part:SetAttribute("Knife", true)
+					Util.billboard(part, "🔪 something shiny...", { y = 2.2, w = 170, h = 24, color = C(230, 240, 255), maxDist = 30 })
+					local pp = Util.prompt(part, "Grab", "Rusty knife", { hold = 0.6, dist = 12 })
+					pp.Triggered:Connect(function(player)
+						if not part.Parent then
+							return
+						end
+						part:Destroy()
+						State.addItem(player, "rusty_knife", 1)
+						State.notify(player, "🔪 You fished a rusty knife out of the muck! (Lucky.)", C(255, 220, 140))
+					end)
+				end
+			end
+			if made % 40 == 0 then
+				task.wait()
+			end
+		end
+	end
+	-- runoff pipes: homes dumping into the river, with a stream and a drip
+	for i = 6, #pts - 6, 9 do
+		local p = pts[i]
+		local tan = (pts[i + 1] - pts[i - 1]).Unit
+		local side = Vector3.new(-tan.Z, 0, tan.X)
+		for _, s in { -1, 1 } do
+			if rng:NextNumber() < 0.55 then
+				local mouth = p + side * s * 13
+				local origin = p + side * s * 20
+				local cf = CFrame.lookAt(Vector3.new(origin.X, 3, origin.Z), Vector3.new(mouth.X, 2.4, mouth.Z))
+				local len = (mouth - origin).Magnitude
+				if not Neighborhood.inRect(origin.X, origin.Z) then
+					Util.part({ Name = "WallStub", Size = Vector3.new(5, 7, 1.6), Color = C(112, 104, 94), Material = Enum.Material.Concrete, CFrame = CFrame.lookAt(Vector3.new(origin.X, 3.5, origin.Z), Vector3.new(mouth.X, 3.5, mouth.Z)) }, folder)
+					local pipe = Util.part({ Name = "DrainPipe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(len, 1.2, 1.2), Color = C(80, 82, 84), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new((origin + mouth) / 2 + Vector3.new(0, 2.7, 0), mouth + Vector3.new(0, 2.4, 0)) * CFrame.Angles(0, math.rad(90), 0) }, folder)
+					Util.part({ Name = "Stream", Size = Vector3.new(1.1, 0.25, 6), Color = C(92, 82, 54), Material = Enum.Material.Glass, Transparency = 0.25, CanCollide = false, CFrame = CFrame.lookAt(Vector3.new(mouth.X, 1.4, mouth.Z), Vector3.new(mouth.X + side.X * -s * 0, 0.2, mouth.Z)) * CFrame.Angles(math.rad(-80), 0, 0) }, folder)
+					local att = Instance.new("Attachment")
+					att.Position = Vector3.new(len / 2, 0, 0)
+					att.Parent = pipe
+					local em = Instance.new("ParticleEmitter")
+					em.Texture = "rbxasset://textures/particles/smoke_main.dds"
+					em.Color = ColorSequence.new(C(96, 86, 56))
+					em.Size = NumberSequence.new(0.6, 1.4)
+					em.Transparency = NumberSequence.new(0.4, 1)
+					em.Lifetime = NumberRange.new(0.8, 1.4)
+					em.Speed = NumberRange.new(3, 6)
+					em.Acceleration = Vector3.new(0, -26, 0)
+					em.Rate = 12
+					em.Parent = att
+				end
+			end
+		end
+		if i % 18 == 0 then
+			task.wait()
+		end
+	end
+	-- NPCs near the river sometimes chuck a bag in; it lands and joins the clog
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			local near = {}
+			for _, pl in Players:GetPlayers() do
+				local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+				if hrp then
+					table.insert(near, hrp.Position)
+				end
+			end
+			if #near > 0 then
+				local tries = 0
+				for model in Util.npcs do
+					tries += 1
+					if tries > 300 then
+						break
+					end
+					if model.Parent and not model:GetAttribute("Fightable") then
+						local pos = model:GetPivot().Position
+						if Extras.riverDist(pos.X, pos.Z) < 34 then
+							for _, q in near do
+								if (q - pos).Magnitude < 70 then
+									if math.random() < 0.15 then
+										Util.say(model, ({ "Just throw it in the river!", "Nobody will notice...", "Ek, do, teen... SPLASH!", "The river takes everything." })[math.random(4)], 3)
+										local bag = Util.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.8, 1.4, 1.6), Color = C(24, 24, 27), Material = Enum.Material.SmoothPlastic, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 4, 0)) }, folder)
+										local best, bp = 1e9, pos
+										for k = 1, #pts, 2 do
+											local d = (pts[k] - pos).Magnitude
+											if d < best then
+												best, bp = d, pts[k]
+											end
+										end
+										local land = bp + Vector3.new(math.random(-6, 6), 0.5, math.random(-6, 6))
+										TweenService:Create(bag, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CFrame.new(land) }):Play()
+									end
+									break
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+function WorldPass.init(map)
+	task.spawn(function()
+		local hood = map.world:FindFirstChild("Neighborhood")
+		if hood then
+			step("dull", dull, hood, 0.42)
+			step("smoke", smokeUp, hood)
+		end
+		local gully = map.world:FindFirstChild("BastiGully")
+		if gully then
+			step("dullGully", dull, gully, 0.2)
+		end
+		step("poles", poles, map)
+		step("river", river, map)
+	end)
+end
+
+return WorldPass

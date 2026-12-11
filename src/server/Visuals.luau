@@ -42,21 +42,21 @@ function Visuals.init()
 	pcall(function()
 		Lighting.ExposureCompensation = 0.25
 	end)
-	Lighting.FogStart = 120
-	Lighting.FogEnd = 900
+	Lighting.FogStart = 50
+	Lighting.FogEnd = 520
 	Lighting.FogColor = C(214, 176, 132)
 
 	effect("Atmosphere", "Atmosphere", {
-		Density = 0.38,
+		Density = 0.52,
 		Offset = 0.3,
 		Color = C(222, 186, 140),
 		Decay = C(158, 108, 72),
 		Glare = 0.35,
-		Haze = 2.6,
+		Haze = 3.4,
 	})
 	effect("ColorCorrectionEffect", "HazeTint", {
 		TintColor = C(255, 238, 214),
-		Saturation = 0.12, -- Bollywood-warm, not grey
+		Saturation = -0.04, -- dull and grimy, the bazaar was far too cheerful
 		Contrast = 0.12,
 		Brightness = 0.02,
 	})

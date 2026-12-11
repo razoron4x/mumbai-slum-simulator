@@ -64,6 +64,8 @@ local function zapper(folder, rng, x, z, h)
 	table.insert(Districts.hazards, { pos = Vector3.new(x, 2.5, z), base = base, sparks = sparks, light = light, last = {} })
 end
 
+Districts.zapper = zapper
+
 local function zapPlayer(Combat, player, hz)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")

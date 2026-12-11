@@ -162,7 +162,15 @@ end
 -- ===== neighbors asking for coins (give ₹10 = 90s luck buff) =====
 local function beggar(pos)
 	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = "Neighbor", role = "beggar" })
-	Util.billboard(npc.Head, "Spare a coin?", { y = 2.4, w = 170, h = 24, color = Color3.fromRGB(255, 255, 255), maxDist = 40 })
+	local BEG = { "Please saar, spare a coin?", "Saar... saar... please saar", "Give some saar, God bless you saar", "Saar, only ten rupees saar", "Please sir, can you give me some? Please, saar" }
+	Util.billboard(npc.Head, BEG[math.random(#BEG)], { y = 2.4, w = 230, h = 24, color = Color3.fromRGB(255, 255, 255), maxDist = 40 })
+	task.spawn(function()
+		task.wait(math.random(2, 12))
+		while npc.Parent do
+			Util.say(npc, BEG[math.random(#BEG)], 3)
+			task.wait(math.random(10, 25))
+		end
+	end)
 	local cd = {}
 	Util.prompt(npc.HumanoidRootPart, "Give ₹10", "A little kindness brings luck", { hold = 0.3, dist = 9 }).Triggered:Connect(function(player)
 		if cd[player] and os.clock() - cd[player] < 20 then
@@ -385,7 +393,14 @@ function Crowds.init(map, Combat, Plots)
 		for _, z in Districts.zones do
 			table.insert(ZONES, z)
 		end
-		for _ = 1, 210 do
+		pcall(function()
+			local g = require(script.Parent.Gully).zone
+			if g then
+				table.insert(ZONES, g)
+				table.insert(ZONES, g) -- double weight: busy gully
+			end
+		end)
+		for _ = 1, Config.WALKERS or 210 do
 			walker()
 			task.wait(0.05)
 		end
@@ -402,7 +417,7 @@ function Crowds.init(map, Combat, Plots)
 		end
 	end)
 	task.spawn(function()
-		for _ = 1, 10 do
+		for _ = 1, Config.BEGGARS or 10 do
 			beggar(zonePoint())
 			task.wait(0.1)
 		end

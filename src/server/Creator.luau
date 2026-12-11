@@ -69,7 +69,14 @@ function Creator.apply(player)
 		end
 		local cfg = lookConfig(p)
 		if cfg then
-			Looks.dress(char, cfg)
+			Looks.dress(char, cfg, true) -- body shape + small accents
+			task.spawn(function()
+				require(script.Parent.Avatars).dressPlayer(char, cfg, function()
+					if char.Parent then
+						Looks.dress(char, cfg)
+					end
+				end)
+			end)
 		end
 		local hum = char:FindFirstChildOfClass("Humanoid")
 		if hum and p.name and p.name ~= "" then

@@ -160,6 +160,43 @@ local function getUnsafe(role, cfg)
 	return model
 end
 
+-- Dress a player's own character with the same catalog items NPCs use. Falls back to the procedural
+-- look (Looks.dress) if anything fails, so the player is never left bare.
+function Avatars.dressPlayer(char, cfg, fallback)
+	local ok, err = pcall(function()
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if not hum then
+			error("no humanoid")
+		end
+		local desc = hum:GetAppliedDescription()
+		for _, prop in { "HatAccessory", "HairAccessory", "FaceAccessory", "NeckAccessory", "ShouldersAccessory", "FrontAccessory", "BackAccessory", "WaistAccessory" } do
+			desc[prop] = ""
+		end
+		desc.Shirt, desc.Pants, desc.GraphicTShirt = 0, 0, 0
+		local acc = chooseAssets(cfg)
+		if cfg.top == "sari" then
+			desc.Pants = pick(Catalog.Sari)
+		elseif cfg.bottom == "dhoti" then
+			desc.Pants = pick(Catalog.Dhoti)
+		end
+		if cfg.top == "shirt" or cfg.top == "vest" or cfg.top == "kurta" then
+			table.insert(acc, { AssetId = pick(Catalog.Tees), AccessoryType = Enum.AccessoryType.TShirt, Order = #acc + 1, IsLayered = true })
+		end
+		desc:SetAccessories(acc, true)
+		for _, p in { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" } do
+			desc[p] = cfg.skin
+		end
+		hum:ApplyDescriptionReset(desc)
+	end)
+	if not ok then
+		warn("[Avatars] player dress failed, using procedural look: " .. tostring(err))
+		if fallback then
+			fallback()
+		end
+	end
+	return ok
+end
+
 function Avatars.get(role, cfg)
 	local ok, res = pcall(getUnsafe, role, cfg)
 	if ok then

@@ -1,0 +1,257 @@
+-- Landmarks placed before the neighbourhood so the rest of the district leaves room for them:
+-- temples (1 large, 3 small shrines; respectful: no figures, just architecture, lamps and bells),
+-- statues of FICTIONAL politicians (garlanded, pigeons) in the plaza, and a few extra call-centre towers.
+local Util = require(script.Parent.Util)
+local Extras = require(script.Parent.Extras)
+local Neighborhood = require(script.Parent.Neighborhood)
+local Districts = require(script.Parent.Districts)
+
+local Landmarks = {}
+Landmarks.temples = {} -- { pos, size = "large"|"small", model } so gameplay code can attach monks/luck zones
+local C = Color3.fromRGB
+
+local function inBounds(b, x, z, m)
+	return b and x > b.x1 - m and x < b.x2 + m and z > b.z1 - m and z < b.z2 + m
+end
+
+local function spotFree(x, z, half)
+	for _, o in { { 0, 0 }, { half, half }, { -half, half }, { half, -half }, { -half, -half } } do
+		local px, pz = x + o[1], z + o[2]
+		if Extras.riverDist(px, pz) < 26 + half or Neighborhood.onRoad(px, pz, 4) or Neighborhood.inRect(px, pz) or inBounds(Districts.maze, px, pz, 4) or inBounds(Districts.callCenter, px, pz, 4) or ((px - 175) ^ 2 + (pz - 150) ^ 2) < 62 ^ 2 or (px * px + pz * pz) < 66 * 66 then
+			return false
+		end
+	end
+	return true
+end
+
+local function findSpot(rng, half, rmin, rmax, tries)
+	for _ = 1, tries or 120 do
+		local ang = rng:NextNumber(0, math.pi * 2)
+		local r = rng:NextNumber(rmin, rmax)
+		local x, z = math.cos(ang) * r, math.sin(ang) * r - 20
+		if spotFree(x, z, half) then
+			return x, z
+		end
+	end
+	return nil
+end
+
+-- ===== temples =====
+local STONE = C(214, 190, 150)
+local OCHRE = C(222, 150, 70)
+local WHITE = C(235, 226, 205)
+local GOLD = C(230, 180, 60)
+local SAFFRON = C(235, 110, 25)
+
+local function temple(parent, rng, x, z, large)
+	local model = Instance.new("Model")
+	model.Name = large and "GrandMandir" or "SmallMandir"
+	model.Parent = parent
+	local yaw = math.floor(rng:NextNumber(0, 4)) * math.pi / 2
+	local base = CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)
+	local function P(props, ox, oy, oz, ry)
+		props.CFrame = base * CFrame.new(ox, oy, oz) * CFrame.Angles(0, ry or 0, 0)
+		return Util.part(props, model)
+	end
+	local W = large and 30 or 12 -- footprint
+	local hallW, hallD, hallH = large and 18 or 7, large and 14 or 6, large and 10 or 6.5
+	-- stepped plinth
+	for i = 1, 3 do
+		local s = W - (i - 1) * (large and 3 or 1.4)
+		P({ Name = "Plinth", Size = Vector3.new(s, 0.7, s), Color = i % 2 == 0 and STONE or WHITE, Material = Enum.Material.Marble }, 0, 0.35 + (i - 1) * 0.7, 0)
+	end
+	local floorY = 2.1
+	-- hall: back + side walls, open front (-z side faces the courtyard) so you can walk in
+	local wt = 0.8
+	P({ Size = Vector3.new(hallW, hallH, wt), Color = OCHRE, Material = Enum.Material.Concrete }, 0, floorY + hallH / 2, hallD / 2)
+	for _, s in { -1, 1 } do
+		P({ Size = Vector3.new(wt, hallH, hallD), Color = OCHRE, Material = Enum.Material.Concrete }, s * (hallW / 2 - wt / 2), floorY + hallH / 2, 0)
+	end
+	P({ Size = Vector3.new(hallW + 1.2, 0.8, hallD + 1.2), Color = STONE, Material = Enum.Material.Marble }, 0, floorY + hallH + 0.4, 0)
+	-- front columns
+	for i = -1, 1 do
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(hallH, 1.1, 1.1), Color = WHITE, Material = Enum.Material.Marble }, i * (hallW / 2 - 0.8), floorY + hallH / 2, -hallD / 2, 0).CFrame = base * CFrame.new(i * (hallW / 2 - 0.8), floorY + hallH / 2, -hallD / 2) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	-- the shikhara tower: tapering stacked tiers, gold finial, saffron flag
+	local tiers = large and 7 or 5
+	local th = large and 3.2 or 2.4
+	for i = 1, tiers do
+		local k = 1 - (i - 1) / (tiers + 1)
+		P({ Name = "Shikhara", Size = Vector3.new(hallW * 0.62 * k, th, hallD * 0.62 * k), Color = i % 2 == 0 and OCHRE or STONE, Material = Enum.Material.Concrete }, 0, floorY + hallH + 0.8 + (i - 1) * th + th / 2, hallD * 0.08)
+		P({ Size = Vector3.new(hallW * 0.62 * k + 0.5, 0.4, hallD * 0.62 * k + 0.5), Color = GOLD, Material = Enum.Material.Metal }, 0, floorY + hallH + 0.8 + i * th, hallD * 0.08)
+	end
+	local topY = floorY + hallH + 0.8 + tiers * th
+	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(2, 2, 2), Color = GOLD, Material = Enum.Material.Metal }, 0, topY + 1, hallD * 0.08)
+	P({ Size = Vector3.new(0.25, large and 6 or 4, 0.25), Color = C(90, 70, 40) }, 0, topY + 3.5, hallD * 0.08)
+	P({ Name = "Flag", Size = Vector3.new(0.1, 1.8, 3), Color = SAFFRON, Material = Enum.Material.Fabric, CanCollide = false }, 0, topY + (large and 5.4 or 4.2), hallD * 0.08 - 1.6)
+	-- interior: a plain marble altar platform, marigold garlands, rows of lit lamps (no idols)
+	P({ Name = "Altar", Size = Vector3.new(hallW * 0.5, 1.2, 3), Color = WHITE, Material = Enum.Material.Marble }, 0, floorY + 0.6, hallD / 2 - 3)
+	for i = -3, 3 do
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.8, 0.8, 0.8), Color = i % 2 == 0 and C(240, 150, 30) or C(250, 200, 40), Material = Enum.Material.Fabric, CanCollide = false }, i * 0.9, floorY + 1.5, hallD / 2 - 2)
+	end
+	local glow = P({ Name = "TempleLight", Shape = Enum.PartType.Ball, Size = Vector3.new(0.9, 0.9, 0.9), Color = C(255, 190, 80), Material = Enum.Material.Neon, CanCollide = false }, 0, floorY + 4.5, 0)
+	local pl = Instance.new("PointLight")
+	pl.Color = C(255, 190, 100)
+	pl.Range = large and 40 or 22
+	pl.Brightness = 1.4
+	pl.Parent = glow
+	-- brass bell hanging in the doorway
+	P({ Name = "Bell", Shape = Enum.PartType.Ball, Size = Vector3.new(1.4, 1.4, 1.4), Color = C(210, 160, 50), Material = Enum.Material.Metal, CanCollide = false }, 0, floorY + hallH - 1.6, -hallD / 2 + 0.2)
+	-- diyas along the steps
+	for i = -4, 4 do
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 0.7, 0.7), Color = C(200, 120, 60), Material = Enum.Material.Concrete, CanCollide = false }, i * (W / 10), 2.2, -W / 2 + 1.2).CFrame = base * CFrame.new(i * (W / 10), 2.3, -W / 2 + 1.2) * CFrame.Angles(0, 0, math.rad(90))
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.35, 0.5, 0.35), Color = C(255, 170, 40), Material = Enum.Material.Neon, CanCollide = false }, i * (W / 10), 2.7, -W / 2 + 1.2)
+	end
+	local sign = P({ Size = Vector3.new(8, 1.6, 0.3), Color = C(60, 30, 20), Material = Enum.Material.Wood }, 0, floorY + hallH + 0.8, -hallD / 2 - 0.2)
+	Util.billboard(sign, large and "🛕 MAHA MANDIR" or "🛕 Mandir", { y = 2.2, w = 200, h = 36, color = C(255, 225, 150), maxDist = large and 160 or 70 })
+	if large then
+		-- courtyard wall with a gate
+		for _, s in { -1, 1 } do
+			P({ Size = Vector3.new(W + 4, 2.4, 0.8), Color = STONE, Material = Enum.Material.Concrete }, 0, 1.2, s * (W / 2 + 2))
+		end
+		P({ Size = Vector3.new(0.8, 2.4, W + 4), Color = STONE, Material = Enum.Material.Concrete }, W / 2 + 2, 1.2, 0)
+		P({ Size = Vector3.new(0.8, 2.4, W + 4), Color = STONE, Material = Enum.Material.Concrete }, -W / 2 - 2, 1.2, 0)
+	end
+	local pad = (large and 36 or 16)
+	Neighborhood.addRect(x, z, pad, pad)
+	table.insert(Landmarks.temples, { pos = Vector3.new(x, 0, z), size = large and "large" or "small", model = model })
+	model:SetAttribute("TempleSize", large and "large" or "small")
+	model.WorldPivot = CFrame.new(x, 0, z)
+end
+
+-- ===== statues of fictional politicians =====
+local NAMES = {
+	"Shri Bhaskar 'Bhai' Deshmukh-Patil (fictional)",
+	"Smt. Lata Pawar-Mangeshkar (fictional)",
+	"Sardar Pratap 'Chacha' Thakkar (fictional)",
+	"Dr. Raman Pillai-Banerjee (fictional)",
+	"Kaka Sahib Joglekar, 5x MLA (fictional)",
+	"Netaji Vikram 'Vicky' Rane (fictional)",
+	"Bapu Girish Nanavati, Pride of the Basti (fictional)",
+}
+local KURTA = { C(240, 238, 230), C(230, 228, 215), C(245, 235, 205) }
+
+local function statue(parent, rng, x, z, name, scale)
+	local model = Instance.new("Model")
+	model.Name = "Statue"
+	model.Parent = parent
+	local s = scale or 1
+	local yaw = math.atan2(-x, -z) -- face the plaza centre
+	local base = CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)
+	local function P(props, ox, oy, oz)
+		props.CFrame = base * CFrame.new(ox * s, oy * s, oz * s) * (props.rot or CFrame.new())
+		props.rot = nil
+		props.Size = props.Size * s
+		return Util.part(props, model)
+	end
+	local stone = C(150, 148, 142)
+	P({ Name = "PedestalBase", Size = Vector3.new(5.6, 1, 5.6), Color = C(120, 118, 112), Material = Enum.Material.Granite }, 0, 0.5, 0)
+	P({ Name = "Pedestal", Size = Vector3.new(4.2, 3.6, 4.2), Color = stone, Material = Enum.Material.Granite }, 0, 2.8, 0)
+	local kurta = KURTA[rng:NextInteger(1, #KURTA)]
+	P({ Name = "Legs", Size = Vector3.new(2, 3.2, 1.3), Color = C(210, 205, 195), Material = Enum.Material.Marble }, 0, 6.2, 0)
+	P({ Name = "Torso", Size = Vector3.new(2.6, 3.4, 1.5), Color = kurta, Material = Enum.Material.Marble }, 0, 9.5, 0)
+	P({ Name = "Head", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.8, 1.6), Color = C(190, 160, 130), Material = Enum.Material.Marble }, 0, 12.1, 0)
+	-- raised waving arm and a folded-hands arm
+	P({ Size = Vector3.new(0.8, 3, 0.8), Color = kurta, Material = Enum.Material.Marble, rot = CFrame.Angles(0, 0, math.rad(-155)) }, 1.7, 11.2, 0)
+	P({ Size = Vector3.new(0.8, 2.4, 0.8), Color = kurta, Material = Enum.Material.Marble, rot = CFrame.Angles(math.rad(35), 0, 0) }, -1.6, 9.8, -0.5)
+	-- thick marigold garland around the neck and another over the pedestal
+	for i = 0, 11 do
+		local a = i / 12 * math.pi * 2
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.8, 0.8, 0.8), Color = i % 2 == 0 and C(245, 150, 20) or C(250, 200, 30), Material = Enum.Material.Fabric, CanCollide = false }, math.cos(a) * 1.3, 10.9 - math.max(0, math.sin(a)) * 0.0, math.sin(a) * 0.9)
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.7, 0.7, 0.7), Color = i % 2 == 0 and C(250, 200, 30) or C(240, 120, 40), Material = Enum.Material.Fabric, CanCollide = false }, math.cos(a) * 2.2, 3.5, math.sin(a) * 2.2)
+	end
+	-- pigeons: one on the head, a couple on the pedestal
+	local function pigeon(ox, oy, oz)
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.7, 0.55, 0.9), Color = C(130, 134, 142), Material = Enum.Material.SmoothPlastic, CanCollide = false }, ox, oy, oz)
+		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.4, 0.4, 0.4), Color = C(110, 115, 125), Material = Enum.Material.SmoothPlastic, CanCollide = false }, ox, oy + 0.3, oz - 0.5)
+	end
+	pigeon(0.2, 13.2, 0)
+	pigeon(1.4, 4.9, 1)
+	pigeon(-1.6, 4.9, -0.8)
+	-- bird droppings, because of course
+	P({ Size = Vector3.new(0.9, 0.05, 0.6), Color = C(240, 240, 235), Material = Enum.Material.SmoothPlastic, CanCollide = false }, 0.4, 4.62, -2.15)
+	local plaque = P({ Name = "Plaque", Size = Vector3.new(3.2, 1, 0.2), Color = C(40, 40, 40), Material = Enum.Material.Metal }, 0, 2.2, -2.16)
+	Util.billboard(plaque, "🗿 " .. name, { y = 1.4, w = 360, h = 44, color = C(255, 235, 170), maxDist = 55 })
+	Neighborhood.addRect(x, z, 7 * s, 7 * s)
+end
+
+-- ===== extra call-centre towers (looks only) =====
+local function callTower(parent, rng, x, z)
+	local model = Instance.new("Model")
+	model.Name = "CallTower"
+	model.Parent = parent
+	local w, d = rng:NextInteger(14, 20), rng:NextInteger(14, 20)
+	local wall = ({ C(110, 112, 120), C(130, 118, 105), C(95, 105, 115) })[rng:NextInteger(1, 3)]
+	local y = 0
+	for s = 1, rng:NextInteger(3, 5) do
+		local sh = s == 1 and 9 or rng:NextInteger(16, 26)
+		local sw, sd = w - (s - 1) * rng:NextNumber(0, 1.2), d - (s - 1) * rng:NextNumber(0, 1.2)
+		local cf = CFrame.new(x + rng:NextNumber(-1.2, 1.2), y, z + rng:NextNumber(-1.2, 1.2)) * CFrame.Angles(0, 0, rng:NextNumber(-0.03, 0.03))
+		Util.part({ Size = Vector3.new(sw, sh, sd), Color = wall, Material = Enum.Material.Concrete, variant = "MoldyConcrete", CFrame = cf * CFrame.new(0, sh / 2, 0) }, model)
+		for band = 1, math.floor(sh / 6) do
+			local gc = ({ C(255, 205, 120), C(150, 210, 255), C(40, 44, 52), C(255, 240, 200) })[rng:NextInteger(1, 4)]
+			Util.part({ Size = Vector3.new(sw - 1.5, 2, 0.2), Color = gc, Material = Enum.Material.Neon, CanCollide = false, CFrame = cf * CFrame.new(0, band * 6 - 1, -sd / 2 - 0.05) }, model)
+			Util.part({ Size = Vector3.new(0.2, 2, sd - 1.5), Color = gc, Material = Enum.Material.Neon, CanCollide = false, CFrame = cf * CFrame.new(sw / 2 + 0.05, band * 6 - 1, 0) }, model)
+		end
+		y += sh
+	end
+	Util.part({ Size = Vector3.new(0.3, 9, 0.3), Color = C(40, 40, 44), CFrame = CFrame.new(x, y + 4.5, z) }, model)
+	local sign = Util.part({ Size = Vector3.new(w, 3, 0.4), Color = C(30, 30, 36), Material = Enum.Material.SmoothPlastic, CFrame = CFrame.new(x, 13, z - d / 2 - 0.6) }, model)
+	local names = { "SAAR SUPPORT SOLUTIONS", "PLEASE REDEEM CORP", "KINDLY HOLD BPO", "DO NOT REVERT LTD", "WINDOWS VIRUS DEPT." }
+	Util.billboard(sign, "☎️ " .. names[rng:NextInteger(1, #names)], { y = 0, w = 280, h = 40, color = C(255, 220, 120), maxDist = 120 })
+	Neighborhood.addRect(x, z, w + 2, d + 2)
+end
+
+function Landmarks.init(map)
+	local rng = Random.new(909)
+	local folder = Instance.new("Folder")
+	folder.Name = "Landmarks"
+	folder.Parent = map.world
+
+	local function guarded(fn, ...)
+		local ok, err = pcall(fn, ...)
+		if not ok then
+			warn("[Landmarks] " .. tostring(err))
+		end
+	end
+
+	-- 1 grand temple, 3 small shrines
+	local x, z = findSpot(rng, 24, 90, 220)
+	if x then
+		guarded(temple, folder, rng, x, z, true)
+	end
+	for _ = 1, 3 do
+		local sx, sz = findSpot(rng, 10, 75, 230)
+		if sx then
+			guarded(temple, folder, rng, sx, sz, false)
+		end
+	end
+
+	-- statues ring the plaza (inside the 60-stud plaza so they never fight the shacks)
+	local order = {}
+	for i = 1, #NAMES do
+		order[i] = i
+	end
+	for i, ni in order do
+		local ang = (i / #NAMES) * math.pi * 2 + 0.4
+		local sx, sz = math.cos(ang) * 46, math.sin(ang) * 46
+		guarded(statue, folder, rng, sx, sz, NAMES[ni], 1 + (i == 1 and 0.4 or 0))
+	end
+	-- a couple more at crossroads
+	for _ = 1, 3 do
+		local sx, sz = findSpot(rng, 4, 70, 200)
+		if sx then
+			guarded(statue, folder, rng, sx, sz, NAMES[rng:NextInteger(1, #NAMES)], 1)
+		end
+	end
+
+	-- extra call-centre towers
+	for _ = 1, 4 do
+		local tx, tz = findSpot(rng, 12, 100, 240)
+		if tx then
+			guarded(callTower, folder, rng, tx, tz)
+		end
+	end
+end
+
+return Landmarks
