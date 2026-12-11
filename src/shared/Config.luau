@@ -161,7 +161,7 @@ Config.STAT_BLURB = {
 }
 Config.ARENA_REWARD = 150 -- base rupees for an arena win (scales with arena rank)
 Config.WeaponMult = { knife = 1.5, brass_knuckles = 1.3, lathi = 1.4, kukri = 1.8, golden_kukri = 2.5 } -- best weapon in your stash boosts melee
-Config.POISON_SECS = { hazardous = 240, dangerous = 420 } -- seconds of continuous exposure to die
+Config.POISON_SECS = { hazardous = 1200, dangerous = 2100 } -- seconds of continuous exposure to die (5x slower, Aaron)
 Config.ZONE_NAMES = { hazardous = "☣ HAZARDOUS AIR: poison + rare loot", dangerous = "⚠ Dangerous air: slow poison", normal = "Air OK" }
 Config.RUPEE_SPIN = { weapons = 350, fashion = 500, ability = 600 }
 Config.CREW_COST = 400 -- x (crew size + 1)
