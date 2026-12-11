@@ -251,6 +251,7 @@ local function tower(folder, rng, H, x, z)
 	model.Name = "WobblyTower"
 	model.Parent = folder
 	model:SetAttribute("Wobble", true)
+	game:GetService("CollectionService"):AddTag(model, "Wobble") -- client picks these up as they stream in
 	model:SetAttribute("Phase", rng:NextNumber(0, 6))
 	local w, d = rng:NextInteger(15, 21), rng:NextInteger(15, 21)
 	local segments = rng:NextInteger(3, 5)
