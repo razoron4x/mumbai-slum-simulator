@@ -22,6 +22,23 @@ function Util.part(props, parent)
 	return p
 end
 
+-- Emoji inside world labels render clipped and smeared at small sizes. Strip them (a label that is nothing but an
+-- emoji keeps it), and tidy the spacing.
+function Util.cleanLabel(text)
+	local out = {}
+	for _, cp in utf8.codes(text) do
+		local emoji = cp >= 0x1F000 or (cp >= 0x2600 and cp <= 0x27BF) or (cp >= 0x2B00 and cp <= 0x2BFF) or cp == 0xFE0F or cp == 0x200D or (cp >= 0x2190 and cp <= 0x21FF)
+		if not emoji then
+			table.insert(out, utf8.char(cp))
+		end
+	end
+	local cleaned = table.concat(out):gsub("[ ]+\n", "\n"):gsub("\n[ ]+", "\n"):gsub("^%s+", ""):gsub("%s+$", ""):gsub("  +", " ")
+	if cleaned == "" then
+		return text
+	end
+	return cleaned
+end
+
 -- Labels are small and only visible up close. Landmarks (maxDist >= 120) stay readable from far away.
 function Util.billboard(adornee, text, opts)
 	opts = opts or {}
@@ -35,11 +52,18 @@ function Util.billboard(adornee, text, opts)
 	local tl = Instance.new("TextLabel")
 	tl.Size = UDim2.fromScale(1, 1)
 	tl.BackgroundTransparency = 1
-	tl.Text = text
+	tl.Text = Util.cleanLabel(text)
 	tl.TextScaled = true
+	tl.TextWrapped = true
+	tl.RichText = false
 	tl.Font = Enum.Font.GothamBold
 	tl.TextColor3 = opts.color or Color3.new(1, 1, 1)
-	tl.TextStrokeTransparency = 0.3
+	tl.TextStrokeTransparency = 1
+	local stroke = Instance.new("UIStroke") -- a clean outline (the built-in text stroke smears on scaled text)
+	stroke.Thickness = 1.5
+	stroke.Transparency = 0.35
+	stroke.Color = Color3.fromRGB(20, 14, 10)
+	stroke.Parent = tl
 	tl.Parent = bg
 	bg.Adornee = adornee
 	bg.Parent = adornee

@@ -41,7 +41,7 @@ local function clear(origin, dir)
 	for i = 0, LENGTH, 8 do
 		for _, o in { -LEN_REGION.w / 2, 0, LEN_REGION.w / 2 } do
 			local p = origin + dir * i + side * o
-			if Extras.riverDist(p.X, p.Z) < 24 or Neighborhood.onRoad(p.X, p.Z, 1) or inBounds(Districts.maze, p.X, p.Z, 6) or inBounds(Districts.callCenter, p.X, p.Z, 6) or ((p.X - 175) ^ 2 + (p.Z - 150) ^ 2) < 70 ^ 2 or (p.X ^ 2 + p.Z ^ 2) < 62 ^ 2 or Neighborhood.inRect(p.X, p.Z) then
+			if Neighborhood.inRect(p.X, p.Z) or Extras.riverDist(p.X, p.Z) < 24 or Neighborhood.onRoad(p.X, p.Z, 1) or inBounds(Districts.maze, p.X, p.Z, 6) or inBounds(Districts.callCenter, p.X, p.Z, 6) or ((p.X - 175) ^ 2 + (p.Z - 150) ^ 2) < 70 ^ 2 or (p.X ^ 2 + p.Z ^ 2) < 62 ^ 2 or Neighborhood.inRect(p.X, p.Z) then
 				return false
 			end
 		end
@@ -49,8 +49,8 @@ local function clear(origin, dir)
 	return true
 end
 
-function Gully.init(map)
-	local rng = Random.new(4242)
+local function build(map, index)
+	local rng = Random.new(4242 + (index or 1) * 37)
 	local found
 	for _, c in candidates() do
 		local side = Vector3.new(-c.dir.Z, 0, c.dir.X)
@@ -69,7 +69,7 @@ function Gully.init(map)
 	-- we use local x = along the lane, z = across it; base maps local axes onto the world
 	local base = CFrame.fromMatrix(origin, dir, Vector3.yAxis)
 	local folder = Instance.new("Folder")
-	folder.Name = "BastiGully"
+	folder.Name = index == 1 and "BastiGully" or ("BastiGully" .. index)
 	folder.Parent = map.world
 
 	-- reserve the footprint so the neighbourhood leaves it alone
@@ -85,11 +85,18 @@ function Gully.init(map)
 		minZ, maxZ = math.min(minZ, p.Z), math.max(maxZ, p.Z)
 	end
 	Neighborhood.addRect((minX + maxX) / 2, (minZ + maxZ) / 2, maxX - minX, maxZ - minZ)
-	Gully.footprint = { x1 = minX, x2 = maxX, z1 = minZ, z2 = maxZ }
+	if index == 1 then
+		Gully.footprint = { x1 = minX, x2 = maxX, z1 = minZ, z2 = maxZ }
+	end
 	-- walking zone along the lane centre for street crowds
 	local a, b = (base * CFrame.new(4, 0, 0)).Position, (base * CFrame.new(LENGTH - 4, 0, 0)).Position
 	local half = LANE_W / 2 - 1.5
-	Gully.zone = { x1 = math.floor(math.min(a.X, b.X) - (math.abs(dir.Z) > 0.5 and half or 0)), x2 = math.ceil(math.max(a.X, b.X) + (math.abs(dir.Z) > 0.5 and half or 0)), z1 = math.floor(math.min(a.Z, b.Z) - (math.abs(dir.X) > 0.5 and half or 0)), z2 = math.ceil(math.max(a.Z, b.Z) + (math.abs(dir.X) > 0.5 and half or 0)) }
+	local zone = { x1 = math.floor(math.min(a.X, b.X) - (math.abs(dir.Z) > 0.5 and half or 0)), x2 = math.ceil(math.max(a.X, b.X) + (math.abs(dir.Z) > 0.5 and half or 0)), z1 = math.floor(math.min(a.Z, b.Z) - (math.abs(dir.X) > 0.5 and half or 0)), z2 = math.ceil(math.max(a.Z, b.Z) + (math.abs(dir.X) > 0.5 and half or 0)) }
+	if index == 1 then
+		Gully.zone = zone
+	else
+		table.insert(Districts.zones, zone)
+	end
 
 	local function P(props, x, y, z, rx, ry, rz)
 		props.CFrame = base * CFrame.new(x, y, z) * CFrame.Angles(rx or 0, ry or 0, rz or 0)
@@ -294,6 +301,16 @@ function Gully.init(map)
 			warn("[Gully] people failed: " .. tostring(err))
 		end
 	end)
+end
+
+-- three enclosed alleys, each on its own side of the plaza
+function Gully.init(map)
+	for i = 1, 3 do
+		local ok, err = pcall(build, map, i)
+		if not ok then
+			warn("[Gully] " .. i .. ": " .. tostring(err))
+		end
+	end
 end
 
 return Gully

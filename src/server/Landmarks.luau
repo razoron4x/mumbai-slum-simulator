@@ -104,7 +104,7 @@ local function temple(parent, rng, x, z, large)
 		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.35, 0.5, 0.35), Color = C(255, 170, 40), Material = Enum.Material.Neon, CanCollide = false }, i * (W / 10), 2.7, -W / 2 + 1.2)
 	end
 	local sign = P({ Size = Vector3.new(8, 1.6, 0.3), Color = C(60, 30, 20), Material = Enum.Material.Wood }, 0, floorY + hallH + 0.8, -hallD / 2 - 0.2)
-	Util.billboard(sign, large and "🛕 MAHA MANDIR" or "🛕 Mandir", { y = 2.2, w = 200, h = 36, color = C(255, 225, 150), maxDist = large and 160 or 70 })
+	Util.billboard(sign, large and "MAHA MANDIR" or "Mandir", { y = 2.2, w = 200, h = 36, color = C(255, 225, 150), maxDist = large and 160 or 70 })
 	if large then
 		-- courtyard wall with a gate
 		for _, s in { -1, 1 } do

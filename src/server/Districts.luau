@@ -242,7 +242,7 @@ local function buildMaze(world, rng, H)
 	end
 	-- gate sign
 	local sign = Util.part({ Size = Vector3.new(16, 3, 0.4), Color = C(60, 40, 30), CFrame = CFrame.new(B.x2 + 4, 14, B.z1 + 4) }, folder)
-	Util.billboard(sign, "THE GULLY 🔥\nGangs, wires, and treasure", { y = 0, w = 320, h = 70, color = C(255, 200, 120), maxDist = 140 })
+	Util.billboard(sign, "THE GULLY", { y = 0, w = 320, h = 70, color = C(255, 200, 120), maxDist = 140 })
 end
 
 -- ===== Call Center Row =====
@@ -342,7 +342,7 @@ local function buildCallCenter(world, rng, H)
 	end
 	-- the road in, with a level gate sign
 	local sign = Util.part({ Size = Vector3.new(24, 4, 0.5), Color = C(30, 30, 36), CFrame = CFrame.new((B.x1 + B.x2) / 2, 12, B.z2 + 4) }, folder)
-	Util.billboard(sign, "☎️ CALL CENTER ROW ☎️\nGreat loot. Gangs. Cops. Wires.", { y = 0, w = 360, h = 70, color = C(255, 220, 120), maxDist = 200 })
+	Util.billboard(sign, "CALL CENTER ROW", { y = 0, w = 360, h = 70, color = C(255, 220, 120), maxDist = 200 })
 end
 
 function Districts.build(world, H)

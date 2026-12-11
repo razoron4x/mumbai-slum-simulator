@@ -360,7 +360,7 @@ function Megablock.build(folder, rng, H, B, helpers, avoid)
 	table.insert(H.zones, { x1 = B.x1 + 8, x2 = B.x2 - 8, z1 = zc - 9, z2 = zc + 9 })
 	-- entrance sign
 	local sign = Util.part({ Size = Vector3.new(24, 4, 0.5), Color = C(30, 30, 36), CFrame = CFrame.new(ax, 12, B.z2 + 4) }, mega)
-	Util.billboard(sign, "☎️ THE STACK ☎️\nSix levels. Bridges. Gangs. Great loot.", { y = 0, w = 380, h = 70, color = C(255, 220, 120), maxDist = 200 })
+	Util.billboard(sign, "THE STACK", { y = 0, w = 380, h = 70, color = C(255, 220, 120), maxDist = 200 })
 	return #cells
 end
 
