@@ -13,10 +13,14 @@ local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local UI = require(script.Parent.UI)
+local Fx = require(script.Parent.Fx)
+local Assets = require(ReplicatedStorage.Shared.Assets)
+local Kit = require(script.Parent.Kit)
 
 local lp = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local C = Color3.fromRGB
+local WHITE = C(255, 255, 255)
 
 -- ===== joints =====
 local ALIASES = {
@@ -238,9 +242,14 @@ local function trailFor(part)
 	a1.Parent = part
 	t = Instance.new("Trail")
 	t.Attachment0, t.Attachment1 = a0, a1
-	t.Lifetime = 0.22
+	t.Lifetime = 0.28
 	t.LightEmission = 1
+	t.LightInfluence = 0
+	t.Brightness = 2
 	t.FaceCamera = true
+	t.Texture = Assets.get("swoosh")
+	t.TextureMode = Enum.TextureMode.Stretch
+	t.TextureLength = 1
 	t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
 	t.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0.1) })
 	t.Enabled = false
@@ -255,7 +264,7 @@ local function pulseTrails(model, names, color, from, dur)
 			local part = model:FindFirstChild(n, true)
 			if part and part:IsA("BasePart") then
 				local t = trailFor(part)
-				t.Color = ColorSequence.new(color)
+				t.Color = ColorSequence.new(WHITE:Lerp(color, 0.35), color)
 				t.Enabled = true
 				table.insert(list, t)
 			end
@@ -364,64 +373,40 @@ end
 -- ===== impact VFX =====
 local POPS = { "DHISHOOM!", "THWACK!", "BAM!", "KAPOW!", "CHAPAK!", "WHAM!", "DHAMAAL!" }
 local function impact(pos, dir, power, color)
-	local anchor = Instance.new("Part")
-	anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.CFrame = CFrame.new(pos + Vector3.new(0, 2.5, 0))
-	anchor.Parent = workspace
-	-- sparks
-	local sp = Instance.new("ParticleEmitter")
-	sp.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	sp.Color = ColorSequence.new(color, C(255, 255, 255))
-	sp.LightEmission = 1
-	sp.Lifetime = NumberRange.new(0.2, 0.45)
-	sp.Speed = NumberRange.new(14, 30)
-	sp.SpreadAngle = Vector2.new(180, 180)
-	sp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0) })
-	sp.Rate = 0
-	sp.Parent = anchor
-	sp:Emit(math.floor(10 + 8 * power))
-	-- flash ring
-	local ring = Instance.new("Part")
-	ring.Shape = Enum.PartType.Ball
-	ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch = true, false, false, false
-	ring.Material = Enum.Material.Neon
-	ring.Color = color
-	ring.Transparency = 0.2
-	ring.Size = Vector3.new(1, 1, 1)
-	ring.CFrame = anchor.CFrame
-	ring.Parent = workspace
-	local s = 4 + 2.2 * power
-	TweenService:Create(ring, TweenInfo.new(0.16, Enum.EasingStyle.Quad), { Size = Vector3.new(s, s, s), Transparency = 1 }):Play()
-	-- comic word
+	local at = pos + Vector3.new(0, 2.5, 0)
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	flat = flat.Magnitude > 0.05 and flat.Unit or Vector3.zAxis
+	local anchor = Fx.anchor(workspace, at)
+	Debris:AddItem(anchor, 0.9)
+	-- white-hot star flash that pops and shrinks in two frames
+	local _, star = Fx.sprite(anchor, "star4", 2.2 + 1.6 * power, WHITE, { brightness = 5 })
+	star.Rotation = math.random(0, 90)
+	Fx.tween(star, 0.14, { ImageTransparency = 1, Rotation = star.Rotation + 40 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	-- flipbook hit burst, streaks thrown along the blow, and a ring standing on edge facing the attacker
+	Fx.burst(workspace, at, "impact", Fx.cseq(WHITE, color), 1 + math.floor(power))
+	local sparks = Fx.anchor(workspace, CFrame.lookAt(at, at + flat))
+	Debris:AddItem(sparks, 0.8)
+	Fx.emitter(sparks, "sparks", Fx.cseq(WHITE, color), { Rate = 0, EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(38, 38) }):Emit(math.floor(8 + 9 * power))
+	Fx.shockwave(workspace, CFrame.lookAt(at, at + flat) * CFrame.Angles(math.rad(90), 0, 0), color, 1, 4.5 + 3 * power, 0.22)
+	Fx.light(anchor, color, 3 + 3 * power, 16, 0.2)
+	if power >= 1.4 then
+		-- heavy hits also kick up a dust ring at the feet
+		Fx.shockwave(workspace, CFrame.new(pos + Vector3.new(0, 0.2, 0)), WHITE, 2, 9 + 3 * power, 0.35, "ring_thin", 2)
+		Fx.burst(workspace, pos + Vector3.new(0, 0.6, 0), "smoke", Fx.cseq(C(235, 225, 205), C(200, 190, 170)), 6)
+	end
+	-- comic word: slams in oversized, settles, then floats off
 	if power >= 0.9 then
-		local bb = Instance.new("BillboardGui")
-		bb.Size = UDim2.fromOffset(10, 4)
-		bb.StudsOffset = Vector3.new(0, 1.2, 0)
-		bb.AlwaysOnTop = true
-		bb.Adornee = anchor
-		bb.Parent = anchor
-		local tl = Instance.new("TextLabel")
-		tl.BackgroundTransparency = 1
-		tl.Size = UDim2.fromScale(1, 1)
-		tl.Text = POPS[math.random(#POPS)]
-		tl.Font = Enum.Font.FredokaOne
-		tl.TextScaled = true
-		tl.TextColor3 = color
-		tl.TextStrokeTransparency = 0
-		tl.Rotation = math.random(-12, 12)
-		tl.Parent = bb
 		local big = 0.7 + 0.35 * math.min(power, 2.5)
-		bb.Size = UDim2.fromOffset(40, 16)
-		TweenService:Create(bb, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(130 * big, 52 * big) }):Play()
-		TweenService:Create(bb, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { StudsOffset = Vector3.new(0, 3.2, 0) }):Play()
-		task.delay(0.28, function()
-			TweenService:Create(tl, TweenInfo.new(0.2), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		local bb = Fx.make("BillboardGui", { Size = UDim2.fromOffset(210 * big, 70 * big), StudsOffset = Vector3.new(flat.X * 1.2, 1.4, flat.Z * 1.2), AlwaysOnTop = true, Adornee = anchor, LightInfluence = 0 }, anchor)
+		local tl = Kit.text(bb, { Size = UDim2.fromScale(1, 1), Text = POPS[math.random(#POPS)], TextColor3 = color:Lerp(WHITE, 0.25), Outline = 5, TextScaled = true })
+		tl.Rotation = math.random(-14, 14)
+		local sc = Fx.make("UIScale", { Scale = 2.2 }, tl)
+		Fx.tween(sc, 0.11, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Fx.tween(bb, 0.6, { StudsOffset = bb.StudsOffset + Vector3.new(0, 2.2, 0) }, Enum.EasingStyle.Quad)
+		task.delay(0.38, function()
+			Fx.tween(sc, 0.2, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		end)
 	end
-	Debris:AddItem(anchor, 0.7)
-	Debris:AddItem(ring, 0.3)
 end
 
 local function sfx(id, vol, speed, parent)
@@ -464,6 +449,60 @@ R.CombatFx.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 			shake(0.35 * power, power > 1.4 and 4 or 0)
 		end
 	end
+end)
+
+-- ===== /demo fight: a filmed combo on thin air, so the moves and hit effects can be seen without hunting for a thug =====
+R.Demo.OnClientEvent:Connect(function(what, style)
+	local char = lp.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if what ~= "fight" or not root or camera.CameraType == Enum.CameraType.Scriptable then
+		return
+	end
+	style = STYLE_COLOR[style] and style or "kalari"
+	local kind = camera.CameraType
+	camera.CameraType = Enum.CameraType.Scriptable
+	lp:SetAttribute("Cinematic", true)
+	local t, done = 0, false
+	local conn = RunService.RenderStepped:Connect(function(dt)
+		t += dt
+		local cf = root.CFrame
+		local eye = cf.Position + cf.RightVector * (9 - t * 0.5) + cf.LookVector * (3 + math.sin(t * 0.8)) + Vector3.new(0, 1.2, 0)
+		camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, cf.Position + cf.LookVector * 2 + Vector3.new(0, 0.6, 0)), math.min(1, dt * 6))
+	end)
+	task.spawn(function()
+		local combo = { { "jab", 0.9 }, { "hook", 1 }, { "sidekick", 1.2 }, { "roundhouse", 1.5 }, { "haymaker", 2.2 }, { "flipkick", 2.5 } }
+		task.wait(0.8)
+		for _, step in combo do
+			if not root.Parent then
+				break
+			end
+			local key, power = step[1], step[2]
+			local a = play(char, key, style, 1)
+			local info = Config.Moves[key]
+			task.wait(info and info.windup or 0.12)
+			local dir = root.CFrame.LookVector
+			impact(root.Position + dir * 3.6 - Vector3.new(0, 2, 0), dir, power, STYLE_COLOR[style])
+			local stop = 0.04 + 0.035 * power
+			if a then
+				a.frozenUntil = os.clock() + stop
+			end
+			shake(0.4 * power, power > 1.4 and 4 or 0)
+			sfx("rbxasset://sounds/hit.wav", 0.5, 1.2 - 0.15 * power, root)
+			task.wait(stop + (MOVES[key].total - (info and info.windup or 0.12)) + 0.12)
+		end
+		task.wait(0.8)
+		done = true
+		conn:Disconnect()
+		camera.CameraType = kind
+		lp:SetAttribute("Cinematic", nil)
+	end)
+	task.delay(12, function()
+		if not done then
+			conn:Disconnect()
+			camera.CameraType = kind
+			lp:SetAttribute("Cinematic", nil)
+		end
+	end)
 end)
 
 -- ===== blocking input: hold R, or tap the button on touch =====

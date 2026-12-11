@@ -164,6 +164,9 @@ local function hook(player)
 				task.spawn(Spinners.demo, player, args[4] or "guru", math.clamp(math.floor(want), 1, 5))
 			elseif what == "dialogue" then
 				task.spawn(Spinners.demoDialogue, player)
+			elseif what == "fight" then
+				-- /demo fight [style]: a six-hit combo with a side camera
+				R.Demo:FireClient(player, "fight", string.lower(args[3] or "kalari"))
 			elseif what == "pose" or what == "aura" or what == "window" then
 				-- /demo pose <clip> [dealer]   /demo aura <1-5>   /demo window [dealer]
 				task.spawn(function()
@@ -185,7 +188,7 @@ local function hook(player)
 					end
 				end)
 			else
-				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer]")
+				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style]")
 			end
 		elseif cmd == "/help" then
 			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour /demo")
