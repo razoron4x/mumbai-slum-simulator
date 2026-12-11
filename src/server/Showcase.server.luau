@@ -1,0 +1,95 @@
+-- Private recording helper. Chat commands, only for the game owner (or anyone in Studio).
+-- /cash 5000000  /tier 5  /level 30  /give <itemId> [n]  /heal  /speed 40  /god
+-- /tp x y z  /tp <playerName>  /here (prints position)  /items (lists ids)  /help
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Data = require(script.Parent.Data)
+local State = require(script.Parent.State)
+local Plots = require(script.Parent.Plots)
+
+local function allowed(player)
+	return RunService:IsStudio() or player.UserId == game.CreatorId
+end
+
+local function say(player, text)
+	State.notify(player, text, Color3.fromRGB(255, 220, 90))
+end
+
+local function hook(player)
+	if not allowed(player) then
+		return
+	end
+	player.Chatted:Connect(function(msg)
+		local args = string.split(msg, " ")
+		local cmd = string.lower(args[1] or "")
+		if string.sub(cmd, 1, 1) ~= "/" then
+			return
+		end
+		local p = Data.profiles[player]
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if cmd == "/cash" and p then
+			State.addRupees(player, tonumber(args[2]) or 100000)
+			say(player, "Cash added")
+		elseif cmd == "/tier" and p then
+			p.tier = math.max(1, math.floor(tonumber(args[2]) or p.tier))
+			State.push(player)
+			pcall(Plots.rebuild, player)
+			say(player, "Tier " .. p.tier)
+		elseif cmd == "/level" and p then
+			p.level = math.max(1, math.floor(tonumber(args[2]) or p.level))
+			State.push(player)
+			say(player, "Level " .. p.level)
+		elseif cmd == "/give" and p then
+			local id = args[2]
+			if id and Config.Items[id] then
+				State.addItem(player, id, tonumber(args[3]) or 1)
+				say(player, "Gave " .. id)
+			else
+				say(player, "Unknown item. Try /items")
+			end
+		elseif cmd == "/items" then
+			local ids = {}
+			for id in Config.Items do
+				table.insert(ids, id)
+			end
+			table.sort(ids)
+			print("[Showcase] items: " .. table.concat(ids, ", "))
+			say(player, "Item ids printed in Output")
+		elseif cmd == "/heal" and hum then
+			hum.Health = hum.MaxHealth
+		elseif cmd == "/god" and hum then
+			hum.MaxHealth = 1e6
+			hum.Health = 1e6
+			say(player, "God on")
+		elseif cmd == "/speed" and hum then
+			hum.WalkSpeed = tonumber(args[2]) or 16
+		elseif cmd == "/here" and root then
+			local pos = root.Position
+			print(string.format("[Showcase] pos %.0f %.0f %.0f", pos.X, pos.Y, pos.Z))
+			say(player, string.format("%.0f %.0f %.0f", pos.X, pos.Y, pos.Z))
+		elseif cmd == "/tp" and root then
+			local x, y, z = tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
+			if x and y and z then
+				root.CFrame = CFrame.new(x, y, z)
+			elseif args[2] then
+				local other = Players:FindFirstChild(args[2])
+				local oroot = other and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+				if oroot then
+					root.CFrame = oroot.CFrame * CFrame.new(0, 0, 4)
+				end
+			end
+		elseif cmd == "/help" then
+			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here")
+		end
+	end)
+end
+
+Players.PlayerAdded:Connect(hook)
+for _, pl in Players:GetPlayers() do
+	hook(pl)
+end
