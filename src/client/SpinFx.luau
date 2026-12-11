@@ -151,6 +151,15 @@ local function run(info, ctx)
 
 	local fx = make("Folder", { Name = "SpinFx" }, workspace)
 	ctx.fx = fx
+	if info.demo then -- recording mode: hide every other screen gui while the show runs
+		ctx.hidden = {}
+		for _, g in lp:WaitForChild("PlayerGui"):GetChildren() do
+			if g:IsA("ScreenGui") and g.Enabled then
+				g.Enabled = false
+				table.insert(ctx.hidden, g)
+			end
+		end
+	end
 	local gui = make("ScreenGui", { Name = "SpinFxGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 60 }, lp:WaitForChild("PlayerGui"))
 	ctx.gui = gui
 
@@ -465,6 +474,9 @@ local function cleanup(ctx)
 	end
 	if ctx.gui then
 		ctx.gui:Destroy()
+	end
+	for _, g in ctx.hidden or {} do
+		g.Enabled = true
 	end
 end
 

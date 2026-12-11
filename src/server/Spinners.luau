@@ -445,6 +445,61 @@ function Spinners.addDelivered(owner, kind, npc)
 	return id
 end
 
+-- Showcase: play a spin of roughly the requested rarity tier (1..5) at a dealer, free, nothing is granted.
+function Spinners.demo(player, kind, wantTier)
+	kind = kind or "guru"
+	local id, d
+	for did, dd in dealers do
+		if dd.kind == kind and not dd.owner then
+			id, d = did, dd
+			break
+		end
+	end
+	if not d or not POOLS[kind] then
+		return false
+	end
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return false
+	end
+	local pos = d.model:GetPivot().Position
+	pcall(function()
+		player:RequestStreamAroundAsync(pos, 4)
+	end)
+	hrp.CFrame = CFrame.lookAt(pos + Vector3.new(0, 3, 15), pos + Vector3.new(0, 3, 0))
+	task.wait(1.2)
+	local best, bd = {}, 99
+	for _, e in pool(kind) do
+		local dist = math.abs(tierOf(e) - wantTier)
+		if dist < bd then
+			best, bd = { e }, dist
+		elseif dist == bd then
+			table.insert(best, e)
+		end
+	end
+	local e = best[math.random(#best)]
+	local label, emoji = prizeInfo(e)
+	local strip, at = buildStrip(kind, player, "tickets", e, label)
+	R.SpinResult:FireClient(player, kind, label, emoji, {}, nil, strip, at, { tier = tierOf(e), icon = iconKey(e), focus = pos, name = d.model.Name, demo = true })
+	return true
+end
+
+function Spinners.demoDialogue(player)
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local d = dealers.guru
+	if not hrp or not d then
+		return
+	end
+	local pos = d.model:GetPivot().Position
+	hrp.CFrame = CFrame.lookAt(pos + Vector3.new(0, 3, 7), pos + Vector3.new(0, 3, 0))
+	task.wait(1.2)
+	R.Dialog:FireClient(player, d.model.Name, {
+		"So you want to learn real fighting, beta. Good. Most people only want to shout.",
+		"Bring me a Bazaar Ticket and the spin decides your style. Kalari, Gatka, Pehlwani, even the rare ones nobody has seen.",
+		"Be lucky, be humble, and keep your guard up. Now go!",
+	})
+end
+
 function Spinners.removeDelivered(id)
 	dealers[id] = nil
 end

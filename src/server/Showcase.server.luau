@@ -13,6 +13,7 @@ local Plots = require(script.Parent.Plots)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local Extras = require(script.Parent.Extras)
 local Districts = require(script.Parent.Districts)
+local Spinners = require(script.Parent.Spinners)
 local touring = {}
 
 local function allowed(player)
@@ -151,8 +152,28 @@ local function hook(player)
 			else
 				task.spawn(runTour, player)
 			end
+		elseif cmd == "/demo" then
+			-- /demo spin <1-5|common|uncommon|rare|epic|legendary> [guru|arms|weapons|fashion|ability]
+			-- /demo dialogue
+			local what = string.lower(args[2] or "")
+			if what == "spin" then
+				local names = { common = 1, uncommon = 2, rare = 3, epic = 4, legendary = 5 }
+				local want = names[string.lower(args[3] or "")] or tonumber(args[3]) or 5
+				task.spawn(Spinners.demo, player, args[4] or "guru", math.clamp(math.floor(want), 1, 5))
+			elseif what == "dialogue" then
+				if Spinners.demo then
+					local ok = pcall(function()
+						task.spawn(Spinners.demoDialogue, player)
+					end)
+					if not ok then
+						say(player, "demo dialogue failed")
+					end
+				end
+			else
+				say(player, "/demo spin <rarity 1-5> [guru|arms|weapons|fashion|ability]  or  /demo dialogue")
+			end
 		elseif cmd == "/help" then
-			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour")
+			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour /demo")
 		end
 	end)
 end
