@@ -414,6 +414,7 @@ R.Wardrobe.OnClientEvent:Connect(function(data)
 	end
 end)
 
+local showMarket -- defined further down; declared here so the handler below can see it
 R.OpenPanel.OnClientEvent:Connect(function(kind, data)
 	if kind == "spin" then
 		showSpin(data)
@@ -445,7 +446,7 @@ local listBtn = button(market, "List picked item", UDim2.new(0.5, -20, 0, 34), U
 	end
 end)
 listBtn.TextSize = 16
-local function showMarket(data)
+function showMarket(data)
 	marketInfo.Text = ("You have ₹%d  |  %d%% tax on sales"):format(data.rupees, data.tax * 100)
 	clear(myList)
 	clear(saleList)

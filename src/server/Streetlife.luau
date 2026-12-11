@@ -98,7 +98,7 @@ local function potholes(folder, rng, map)
 					Util.part({ Name = "PotholeRubble", Size = Vector3.new(c, c * 0.6, c), Color = C(96, 90, 84), Material = Enum.Material.Concrete, CanCollide = false, CastShadow = false, CFrame = CFrame.new(x + rng:NextNumber(-hw / 3, hw / 3), -depth + 0.4, z + rng:NextNumber(-hd / 3, hd / 3)) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0) }, folder)
 				end
 				if rng:NextNumber() < 0.5 then -- crack running out of the hole
-					Util.part({ Name = "Crack", Size = Vector3.new(0.18, 0.05, rng:NextNumber(4, 9)), Color = C(30, 28, 26), CanCollide = false, CastShadow = false, CFrame = CFrame.new(x, 0.34, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0) }, folder)
+					Util.part({ Name = "Crack", Size = Vector3.new(0.18, 0.05, rng:NextNumber(4, 9)), Color = C(30, 28, 26), CanCollide = false, CastShadow = false, CFrame = CFrame.new(x, 0.34, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0) * CFrame.new(0, 0, 4.5) }, folder)
 				end
 				n += 1
 				if n % 6 == 0 then
@@ -227,7 +227,7 @@ local function busStops(folder, rng)
 		P({ Name = "StopBack", Size = Vector3.new(6.4, 4.4, 0.3), Color = C(60, 120, 170), Material = Enum.Material.Metal }, CFrame.new(0, 4.2, 2))
 		P({ Name = "StopBench", Size = Vector3.new(5.6, 0.4, 1.4), Color = C(110, 84, 56), Material = Enum.Material.WoodPlanks }, CFrame.new(0, 2, 1.2))
 		local sign = P({ Name = "StopSign", Size = Vector3.new(4, 1.6, 0.3), Color = C(235, 235, 235), Material = Enum.Material.SmoothPlastic }, CFrame.new(0, 9.6, -1.4))
-		Util.billboard(sign, "🚌 BUS STOP — Route 7 to Anywhere Else", { y = 0, w = 300, h = 34, color = C(30, 40, 120), maxDist = 110 })
+		Util.billboard(sign, "🚌 BUS STOP - Route 7 to Anywhere Else", { y = 0, w = 300, h = 34, color = C(30, 40, 120), maxDist = 110 })
 		for _ = 1, 3 do -- people waiting
 			pcall(function()
 				local p = (cf * CFrame.new(rng:NextNumber(-2.4, 2.4), 0.2, rng:NextNumber(-0.8, 0.4))).Position

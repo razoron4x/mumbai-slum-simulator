@@ -48,6 +48,7 @@ function Autos.init()
 			local x = r.x1 + math.random() * (r.x2 - r.x1)
 			local z = r.z1 + math.random() * (r.z2 - r.z1)
 			local d = Util.part({ Name = "Pothole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.15, 4, 4), Color = C(18, 16, 14), Material = Enum.Material.Slate, CanCollide = false, CFrame = CFrame.new(x, 0.16, z) * CFrame.Angles(0, 0, math.rad(90)) }, workspace)
+			d.Transparency = 1 -- the real pits are cut into the road by Streetlife; this disc only drives the rickshaw hop
 			table.insert(potholes, d)
 		end
 	end
