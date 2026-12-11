@@ -50,7 +50,7 @@ local function chooseAssets(cfg)
 	local acc = {}
 	local function add(kind, id)
 		if id then
-			table.insert(acc, { AssetId = id, AccessoryType = kind, Order = #acc + 1, IsLayered = false })
+			table.insert(acc, { AssetId = id, AccessoryType = kind, IsLayered = false })
 		end
 	end
 	local old = cfg.hairColor and cfg.hairColor.R > 0.35 and cfg.hairColor.B > 0.35
