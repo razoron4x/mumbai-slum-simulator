@@ -13,6 +13,7 @@ local Loot = require(script.Parent.Loot)
 local Combat = require(script.Parent.Combat)
 local Trade = require(script.Parent.Trade)
 local Tutorial = require(script.Parent.Tutorial)
+local Story = require(script.Parent.Story)
 local Textures = require(script.Parent.Textures)
 local Extras = require(script.Parent.Extras)
 local Neighborhood = require(script.Parent.Neighborhood)
@@ -27,6 +28,10 @@ local Gully = require(script.Parent.Gully)
 local Landmarks = require(script.Parent.Landmarks)
 local WorldPass = require(script.Parent.WorldPass)
 local Districts = require(script.Parent.Districts)
+local Temples = require(script.Parent.Temples)
+local Economy = require(script.Parent.Economy)
+local Life = require(script.Parent.Life)
+local Meta = require(script.Parent.Meta)
 
 Players.CharacterAutoLoads = false
 
@@ -53,11 +58,17 @@ for _, step in { function() Visuals.init() end, function() Scenery.init(map) end
 	end
 end
 Districts.init(Combat)
+Story.init(map)
+Temples.init()
+Economy.init(map, Combat)
+Life.init(Combat)
+Meta.init(Plots)
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)
 	State.addXp(player, 5)
 	Tutorial.event(player, "served")
+	Story.event(player, "served")
 end
 Plots.onGuardHired = function(player)
 	Tutorial.event(player, "guard")
@@ -129,6 +140,7 @@ local function onPlayerAdded(player)
 		if player.Parent then
 			State.push(player)
 			Tutorial.resume(player)
+			Story.resume(player)
 		end
 	end)
 end

@@ -122,6 +122,24 @@ function Panels.refresh()
 	end
 	clear(vaultList)
 	if tab == "skills" then
+		-- stat points
+		label(vaultList, { Size = UDim2.new(1, -6, 0, 26), Text = ("Stat points: %d   |   Income x%.2f   |   Rebirths: %d"):format(state.points or 0, state.mult or 1, state.rebirths or 0), TextScaled = false, TextSize = 16, TextColor3 = C(255, 220, 140) })
+		for _, key in { "str", "hp", "hustle", "luck" } do
+			local row = make("Frame", { Size = UDim2.new(1, -6, 0, 34), BackgroundColor3 = C(55, 50, 45) }, vaultList)
+			corner(row, 8)
+			label(row, { Size = UDim2.new(0.7, 0, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%s: %d"):format(Config.STAT_NAMES[key], (state.stats or {})[key] or 0), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 18 })
+			button(row, "+", UDim2.new(0.2, 0, 0.8, 0), UDim2.new(0.76, 0, 0.1, 0), C(60, 170, 90), function()
+				R.SpendPoint:FireServer(key)
+			end)
+		end
+		button(vaultList, "⭐ REBIRTH (reset for permanent income bonus)", UDim2.new(1, -6, 0, 34), UDim2.new(), C(160, 90, 200), function()
+			R.Rebirth:FireServer()
+		end).TextSize = 14
+		-- daily quests
+		label(vaultList, { Size = UDim2.new(1, -6, 0, 24), Text = "📅 Daily quests", TextScaled = false, TextSize = 17, TextColor3 = C(255, 220, 140) })
+		for _, q in state.daily or {} do
+			label(vaultList, { Size = UDim2.new(1, -6, 0, 22), Text = ("%s %s (%d/%d) ₹%d"):format(q.done and "✅" or "⬜", q.text, q.prog, q.need, q.rupees), TextScaled = false, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left })
+		end
 		for key, def in Config.Styles do
 			local have = state.styles[key]
 			local row = make("Frame", { Size = UDim2.new(1, -6, 0, 54), BackgroundColor3 = C(55, 50, 45) }, vaultList)
@@ -176,8 +194,11 @@ sideButton("🏠 Vault", -330, function()
 	vault.Visible = not vault.Visible
 	Panels.refresh()
 end)
+sideButton("🔒 Shutter", -388, function()
+	R.Shutter:FireServer()
+end)
 sideButton("👊 Strike (Q)", -272, function()
-	R.Melee:FireServer()
+	R.Melee:FireServer(mouse.Hit.Position)
 end)
 sideButton("🍗 Butter (T)", -214, function()
 	local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
@@ -190,7 +211,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	if input.KeyCode == Enum.KeyCode.Q then
-		R.Melee:FireServer()
+		R.Melee:FireServer(mouse.Hit.Position)
 	elseif input.KeyCode == Enum.KeyCode.T then
 		local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 		if hrp then
@@ -203,7 +224,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 -- ===== Dealer spin panel =====
-local spin = panel(480, 520)
+local spin = panel(480, 560)
 local spinTitle = label(spin, { Size = UDim2.new(1, -80, 0, 44), Position = UDim2.fromOffset(14, 8), TextXAlignment = Enum.TextXAlignment.Left })
 button(spin, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
 	spin.Visible = false
@@ -214,6 +235,8 @@ corner(reel, 12)
 local oddsList = scroller(spin, UDim2.new(1, -28, 1, -300), UDim2.fromOffset(14, 176))
 local spinNote = label(spin, { Size = UDim2.new(1, -28, 0, 36), Position = UDim2.new(0, 14, 1, -112), TextScaled = false, TextSize = 13, TextColor3 = C(200, 200, 200), Text = "", TextWrapped = true })
 local spinGo = button(spin, "SPIN", UDim2.new(1, -28, 0, 56), UDim2.new(0, 14, 1, -66), C(60, 170, 90))
+local methodHolder = make("Frame", { Size = UDim2.new(1, -28, 0, 150), Position = UDim2.new(0, 14, 1, -160), BackgroundTransparency = 1, Visible = false }, spin)
+make("UIListLayout", { Padding = UDim.new(0, 4) }, methodHolder)
 local current, spinning = nil, false
 
 local function showSpin(data)
@@ -230,6 +253,29 @@ local function showSpin(data)
 		label(row, { Size = UDim2.new(0.2, 0, 1, 0), Position = UDim2.new(0.78, 0, 0, 0), Text = o.pct .. "%", TextScaled = false, TextSize = 15, TextColor3 = C(150, 255, 160) })
 	end
 	spinNote.Text = data.note or ""
+	for _, c in methodHolder:GetChildren() do
+		if c:IsA("TextButton") then
+			c:Destroy()
+		end
+	end
+	methodHolder.Visible = data.methods ~= nil
+	spinGo.Visible = data.methods == nil
+	oddsList.Size = data.methods and UDim2.new(1, -28, 1, -360) or UDim2.new(1, -28, 1, -300)
+	spinNote.Position = data.methods and UDim2.new(0, 14, 1, -200) or UDim2.new(0, 14, 1, -112)
+	if data.methods then
+		for _, m in data.methods do
+			local b = button(methodHolder, m.label, UDim2.new(1, 0, 0, 34), UDim2.new(), C(60, 130, 200), function()
+				if current and not spinning then
+					spinning = true
+					R.Spin:FireServer(current.id, m.id)
+					task.delay(3, function()
+						spinning = false
+					end)
+				end
+			end)
+			b.TextSize = 15
+		end
+	end
 	spin.Visible = true
 end
 
@@ -353,6 +399,71 @@ R.ShowCreator.OnClientEvent:Connect(function(opts)
 		R.CreateCharacter:FireServer(pick.first, pick.last, pick.skin, pick.build, pick.hair, pick.beard, pick.face)
 		creator.Visible = false
 	end)
+end)
+
+-- ===== AQI meter (information only) =====
+local aqiLabel = label(gui, { Size = UDim2.fromOffset(250, 24), Position = UDim2.fromOffset(14, 130), BackgroundColor3 = C(30, 25, 20), BackgroundTransparency = 0.25, Text = "💨 AQI ...", TextScaled = false, TextSize = 15 })
+corner(aqiLabel, 8)
+R.AQI.OnClientEvent:Connect(function(v, name)
+	aqiLabel.Text = ("💨 AQI %d · %s"):format(v, name)
+	aqiLabel.TextColor3 = v < 150 and C(255, 235, 120) or v < 250 and C(255, 170, 70) or v < 350 and C(255, 100, 90) or C(200, 90, 200)
+end)
+
+-- ===== Story pointer: a floating marker above the target with the distance =====
+local pointerPart, pointerGui, pointerText
+local pointerBase
+R.Pointer.OnClientEvent:Connect(function(pos, text)
+	if pointerPart then
+		pointerPart:Destroy()
+		pointerPart = nil
+	end
+	if typeof(pos) ~= "Vector3" then
+		return
+	end
+	pointerBase = pos + Vector3.new(0, 18, 0)
+	pointerPart = make("Part", { Anchored = true, CanCollide = false, CanQuery = false, Transparency = 1, Size = Vector3.new(1, 1, 1), Position = pointerBase }, workspace)
+	pointerGui = make("BillboardGui", { Size = UDim2.fromOffset(240, 80), AlwaysOnTop = true, MaxDistance = 5000, Adornee = pointerPart }, pointerPart)
+	pointerText = label(pointerGui, { Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = C(255, 235, 90), TextStrokeTransparency = 0 })
+	pointerText:SetAttribute("Label", text or "Objective")
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.15)
+		if pointerPart and pointerPart.Parent and pointerText then
+			local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				local d = (hrp.Position - pointerBase).Magnitude
+				pointerPart.Position = pointerBase + Vector3.new(0, math.sin(os.clock() * 3) * 1.5, 0)
+				pointerText.Text = ("📍 %s\n%dm ▼"):format(pointerText:GetAttribute("Label") or "", math.floor(d))
+				pointerGui.Enabled = d > 12
+			end
+		end
+	end
+end)
+
+-- ===== Dialog box =====
+local dialogFrame = make("Frame", { Size = UDim2.fromOffset(640, 150), Position = UDim2.new(0.5, -320, 1, -190), BackgroundColor3 = C(24, 20, 18), BackgroundTransparency = 0.05, Visible = false }, gui)
+corner(dialogFrame, 16)
+make("UIStroke", { Color = C(255, 210, 80), Thickness = 3 }, dialogFrame)
+local dName = label(dialogFrame, { Size = UDim2.fromOffset(300, 30), Position = UDim2.fromOffset(16, 8), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(255, 215, 80) })
+local dText = label(dialogFrame, { Size = UDim2.new(1, -32, 0, 70), Position = UDim2.fromOffset(16, 40), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextScaled = false, TextSize = 21, TextWrapped = true })
+local dLines, dIndex = {}, 0
+local dNext = button(dialogFrame, "Next ▶", UDim2.fromOffset(120, 34), UDim2.new(1, -136, 1, -42), C(230, 130, 40))
+local function showLine()
+	dIndex += 1
+	if dIndex > #dLines then
+		dialogFrame.Visible = false
+		return
+	end
+	dText.Text = dLines[dIndex]
+	dNext.Text = dIndex == #dLines and "Got it ✔" or "Next ▶"
+end
+dNext.Activated:Connect(showLine)
+R.Dialog.OnClientEvent:Connect(function(speaker, lines)
+	dName.Text = speaker
+	dLines, dIndex = lines, 0
+	dialogFrame.Visible = true
+	showLine()
 end)
 
 return Panels

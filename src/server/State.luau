@@ -10,6 +10,10 @@ function State.get(player)
 	return Data.profiles[player]
 end
 
+function State.multiplier(p)
+	return (1 + Config.REBIRTH_BONUS * (p.rebirths or 0)) * (1 + 0.02 * ((p.stats and p.stats.hustle) or 0))
+end
+
 function State.push(player)
 	local p = Data.profiles[player]
 	if not p then
@@ -29,6 +33,13 @@ function State.push(player)
 		style = p.style,
 		wardrobe = p.wardrobe,
 		outfit = p.outfit,
+		points = p.points,
+		stats = p.stats,
+		rebirths = p.rebirths,
+		mult = State.multiplier(p),
+		daily = State.dailyView and State.dailyView(p),
+		freeSpinAt = p.freeSpinAt,
+		luckUntil = p.luckUntil,
 	})
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
@@ -51,6 +62,7 @@ function State.addXp(player, amount)
 	while p.level < Config.MAX_LEVEL and p.xp >= Config.xpForLevel(p.level) do
 		p.xp -= Config.xpForLevel(p.level)
 		p.level += 1
+		p.points = (p.points or 0) + 2
 		leveled = true
 		local reward = Config.LEVEL_REWARD * p.level
 		p.rupees += reward
@@ -73,6 +85,7 @@ function State.pay(player, amount, label)
 	if not p or amount <= 0 then
 		return
 	end
+	amount = math.floor(amount * State.multiplier(p) + 0.5)
 	p.rupees += amount
 	R.Payout:FireClient(player, amount, label)
 	State.push(player)

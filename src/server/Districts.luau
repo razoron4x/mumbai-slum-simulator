@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
+local Story = require(script.Parent.Story)
 local Extras = require(script.Parent.Extras)
 
 local Districts = {}
@@ -148,6 +149,7 @@ local function lootCrate(folder, pos, minOrder, label)
 		end
 		cd[player] = os.clock()
 		State.addXp(player, 6)
+		Story.event(player, "stash")
 		Extras.giveLoot(player, minOrder)
 	end)
 end
@@ -327,24 +329,7 @@ local function buildCallCenter(world, rng, H)
 	end
 	-- the road in, with a level gate sign
 	local sign = Util.part({ Size = Vector3.new(24, 4, 0.5), Color = C(30, 30, 36), CFrame = CFrame.new((B.x1 + B.x2) / 2, 12, B.z2 + 4) }, folder)
-	Util.billboard(sign, "☎️ CALL CENTER ROW ☎️\nLevel " .. Config.CALLCENTER_LEVEL .. "+  |  Great loot. Gangs. Cops. Wires.", { y = 0, w = 360, h = 70, color = C(255, 220, 120), maxDist = 200 })
-	-- level gate: low-level players get a funny bounce back out
-	task.spawn(function()
-		while true do
-			task.wait(1)
-			for _, pl in Players:GetPlayers() do
-				local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
-				local p = State.get(pl)
-				if hrp and p and p.level < Config.CALLCENTER_LEVEL then
-					local pos = hrp.Position
-					if pos.X > B.x1 and pos.X < B.x2 and pos.Z > B.z1 and pos.Z < B.z2 - 4 and pos.Y < 60 then
-						hrp.CFrame = CFrame.new((B.x1 + B.x2) / 2, 6, B.z2 + 20)
-						State.notify(pl, "☎️ Call Center Row needs Level " .. Config.CALLCENTER_LEVEL .. "! A security guard tossed you out. Go level up!", C(255, 200, 120))
-					end
-				end
-			end
-		end
-	end)
+	Util.billboard(sign, "☎️ CALL CENTER ROW ☎️\nGreat loot. Gangs. Cops. Wires.", { y = 0, w = 360, h = 70, color = C(255, 220, 120), maxDist = 200 })
 end
 
 function Districts.build(world, H)

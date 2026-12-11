@@ -38,7 +38,9 @@ end
 
 local function power(player)
 	local s = S(player)
-	return s.powerUntil > os.clock() and s.powerMult or 1
+	local p = State.get(player)
+	local statBonus = 1 + 0.04 * ((p and p.stats and p.stats.str) or 0)
+	return (s.powerUntil > os.clock() and s.powerMult or 1) * statBonus
 end
 
 local function isStunned(player)
@@ -320,6 +322,10 @@ function Combat.snatch(thief, slot)
 		return
 	end
 
+	if (op.shutterUntil or 0) > os.time() then
+		State.notify(thief, "🔒 The shutter is down! Come back later.", Color3.fromRGB(255, 200, 120))
+		return
+	end
 	-- Guard Cow
 	if op.guard and math.random() < Config.GUARD_BLOCK_CHANCE then
 		if slot.cow then
@@ -568,6 +574,11 @@ function Combat.onCharacter(player, char)
 	if not hum then
 		return
 	end
+	do
+		local p = State.get(player)
+		hum.MaxHealth = 100 + 5 * ((p and p.stats and p.stats.hp) or 0)
+		hum.Health = hum.MaxHealth
+	end
 	Combat.refreshSpeed(player)
 	hum.Died:Connect(function()
 		dropAll(player, char)
@@ -609,8 +620,101 @@ local function vaultMove(player, id, n, toVault)
 	State.push(player)
 end
 
--- Melee: styles from Config.Styles. Targets players, the boss, and fightable NPCs.
-local function meleeSwing(player, styleName)
+-- ===== Fighting core =====
+local function isSafeFromPvp(other, ohrp)
+	local slot = Plots.byPlayer[other]
+	return slot and ohrp and (ohrp.Position - slot.cf.Position).Magnitude < Config.HOME_SAFE_RADIUS
+end
+
+-- Nearest hittable target (players, fightable NPCs, boss) within range. Returns { pos, kind, ref }.
+function Combat.nearestTarget(player, range, from)
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		return nil
+	end
+	local origin = from or hrp.Position
+	local best, bd = nil, range
+	local function consider(pos, kind, ref)
+		local d = (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(origin.X, 0, origin.Z)).Magnitude
+		if d < bd then
+			best, bd = { pos = pos, kind = kind, ref = ref }, d
+		end
+	end
+	for _, other in Players:GetPlayers() do
+		local oh = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if other ~= player and oh and not isSafeFromPvp(other, oh) then
+			consider(oh.Position, "player", other)
+		end
+	end
+	for model in Util.npcs do
+		if model.Parent and (model:GetAttribute("Fightable") or model:GetAttribute("Hittable")) then
+			consider(model:GetPivot().Position, "npc", model)
+		end
+	end
+	local raja = workspace:FindFirstChild("RiverRaja", true)
+	if raja then
+		consider(raja:GetPivot().Position, "boss", raja)
+	end
+	return best
+end
+
+-- Damage everything hostile around `center`. opts: stun, fling, dir, tag
+function Combat.strike(player, center, radius, dmg, opts)
+	opts = opts or {}
+	local pw = power(player)
+	if State.count(player, "knife") > 0 and not opts.noKnife then
+		dmg *= 1.5
+	end
+	local dir = opts.dir or Vector3.new(0, 0, 1)
+	local hits = 0
+	local function puff(pos, text)
+		local p = Util.part({ Size = Vector3.new(0.5, 0.5, 0.5), Transparency = 1, CanCollide = false, CFrame = CFrame.new(pos + Vector3.new(0, 3, 0)) }, workspace)
+		local bg = Util.billboard(p, text or "💥", { y = 0, w = 120, h = 40, color = Color3.fromRGB(255, 220, 80), onTop = true })
+		Debris:AddItem(p, 0.7)
+	end
+	for _, other in Players:GetPlayers() do
+		local oc = other.Character
+		local ohrp = oc and oc:FindFirstChild("HumanoidRootPart")
+		local ohum = oc and oc:FindFirstChildOfClass("Humanoid")
+		if other ~= player and ohrp and ohum and ohum.Health > 0 and not isSafeFromPvp(other, ohrp) then
+			local d = ohrp.Position - center
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 9 then
+				hits += 1
+				if Combat.onCrime then
+					Combat.onCrime(player, other, "assault")
+				end
+				ohum:TakeDamage(dmg * pw)
+				Combat.stun(other, (opts.stun or 1) * pw)
+				ohrp.AssemblyLinearVelocity = dir * (opts.fling or 40) * pw + Vector3.new(0, 38, 0)
+				puff(ohrp.Position, opts.text)
+			end
+		end
+	end
+	for model in Util.npcs do
+		if model.Parent and (model:GetAttribute("Fightable") or model:GetAttribute("Hittable")) then
+			local d = model:GetPivot().Position - center
+			if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 9 then
+				hits += 1
+				if Combat.onNpcHit then
+					Combat.onNpcHit(player, model, opts.tag or "melee", dmg * pw)
+				end
+				puff(model:GetPivot().Position, opts.text)
+			end
+		end
+	end
+	local raja = workspace:FindFirstChild("RiverRaja", true)
+	if raja and Combat.onBossHit then
+		local d = raja:GetPivot().Position - center
+		if Vector3.new(d.X, 0, d.Z).Magnitude <= radius + 6 then
+			hits += 1
+			Combat.onBossHit(player, "melee")
+		end
+	end
+	return hits
+end
+
+-- Melee (Q): auto-aims at the nearest target, 3-hit combos, style specials (see Styles.luau)
+local function meleeSwing(player, aim)
 	local s, now = S(player), os.clock()
 	local p = State.get(player)
 	local style = Config.Styles[p and p.style or "brawl"] or Config.Styles.brawl
@@ -623,39 +727,50 @@ local function meleeSwing(player, styleName)
 	if not hrp then
 		return
 	end
-	local pw = power(player)
+	-- face the target: nearest enemy in reach, else toward the mouse
+	local reach = math.max(style.range * 1.6, 14)
+	local target = Combat.nearestTarget(player, reach)
 	local look = hrp.CFrame.LookVector
-	local function inFront(pos)
-		local d = pos - hrp.Position
-		return d.Magnitude <= style.range and d.Unit:Dot(look) > 0.2 or d.Magnitude < 3
-	end
-	-- swing puff
-	local bg = Util.billboard(hrp, style.emoji, { y = 0.5, w = 80, h = 40, onTop = true })
-	Debris:AddItem(bg, 0.25)
-	for _, other in Players:GetPlayers() do
-		local oc = other.Character
-		local ohrp = oc and oc:FindFirstChild("HumanoidRootPart")
-		local slot = Plots.byPlayer[other]
-		local safe = slot and ohrp and (ohrp.Position - slot.cf.Position).Magnitude < Config.HOME_SAFE_RADIUS
-		if other ~= player and ohrp and not safe and inFront(ohrp.Position) then
-			if Combat.onCrime then
-				Combat.onCrime(player, other, "assault")
-			end
-			Combat.stun(other, style.stun * pw)
-			ohrp.AssemblyLinearVelocity = look * style.fling * pw + Vector3.new(0, 40, 0)
-			R.Announce:FireAllClients(style.emoji .. " " .. player.DisplayName .. " " .. style.name .. "'d " .. other.DisplayName .. "!", "funny")
+	if target then
+		local d = Vector3.new(target.pos.X - hrp.Position.X, 0, target.pos.Z - hrp.Position.Z)
+		if d.Magnitude > 0.5 then
+			look = d.Unit
+		end
+	elseif typeof(aim) == "Vector3" and aim.X == aim.X then
+		local d = Vector3.new(aim.X - hrp.Position.X, 0, aim.Z - hrp.Position.Z)
+		if d.Magnitude > 0.5 then
+			look = d.Unit
 		end
 	end
-	for model in Util.npcs do
-		if model.Parent and (model:GetAttribute("Fightable") or model:GetAttribute("Hittable")) and inFront(model:GetPivot().Position) then
-			if Combat.onNpcHit then
-				Combat.onNpcHit(player, model, "melee", style.damage * pw)
-			end
-		end
+	hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + Vector3.new(look.X, 0, look.Z))
+	if style.special and Combat.styles then
+		return Combat.styles.cast(player, style, look, target)
 	end
-	local raja = workspace:FindFirstChild("RiverRaja", true)
-	if raja and Combat.onBossHit and inFront(raja:GetPivot().Position) then
-		Combat.onBossHit(player, "melee")
+	-- basic styles: combo of three, third hit lands harder
+	s.combo = (now - (s.lastMeleeAt or 0) < 1.3) and ((s.combo or 0) % 3 + 1) or 1
+	s.lastMeleeAt = now
+	local finisher = s.combo == 3
+	local knife = State.count(player, "knife") > 0
+	local icon = knife and "🔪" or style.emoji
+	local bg = Util.billboard(hrp, icon .. (finisher and " COMBO!" or ""), { y = 0.5, w = 140, h = 40, onTop = true })
+	Debris:AddItem(bg, 0.3)
+	-- little lunge forward
+	hrp.AssemblyLinearVelocity = look * (finisher and 28 or 14) + Vector3.new(0, 2, 0)
+	local dmg = style.damage * (finisher and 1.7 or 1)
+	local hits = Combat.strike(player, hrp.Position + look * (style.range * 0.45), style.range * 0.75, dmg, {
+		stun = style.stun * (finisher and 1.4 or 0.6),
+		fling = style.fling * (finisher and 1.6 or 0.5),
+		dir = look,
+		text = finisher and "💥 BAM!" or "👊",
+	})
+	if hits > 0 then
+		local snd = Instance.new("Sound")
+		snd.SoundId = Config.Sounds.oof
+		snd.Volume = 0.8
+		snd.PlaybackSpeed = finisher and 0.8 or 1.2
+		snd.Parent = hrp
+		snd:Play()
+		Debris:AddItem(snd, 1.5)
 	end
 end
 
@@ -740,6 +855,8 @@ function Combat.init()
 		vaultMove(player, id, n, toVault == true)
 	end)
 	R.Melee.OnServerEvent:Connect(meleeSwing)
+	Combat.styles = require(script.Parent.Styles)
+	Combat.styles.init(Combat)
 	R.EquipStyle.OnServerEvent:Connect(function(player, name)
 		local p = State.get(player)
 		if p and type(name) == "string" and p.styles[name] and Config.Styles[name] then
