@@ -114,7 +114,7 @@ local function showTip(owner, c)
 	end
 	local lines = {}
 	for _, it in c.items do
-		table.insert(lines, it.emoji .. " " .. it.name)
+		table.insert(lines, Kit.clean(it.name))
 	end
 	for n, text in lines do
 		local l = Kit.text(tip, { Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, Text = text, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = n, ZIndex = 31, Outline = 2 })
@@ -142,7 +142,13 @@ local mini = make("TextButton", { Size = UDim2.fromOffset(MINI, MINI), Position 
 make("UICorner", { CornerRadius = UDim.new(0, 14) }, mini)
 Kit.stroke(mini, 4)
 local miniLayer = make("Frame", { Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }, mini)
-local you = make("TextLabel", { Size = UDim2.fromOffset(16, 16), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Text = "🔵", TextScaled = true, ZIndex = 8 }, mini)
+local function youDot(parent, size, z, pos)
+	local d = make("Frame", { Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), Position = pos or UDim2.fromScale(0.5, 0.5), BackgroundColor3 = C(60, 150, 255), ZIndex = z }, parent)
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, d)
+	make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2.5 }, d)
+	return d
+end
+local you = youDot(mini, 13, 8)
 Kit.text(mini, { Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(6, 3), Text = "N", TextSize = 14, TextColor3 = C(255, 214, 90), ZIndex = 9 })
 local wpDist = Kit.text(mini, { Size = UDim2.fromOffset(80, 18), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 3), Text = "", TextSize = 13, TextColor3 = C(150, 240, 255), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 9 })
 local where = make("TextLabel", { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -20), BackgroundColor3 = C(22, 20, 62), BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = "", Font = Enum.Font.FredokaOne, TextSize = 12, TextColor3 = C(255, 235, 170), ZIndex = 9 }, mini)
@@ -151,12 +157,12 @@ local miniTerrain = make("Frame", { Size = UDim2.fromOffset(1, 1), BackgroundTra
 
 -- ===== big map =====
 local BIG = 560
-local big, bigContent = Kit.panel(gui, { size = Vector2.new(BIG + 32, BIG + 142), title = "Mumbai map", emoji = "🗺️", headA = C(70, 190, 255), headB = C(30, 100, 200), tier = 3 })
+local big, bigContent = Kit.window(gui, { size = Vector2.new(BIG + 28, BIG + 126), title = "Mumbai map", color = "blue", icon = "ui:map", emoji = "🗺️" })
 big.Visible = false
 local bigMap = make("TextButton", { Size = UDim2.fromOffset(BIG, BIG), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = GROUND, Text = "", AutoButtonColor = false, ClipsDescendants = true }, bigContent)
 make("UICorner", { CornerRadius = UDim.new(0, 10) }, bigMap)
 Kit.stroke(bigMap, 3)
-local clearBtn = Kit.button(bigContent, "Clear waypoint", UDim2.fromOffset(160, 38), C(120, 110, 150), nil)
+local clearBtn = Kit.button(bigContent, "Clear waypoint", UDim2.fromOffset(160, 38), "purple", nil)
 clearBtn.Position = UDim2.new(1, -160, 0, BIG + 6)
 local legend = Kit.text(bigContent, { Size = UDim2.new(1, -176, 0, 38), Position = UDim2.fromOffset(0, BIG + 6), Text = "Hover icons to see what's there. Tap the map to set a waypoint.", TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Outline = 2 })
 local BIG_SCALE = BIG / (X2 - X1)
@@ -200,7 +206,8 @@ end
 -- an icon (emoji + count badge + name underneath) for one cluster
 local function makeIcon(parent, c, size, textSize, owner, onClick)
 	local single = #c.items == 1
-	local b = make("TextButton", { Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = c.items[1].emoji, TextScaled = true, ZIndex = 5, AutoButtonColor = false }, parent)
+	local b = make("TextButton", { Size = UDim2.fromOffset(size, size), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = "", ZIndex = 5, AutoButtonColor = false }, parent)
+	Kit.art(b, "poi:" .. tostring(c.items[1].kind), c.items[1].emoji, { ZIndex = 5 })
 	if not single then
 		local badge = make("Frame", { Size = UDim2.fromOffset(textSize + 6, textSize + 4), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -3), BackgroundColor3 = C(235, 60, 70), ZIndex = 7 }, b)
 		make("UICorner", { CornerRadius = UDim.new(1, 0) }, badge)
@@ -238,14 +245,14 @@ local function rebuildBig()
 		table.insert(bigDots, b)
 	end
 	if home then
-		local h = make("TextLabel", { Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), Position = toBig(home), BackgroundTransparency = 1, Text = "🏠", TextScaled = true, ZIndex = 5 }, bigMap)
+		local h = Kit.art(bigMap, "poi:home", "🏠", { Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), Position = toBig(home), ZIndex = 5 })
 		Kit.text(h, { Size = UDim2.fromOffset(60, 13), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, -1), Text = "Home", TextSize = 11, ZIndex = 6, Outline = 2 })
 		table.insert(bigDots, h)
 	end
 end
 
-local bigYou = make("TextLabel", { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = "🔵", TextScaled = true, ZIndex = 9 }, bigMap)
-local bigWp = make("TextLabel", { Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = "📍", TextScaled = true, ZIndex = 10, Visible = false }, bigMap)
+local bigYou = youDot(bigMap, 14, 9)
+local bigWp = Kit.art(bigMap, "poi:waypoint", "📍", { Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 10, Visible = false })
 
 bigMap.InputBegan:Connect(function(input)
 	local t = input.UserInputType
@@ -333,7 +340,7 @@ function Minimap.setWaypoint(pos, name)
 	beacon.CFrame = CFrame.new(waypoint + Vector3.new(0, 80, 0)) * CFrame.Angles(0, 0, math.rad(90))
 	beacon.Size = Vector3.new(160, 5, 5)
 	beaconGui = make("BillboardGui", { Size = UDim2.fromOffset(180, 40), AlwaysOnTop = true, MaxDistance = 6000, StudsOffset = Vector3.new(0, 30, 0) }, beacon)
-	make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "📍 " .. (name or "Waypoint"), Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = C(150, 240, 255), TextStrokeTransparency = 0 }, beaconGui)
+	make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = Kit.clean(name or "Waypoint"), Font = Enum.Font.FredokaOne, TextScaled = true, TextColor3 = C(150, 240, 255), TextStrokeTransparency = 0 }, beaconGui)
 	bigWp.Visible = true
 	bigWp.Position = toBig(waypoint)
 end
@@ -361,8 +368,8 @@ end)
 buildTerrain() -- districts show even before the server sends places
 
 -- story objective star (set from the server pointer), clamped to the small map edge
-local starMini = make("TextLabel", { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = "⭐", TextScaled = true, ZIndex = 5, Visible = false }, mini)
-local starBig = make("TextLabel", { Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Text = "⭐", TextScaled = true, ZIndex = 7, Visible = false }, bigMap)
+local starMini = Kit.art(mini, "poi:story", "⭐", { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 5, Visible = false })
+local starBig = Kit.art(bigMap, "poi:story", "⭐", { Size = UDim2.fromOffset(24, 24), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 7, Visible = false })
 local storyPos
 function Minimap.storyMark(pos)
 	storyPos = typeof(pos) == "Vector3" and pos or nil
@@ -403,12 +410,12 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	acc = 0
 	local area = MapAreas.at(p.X, p.Z)
-	where.Text = area and ("📍 " .. area.name) or "📍 Out in the open"
+	where.Text = area and area.name or "Out in the open"
 	-- dotted path to the waypoint
 	wpDist.Text = ""
 	if waypoint then
 		local flat = Vector3.new(waypoint.X - p.X, 0, waypoint.Z - p.Z)
-		wpDist.Text = "📍 " .. math.floor(flat.Magnitude) .. "m"
+		wpDist.Text = math.floor(flat.Magnitude) .. "m"
 		if flat.Magnitude < 8 then
 			Minimap.clearWaypoint()
 			return

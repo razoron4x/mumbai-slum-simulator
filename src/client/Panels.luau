@@ -8,10 +8,9 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local UI = require(script.Parent.UI)
 local Kit = require(script.Parent.Kit)
+local Assets = require(ReplicatedStorage.Shared.Assets)
 
 local lp = Players.LocalPlayer
-local camera = workspace.CurrentCamera
-local mouse = lp:GetMouse()
 local Panels = {}
 local C = Color3.fromRGB
 local state = { items = {}, vault = {}, styles = {}, level = 1, xp = 0, xpNeeded = 100 }
@@ -21,6 +20,7 @@ gui.Name = "ProgressUI"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 5
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = lp:WaitForChild("PlayerGui")
 local function make(class, props, parent)
 	local i = Instance.new(class)
@@ -40,186 +40,195 @@ if workspace.CurrentCamera then
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScale)
 end
 
-local function corner(p, r)
-	make("UICorner", { CornerRadius = UDim.new(0, r or 10) }, p)
-	if (p:IsA("Frame") or p:IsA("TextBox")) and not p:FindFirstChildOfClass("UIStroke") then
-		Kit.stroke(p, 2.5)
-	end
-end
-local function label(parent, props)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = props.Font or Enum.Font.FredokaOne
-	props.TextScaled = props.TextScaled == nil and true or props.TextScaled
-	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
-	local l = make("TextLabel", props, parent)
-	Kit.outline(l, 2)
-	return l
-end
 local function button(parent, txt, size, pos, color, onClick)
-	local b = Kit.button(parent, txt, size, color or C(235, 140, 40), onClick)
+	local b = Kit.button(parent, txt, size, color or "orange", onClick)
 	b.Position = pos
-	b.TextSize = 18
 	return b
 end
-local allPanels = {}
-local function registerPanel(f)
-	table.insert(allPanels, f)
-	f:GetPropertyChangedSignal("Visible"):Connect(function()
-		if f.Visible then
-			for _, other in allPanels do
-				if other ~= f and other.Visible then
-					other.Visible = false
-				end
-			end
-		end
-	end)
+local registerPanel = UI.register
+local function window(w, h, title, color, icon, noClose)
+	local f, content, titleLabel = Kit.window(gui, { size = Vector2.new(w, h), title = title, color = color, icon = icon, noClose = noClose })
+	UI.register(f)
+	return f, content, titleLabel
 end
-local function panel(w, h)
-	local f = make("Frame", { Size = UDim2.fromOffset(w, h), Position = UDim2.new(0.5, -w / 2, 0.5, -h / 2), BackgroundColor3 = Color3.new(1, 1, 1), Visible = false }, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 18) }, f)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(46, 54, 132), C(22, 20, 62)) }, f)
-	Kit.stroke(f, 5)
-	local band = make("Frame", { Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }, f)
-	make("UICorner", { CornerRadius = UDim.new(0, 16) }, band)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 180, 70), C(235, 110, 30), C(190, 70, 20)) }, band)
-	Kit.stroke(band, 4)
-	Kit.gloss(band, UDim.new(0, 12))
-	-- only one big panel open at a time (stops overlapping windows)
-	table.insert(allPanels, f)
-	f:GetPropertyChangedSignal("Visible"):Connect(function()
-		if f.Visible then
-			for _, other in allPanels do
-				if other ~= f and other.Visible then
-					other.Visible = false
-				end
-			end
-		end
-	end)
-	return f
-end
-local function clear(f)
-	for _, c in f:GetChildren() do
-		if not c:IsA("UIListLayout") and not c:IsA("UIPadding") then
-			c:Destroy()
-		end
-	end
-end
-local function scroller(parent, size, pos)
-	local s = make("ScrollingFrame", { Size = size, Position = pos, BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0 }, parent)
-	make("UIListLayout", { Padding = UDim.new(0, 4) }, s)
-	return s
-end
+local clear = Kit.clear
+local GOLD = C(255, 224, 110)
+local SOFT = C(200, 206, 240)
 
--- ===== XP bar =====
-local xpBar = make("Frame", { Size = UDim2.fromOffset(210, 16), Position = UDim2.fromOffset(10, 66), BackgroundColor3 = C(30, 25, 20), BackgroundTransparency = 0.15 }, gui)
-corner(xpBar, 8)
-local xpFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = C(90, 200, 255) }, xpBar)
-corner(xpFill, 8)
-local xpText = label(xpBar, { Size = UDim2.fromScale(1, 1), Text = "Lv 1", TextScaled = false, TextSize = 12 })
+-- ===== XP bar (under the wallet) =====
+local xpBar, xpFill = Kit.bar(gui, UDim2.fromOffset(190, 20), "blue")
+xpBar.Position = UDim2.fromOffset(50, 90)
+local xpText = Kit.text(xpBar, { Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(20, 0), Text = "", TextSize = 12, Outline = 2, ZIndex = 3 })
+local lvBadge = make("Frame", { Size = UDim2.fromOffset(38, 38), Position = UDim2.fromOffset(-24, -9), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 4 }, xpBar)
+Kit.corner(lvBadge, UDim.new(0.5, 0))
+Kit.fill(lvBadge, "blue")
+Kit.stroke(lvBadge, 3)
+local lvText = Kit.fit(Kit.text(lvBadge, { Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromOffset(4, 3), Text = "1", Outline = 2.5, ZIndex = 5 }), 20, 9)
 
 R.StateUpdate.OnClientEvent:Connect(function(s)
 	state = s
 	state.items, state.vault, state.styles = s.items or {}, s.vault or {}, s.styles or {}
-	xpFill.Size = UDim2.fromScale(math.clamp((s.xp or 0) / math.max(1, s.xpNeeded or 100), 0, 1), 1)
-	xpText.Text = ("Lv %d   %d / %d XP"):format(s.level or 1, s.xp or 0, s.xpNeeded or 100)
+	Kit.tween(xpFill, 0.35, { Size = UDim2.fromScale(math.clamp((s.xp or 0) / math.max(1, s.xpNeeded or 100), 0, 1), 1) })
+	xpText.Text = ("%d / %d XP"):format(s.xp or 0, s.xpNeeded or 100)
+	lvText.Text = tostring(s.level or 1)
 	Panels.refresh()
 end)
 
 R.LevelUp.OnClientEvent:Connect(function(level, reward)
 	UI.confetti(120)
 	UI.playSound(Config.Sounds.reveal, 1)
-	local b = label(gui, { Size = UDim2.fromOffset(520, 90), Position = UDim2.new(0.5, -260, 0.2, 0), BackgroundColor3 = C(255, 200, 60), BackgroundTransparency = 0.05, Text = ("LEVEL %d   +₹%d   +3 skill points"):format(level, reward), TextColor3 = C(60, 30, 0) })
-	corner(b, 18)
-	TweenService:Create(b, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -260, 0.14, 0) }):Play()
+	local holder = make("Frame", { Size = UDim2.fromOffset(560, 150), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.24), BackgroundTransparency = 1, ZIndex = 12 }, gui)
+	local burst = make("ImageLabel", { Size = UDim2.fromOffset(420, 420), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), BackgroundTransparency = 1, Image = Assets.get("sunburst"), ImageColor3 = C(255, 214, 60), ImageTransparency = 0.3 }, holder)
+	TweenService:Create(burst, TweenInfo.new(8, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 }):Play()
+	Kit.fit(Kit.text(holder, { Size = UDim2.new(1, 0, 0, 90), Text = "LEVEL " .. level .. "!", TextColor3 = C(255, 226, 70), Outline = 6, Rotation = -3, ZIndex = 3 }), 84, 20)
+	local pill = make("Frame", { Size = UDim2.fromOffset(400, 42), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 96), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 3 }, holder)
+	Kit.corner(pill, UDim.new(0.5, 0))
+	Kit.fill(pill, "green", true)
+	Kit.stroke(pill, 3.5)
+	Kit.fit(Kit.text(pill, { Size = UDim2.new(1, -24, 1, -10), Position = UDim2.fromOffset(12, 2), Text = ("+₹%s   +3 SKILL POINTS"):format(UI.commas(reward)), Outline = 2.5, ZIndex = 4 }), 22, 10)
+	local sc = make("UIScale", { Scale = 0.2 }, holder)
+	Kit.tween(sc, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(3, function()
-		TweenService:Create(b, TweenInfo.new(0.5), { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
-		task.delay(0.6, function()
-			b:Destroy()
+		Kit.tween(sc, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		task.delay(0.3, function()
+			holder:Destroy()
 		end)
 	end)
 end)
 
--- ===== Vault / Skills panel =====
-local vault = panel(440, 380)
-label(vault, { Size = UDim2.new(1, -120, 0, 40), Position = UDim2.fromOffset(14, 8), Text = "🏠 Vault & Skills", TextXAlignment = Enum.TextXAlignment.Left })
-button(vault, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
-	vault.Visible = false
-end)
+-- ===== Vault / Skills window =====
+local vault, vaultBody = window(660, 530, "VAULT & SKILLS", "purple", "item:gold_bar")
 local tab = "carried"
 local tabButtons = {}
-for i, t in { { "carried", "🎒 Carried" }, { "vault", "🏠 Vault" }, { "skills", "🥋 Skills" } } do
-	tabButtons[t[1]] = button(vault, t[2], UDim2.fromOffset(150, 34), UDim2.fromOffset(14 + (i - 1) * 160, 54), C(80, 70, 60), function()
+for i, t in { { "carried", "CARRIED" }, { "vault", "VAULT" }, { "skills", "SKILLS" } } do
+	local b = button(vaultBody, t[2], UDim2.fromOffset(200, 40), UDim2.fromOffset((i - 1) * 212, 0), "dark", function()
 		tab = t[1]
 		Panels.refresh()
 	end)
+	b.TextSize = 19
+	tabButtons[t[1]] = b
 end
-local vaultNote = label(vault, { Size = UDim2.new(1, -28, 0, 22), Position = UDim2.fromOffset(14, 94), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(255, 220, 140), TextScaled = false, TextSize = 14, Text = "Dying drops carried items. Vault stuff is 100% safe. Rupees are always safe." })
-local vaultList = scroller(vault, UDim2.new(1, -28, 1, -130), UDim2.fromOffset(14, 120))
+local vaultNote = Kit.text(vaultBody, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(2, 46), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLD, TextSize = 14, Text = "Getting knocked out drops what you carry. The vault is 100% safe. Rupees are always safe." })
+local vaultGrid = Kit.scroller(vaultBody, UDim2.new(1, 0, 1, -176), UDim2.fromOffset(0, 70), Vector2.new(92, 112), 9)
+local vaultDetail = make("Frame", { Size = UDim2.new(1, 0, 0, 100), Position = UDim2.new(0, 0, 1, -100), BackgroundTransparency = 1 }, vaultBody)
+local vaultList = Kit.scroller(vaultBody, UDim2.new(1, 0, 1, -70), UDim2.fromOffset(0, 70))
+local vaultEmpty = Kit.text(vaultBody, { Size = UDim2.new(1, -40, 0, 60), Position = UDim2.fromOffset(20, 150), Text = "", TextSize = 22, TextWrapped = true, TextColor3 = SOFT, Visible = false })
+local vaultPicked
+
+local function header(text, order)
+	local l = Kit.text(vaultList, { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 28), Text = text, TextSize = 19, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left })
+	return l
+end
+local function equipRow(order, iconKey, emoji, name, blurb, owned, on, onEquip, lockedText)
+	local row = Kit.row(vaultList, UDim2.new(1, 0, 0, 62))
+	row.LayoutOrder = order
+	Kit.tile(row, iconKey, emoji, owned and (on and 4 or 3) or 1, UDim2.fromOffset(52, 52)).Position = UDim2.fromOffset(6, 5)
+	Kit.fit(Kit.text(row, { Size = UDim2.new(1, -250, 0, 28), Position = UDim2.fromOffset(68, 5), Text = name, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 }), 20, 10)
+	Kit.fit(Kit.text(row, { Size = UDim2.new(1, -250, 0, 20), Position = UDim2.fromOffset(68, 34), Text = blurb, TextColor3 = SOFT, TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 2 }), 14, 8)
+	if owned then
+		local b = button(row, on and "EQUIPPED" or "EQUIP", UDim2.fromOffset(150, 44), UDim2.new(1, -160, 0.5, -22), on and "green" or "orange", onEquip)
+		b.TextSize = 18
+	else
+		Kit.art(row, "ui:lock", "", { Size = UDim2.fromOffset(38, 38), Position = UDim2.new(1, -168, 0.5, -19), ZIndex = 2 })
+		Kit.fit(Kit.text(row, { Size = UDim2.fromOffset(116, 40), Position = UDim2.new(1, -126, 0.5, -20), Text = lockedText, TextColor3 = SOFT, TextWrapped = true, ZIndex = 2 }), 15, 9)
+	end
+end
+
+local function refreshSkills()
+	local order = 0
+	local function nxt()
+		order += 1
+		return order
+	end
+	local pts = state.points or 0
+	local top = Kit.row(vaultList, UDim2.new(1, 0, 0, 50))
+	top.LayoutOrder = nxt()
+	Kit.fit(Kit.text(top, { Size = UDim2.new(0.5, -10, 1, -12), Position = UDim2.fromOffset(12, 5), Text = "SKILL POINTS: " .. pts, TextColor3 = pts > 0 and C(150, 255, 140) or GOLD, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 }), 24, 10)
+	Kit.fit(Kit.text(top, { Size = UDim2.new(0.5, -10, 1, -18), Position = UDim2.new(0.5, 0, 0, 8), Text = ("Income x%.2f   Rebirths %d   3 points per level"):format(state.mult or 1, state.rebirths or 0), TextColor3 = SOFT, TextXAlignment = Enum.TextXAlignment.Right, Outline = 2, ZIndex = 2 }), 14, 8)
+	for _, key in Config.STAT_ORDER do
+		local row = Kit.row(vaultList, UDim2.new(1, 0, 0, 58))
+		row.LayoutOrder = nxt()
+		local have = (state.stats or {})[key] or 0
+		Kit.text(row, { Size = UDim2.fromOffset(170, 26), Position = UDim2.fromOffset(12, 5), Text = string.upper(Config.STAT_NAMES[key]), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
+		Kit.fit(Kit.text(row, { Size = UDim2.new(1, -300, 0, 18), Position = UDim2.fromOffset(12, 33), Text = Config.STAT_BLURB[key], TextColor3 = SOFT, TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 2 }), 14, 8)
+		local back, fill = Kit.bar(row, UDim2.fromOffset(170, 18), have >= 30 and "yellow" or "green")
+		back.Position = UDim2.new(1, -262, 0, 9)
+		fill.Size = UDim2.fromScale(math.clamp(have / 30, 0, 1), 1)
+		Kit.text(row, { Size = UDim2.fromOffset(170, 18), Position = UDim2.new(1, -262, 0, 31), Text = have .. " / 30", TextSize = 14, Outline = 2, ZIndex = 2 })
+		local plus = button(row, "+", UDim2.fromOffset(64, 44), UDim2.new(1, -74, 0.5, -22), pts > 0 and "green" or "grey", function()
+			R.SpendPoint:FireServer(key)
+		end)
+		plus.TextSize = 30
+		plus.Active = pts > 0
+	end
+	local rebirth = button(vaultList, "REBIRTH  (reset for a permanent income bonus)", UDim2.new(1, 0, 0, 46), UDim2.new(), "purple", function()
+		R.Rebirth:FireServer()
+	end)
+	rebirth.LayoutOrder = nxt()
+	rebirth.TextSize = 18
+	header("DAILY QUESTS", nxt())
+	for _, q in state.daily or {} do
+		local row = Kit.row(vaultList, UDim2.new(1, 0, 0, 44))
+		row.LayoutOrder = nxt()
+		Kit.fit(Kit.text(row, { Size = UDim2.new(1, -260, 1, -14), Position = UDim2.fromOffset(12, 6), Text = Kit.clean(q.text), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 }), 17, 9)
+		local back, fill = Kit.bar(row, UDim2.fromOffset(120, 16), q.done and "yellow" or "blue")
+		back.Position = UDim2.new(1, -240, 0.5, -8)
+		fill.Size = UDim2.fromScale(math.clamp(q.prog / math.max(1, q.need), 0, 1), 1)
+		Kit.text(row, { Size = UDim2.fromOffset(108, 30), Position = UDim2.new(1, -114, 0.5, -15), Text = q.done and "DONE!" or ("₹" .. UI.commas(q.rupees)), TextSize = 18, TextColor3 = q.done and C(150, 255, 140) or GOLD, ZIndex = 2 })
+	end
+	header("SPECIAL ABILITY  (key 1)", nxt())
+	local anyAb = false
+	for key, def in Config.Abilities do
+		if (state.abilities or {})[key] then
+			anyAb = true
+			equipRow(nxt(), "ability:" .. key, def.emoji, def.name, def.blurb .. "  (" .. def.cooldown .. "s)", true, state.ability == key, function()
+				R.EquipAbility:FireServer(key)
+			end)
+		end
+	end
+	if not anyAb then
+		Kit.text(vaultList, { LayoutOrder = nxt(), Size = UDim2.new(1, 0, 0, 26), Text = "None yet. Spin at the Swami of Powers.", TextSize = 16, TextColor3 = SOFT, TextXAlignment = Enum.TextXAlignment.Left })
+	end
+	header("FIGHTING STYLES", nxt())
+	local keys = {}
+	for key in Config.Styles do
+		table.insert(keys, key)
+	end
+	table.sort(keys, function(a, b)
+		local ha, hb = state.styles[a] and 1 or 0, state.styles[b] and 1 or 0
+		if ha ~= hb then
+			return ha > hb
+		end
+		return a < b
+	end)
+	for _, key in keys do
+		local def = Config.Styles[key]
+		equipRow(nxt(), "style:" .. key, def.emoji, def.name, def.blurb, state.styles[key], state.style == key, function()
+			R.EquipStyle:FireServer(key)
+		end, "Guru Ji spin")
+	end
+end
 
 function Panels.refresh()
 	if not vault.Visible then
 		return
 	end
 	for k, b in tabButtons do
-		b.BackgroundColor3 = k == tab and C(230, 130, 40) or C(80, 70, 60)
+		Kit.recolor(b, k == tab and "orange" or "dark")
 	end
+	clear(vaultGrid)
+	clear(vaultDetail)
 	clear(vaultList)
-	if tab == "skills" then
-		-- stat points
-		local pts = state.points or 0
-		label(vaultList, { Size = UDim2.new(1, -6, 0, 26), Text = ("Skill points to spend: %d"):format(pts), TextScaled = false, TextSize = 18, TextColor3 = pts > 0 and C(150, 255, 160) or C(255, 220, 140), TextXAlignment = Enum.TextXAlignment.Left })
-		label(vaultList, { Size = UDim2.new(1, -6, 0, 18), Text = ("Income x%.2f  ·  Rebirths %d  ·  You get 3 points every level"):format(state.mult or 1, state.rebirths or 0), TextScaled = false, TextSize = 12, TextColor3 = C(190, 190, 190), TextXAlignment = Enum.TextXAlignment.Left })
-		for _, key in Config.STAT_ORDER do
-			local row = make("Frame", { Size = UDim2.new(1, -6, 0, 46), BackgroundColor3 = C(55, 50, 45) }, vaultList)
-			corner(row, 8)
-			local have = (state.stats or {})[key] or 0
-			label(row, { Size = UDim2.new(0.7, 0, 0.55, 0), Position = UDim2.fromOffset(8, 2), Text = ("%s  %d/30"):format(Config.STAT_NAMES[key], have), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 17 })
-			label(row, { Size = UDim2.new(0.72, 0, 0.4, 0), Position = UDim2.new(0, 8, 0.58, 0), Text = Config.STAT_BLURB[key], TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 12, TextColor3 = C(190, 190, 190) })
-			local plus = button(row, "+", UDim2.new(0.2, 0, 0.7, 0), UDim2.new(0.76, 0, 0.15, 0), pts > 0 and C(60, 170, 90) or C(80, 80, 80), function()
-				R.SpendPoint:FireServer(key)
-			end)
-			plus.Active = pts > 0
-		end
-		button(vaultList, "⭐ REBIRTH (reset for permanent income bonus)", UDim2.new(1, -6, 0, 34), UDim2.new(), C(160, 90, 200), function()
-			R.Rebirth:FireServer()
-		end).TextSize = 14
-		-- daily quests
-		label(vaultList, { Size = UDim2.new(1, -6, 0, 24), Text = "📅 Daily quests", TextScaled = false, TextSize = 17, TextColor3 = C(255, 220, 140) })
-		for _, q in state.daily or {} do
-			label(vaultList, { Size = UDim2.new(1, -6, 0, 22), Text = ("%s %s (%d/%d) ₹%d"):format(q.done and "✅" or "⬜", q.text, q.prog, q.need, q.rupees), TextScaled = false, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left })
-		end
-		label(vaultList, { Size = UDim2.new(1, -6, 0, 24), Text = "⚡ Special Ability (1 equipped, key 1)", TextScaled = false, TextSize = 17, TextColor3 = C(255, 220, 140) })
-		local anyAb = false
-		for key, def in Config.Abilities do
-			if (state.abilities or {})[key] then
-				anyAb = true
-				local row = make("Frame", { Size = UDim2.new(1, -6, 0, 46), BackgroundColor3 = C(55, 50, 45) }, vaultList)
-				corner(row, 8)
-				label(row, { Size = UDim2.new(0.65, 0, 1, 0), Position = UDim2.fromOffset(8, 0), Text = def.emoji .. " " .. def.name .. " (" .. def.cooldown .. "s)", TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 15 })
-				local on = state.ability == key
-				button(row, on and "Equipped" or "Equip", UDim2.new(0.28, 0, 0.7, 0), UDim2.new(0.7, 0, 0.15, 0), on and C(60, 170, 90) or C(230, 130, 40), function()
-					R.EquipAbility:FireServer(key)
-				end)
-			end
-		end
-		if not anyAb then
-			label(vaultList, { Size = UDim2.new(1, -6, 0, 22), Text = "None yet. Spin at the Swami of Special Powers.", TextScaled = false, TextSize = 14, TextColor3 = C(200, 200, 200) })
-		end
-		for key, def in Config.Styles do
-			local have = state.styles[key]
-			local row = make("Frame", { Size = UDim2.new(1, -6, 0, 54), BackgroundColor3 = C(55, 50, 45) }, vaultList)
-			corner(row, 8)
-			label(row, { Size = UDim2.new(0.65, 0, 0.6, 0), Position = UDim2.fromOffset(8, 2), Text = def.emoji .. " " .. def.name, TextXAlignment = Enum.TextXAlignment.Left })
-			label(row, { Size = UDim2.new(0.65, 0, 0.35, 0), Position = UDim2.new(0, 8, 0.62, 0), Text = def.blurb, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(200, 200, 200) })
-			if have then
-				local on = state.style == key
-				button(row, on and "Equipped" or "Equip", UDim2.new(0.28, 0, 0.7, 0), UDim2.new(0.7, 0, 0.15, 0), on and C(60, 170, 90) or C(230, 130, 40), function()
-					R.EquipStyle:FireServer(key)
-				end)
-			else
-				label(row, { Size = UDim2.new(0.28, 0, 0.6, 0), Position = UDim2.new(0.7, 0, 0.2, 0), Text = "🔒 Guru spin", TextColor3 = C(180, 180, 180) })
-			end
-		end
+	local skills = tab == "skills"
+	vaultList.Visible = skills
+	vaultGrid.Visible = not skills
+	vaultDetail.Visible = not skills
+	vaultNote.Visible = not skills
+	vaultEmpty.Visible = false
+	if skills then
+		vaultList.Position = UDim2.fromOffset(0, 48)
+		vaultList.Size = UDim2.new(1, 0, 1, -48)
+		refreshSkills()
 		return
 	end
 	local src = tab == "vault" and state.vault or state.items
@@ -230,34 +239,56 @@ function Panels.refresh()
 		end
 	end
 	table.sort(ids, function(a, b)
-		return Config.Items[a].value > Config.Items[b].value
+		local va, vb = Config.Items[a].value, Config.Items[b].value
+		if va == vb then
+			return a < b
+		end
+		return va > vb
 	end)
 	if #ids == 0 then
-		label(vaultList, { Size = UDim2.new(1, -6, 0, 40), Text = tab == "vault" and "Vault is empty. Store stuff while at home!" or "You're carrying nothing.", TextColor3 = C(200, 200, 200) })
+		vaultEmpty.Visible = true
+		vaultEmpty.Text = tab == "vault" and "The vault is empty. Store your loot while you are at home!" or "You are carrying nothing."
+		return
 	end
-	for _, id in ids do
-		local def, n = Config.Items[id], src[id]
-		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 40), BackgroundColor3 = C(55, 50, 45) }, vaultList)
-		corner(row, 8)
-		label(row, { Size = UDim2.new(0.6, 0, 1, 0), Position = UDim2.fromOffset(6, 0), Text = ("%s %s x%d"):format(def.emoji, def.name, n), TextColor3 = Config.Rarities[def.rarity].color, TextXAlignment = Enum.TextXAlignment.Left })
-		button(row, tab == "vault" and "Take 1" or "Store 1", UDim2.new(0.17, 0, 0.8, 0), UDim2.new(0.62, 0, 0.1, 0), C(60, 130, 200), function()
-			R.VaultMove:FireServer(id, 1, tab ~= "vault")
-		end)
-		button(row, "All", UDim2.new(0.17, 0, 0.8, 0), UDim2.new(0.81, 0, 0.1, 0), C(60, 170, 90), function()
-			R.VaultMove:FireServer(id, n, tab ~= "vault")
-		end)
+	if not (vaultPicked and src[vaultPicked]) then
+		vaultPicked = ids[1]
 	end
+	for i, id in ids do
+		UI.itemCell(vaultGrid, id, src[id], id == vaultPicked, function()
+			vaultPicked = id
+			Panels.refresh()
+		end).LayoutOrder = i
+	end
+	local def, n = Config.Items[vaultPicked], src[vaultPicked]
+	local tier = UI.itemTier(def)
+	local card = Kit.card(vaultDetail, tier, UDim2.new(1, -4, 1, -6))
+	card.Position = UDim2.fromOffset(2, 4)
+	Kit.tile(card, "item:" .. vaultPicked, def.emoji, tier, UDim2.fromOffset(78, 78), n > 1 and ("x" .. n) or nil).Position = UDim2.fromOffset(8, 8)
+	Kit.fit(Kit.text(card, { Size = UDim2.new(1, -420, 0, 34), Position = UDim2.fromOffset(98, 14), Text = def.name, TextXAlignment = Enum.TextXAlignment.Left, Outline = 3, ZIndex = 3 }), 26, 12)
+	Kit.text(card, { Size = UDim2.new(1, -420, 0, 20), Position = UDim2.fromOffset(98, 50), Text = string.upper(def.rarity) .. "   ₹" .. UI.commas(def.value), TextSize = 16, TextColor3 = Kit.tierHot[tier], TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 3 })
+	local toVault = tab ~= "vault"
+	local picked = vaultPicked
+	local one = button(card, toVault and "STORE 1" or "TAKE 1", UDim2.fromOffset(140, 54), UDim2.new(1, -300, 0.5, -27), "blue", function()
+		R.VaultMove:FireServer(picked, 1, toVault)
+	end)
+	one.ZIndex = 3
+	one.TextSize = 20
+	local all = button(card, toVault and "STORE ALL" or "TAKE ALL", UDim2.fromOffset(140, 54), UDim2.new(1, -152, 0.5, -27), "green", function()
+		R.VaultMove:FireServer(picked, n, toVault)
+	end)
+	all.ZIndex = 3
+	all.TextSize = 20
 end
 
 -- ===== Side buttons =====
 local function sideButton(txt, _, onClick)
 	return UI.addAction(txt, onClick)
 end
-sideButton("🏠\nVault (V)", -330, function()
+sideButton("Vault (V)", -330, function()
 	vault.Visible = not vault.Visible
 	Panels.refresh()
 end)
-sideButton("🔒\nShutter", -388, function()
+sideButton("Shutter", -388, function()
 	R.Shutter:FireServer()
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -267,45 +298,47 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
--- ===== Dealer spin window lives in SpinUI (cinematic spin in SpinFx) =====
+-- ===== Dealer spin window lives in SpinUI (the spin itself plays in SpinShow) =====
 local SpinUI = require(script.Parent.SpinUI)
 SpinUI.register(registerPanel)
 
 -- ===== Clothes shop =====
-local shop = panel(440, 400)
-label(shop, { Size = UDim2.new(1, -120, 0, 40), Position = UDim2.fromOffset(14, 8), Text = "🧵 Fashion Tailor", TextXAlignment = Enum.TextXAlignment.Left })
-button(shop, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
-	shop.Visible = false
-end)
-local shopMoney = label(shop, { Size = UDim2.new(1, -28, 0, 22), Position = UDim2.fromOffset(14, 52), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(120, 255, 140), TextScaled = false, TextSize = 16 })
-local shopList = scroller(shop, UDim2.new(1, -28, 1, -90), UDim2.fromOffset(14, 78))
+local shop, shopBody = window(580, 520, "FASHION TAILOR", "pink", "fashion:neon_kurta")
+local _, shopMoney = Kit.chip(shopBody, "item:rupees", "₹", "0", UDim2.fromOffset(170, 34))
+local shopList = Kit.scroller(shopBody, UDim2.new(1, 0, 1, -44), UDim2.fromOffset(0, 44))
 local function showShop(data)
-	shopMoney.Text = "You have ₹" .. data.rupees
+	shopMoney.Text = "₹" .. UI.commas(data.rupees)
 	clear(shopList)
 	local worn = {}
 	for _, id in data.outfit do
 		worn[id] = true
 	end
-	for _, w in data.list do
+	for i, w in data.list do
 		if w.spinOnly and not data.owned[w.id] then
 			continue
 		end
-		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 40), BackgroundColor3 = C(55, 50, 45) }, shopList)
-		corner(row, 8)
-		label(row, { Size = UDim2.new(0.55, 0, 1, 0), Position = UDim2.fromOffset(6, 0), Text = ("%s (%s)"):format(w.label, w.slot), TextXAlignment = Enum.TextXAlignment.Left })
+		local row = Kit.row(shopList, UDim2.new(1, 0, 0, 58))
+		row.LayoutOrder = i
+		local x = 12
+		if Assets.icon("fashion:" .. w.id) then
+			Kit.tile(row, "fashion:" .. w.id, nil, w.spinOnly and 4 or 2, UDim2.fromOffset(48, 48)).Position = UDim2.fromOffset(6, 5)
+			x = 64
+		end
+		Kit.fit(Kit.text(row, { Size = UDim2.new(1, -x - 190, 0, 28), Position = UDim2.fromOffset(x, 5), Text = Kit.clean(w.label), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 }), 20, 10)
+		Kit.text(row, { Size = UDim2.new(1, -x - 190, 0, 18), Position = UDim2.fromOffset(x, 34), Text = string.upper(tostring(w.slot)), TextSize = 13, TextColor3 = SOFT, TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 2 })
 		if data.owned[w.id] then
 			local on = worn[w.id]
-			button(row, on and "Take off" or "Wear", UDim2.new(0.3, 0, 0.8, 0), UDim2.new(0.68, 0, 0.1, 0), on and C(170, 90, 60) or C(60, 170, 90), function()
+			button(row, on and "TAKE OFF" or "WEAR", UDim2.fromOffset(160, 44), UDim2.new(1, -170, 0.5, -22), on and "red" or "green", function()
 				if on then
 					R.EquipClothes:FireServer(nil, w.slot)
 				else
 					R.EquipClothes:FireServer(w.id)
 				end
-			end)
+			end).TextSize = 18
 		else
-			button(row, "Buy ₹" .. w.price, UDim2.new(0.3, 0, 0.8, 0), UDim2.new(0.68, 0, 0.1, 0), C(60, 130, 200), function()
+			button(row, "BUY ₹" .. UI.commas(w.price), UDim2.fromOffset(160, 44), UDim2.new(1, -170, 0.5, -22), data.rupees >= w.price and "blue" or "grey", function()
 				R.BuyClothes:FireServer(w.id)
-			end)
+			end).TextSize = 18
 		end
 	end
 	shop.Visible = true
@@ -328,49 +361,59 @@ R.OpenPanel.OnClientEvent:Connect(function(kind, data)
 end)
 
 -- ===== Trade Bazaar (player market) =====
-local market = panel(560, 480)
-label(market, { Size = UDim2.new(1, -120, 0, 40), Position = UDim2.fromOffset(14, 8), Text = "🤝 Trade Bazaar", TextXAlignment = Enum.TextXAlignment.Left })
-button(market, "X", UDim2.fromOffset(40, 36), UDim2.new(1, -52, 0, 10), C(170, 60, 60), function()
-	market.Visible = false
-end)
-local marketInfo = label(market, { Size = UDim2.new(1, -28, 0, 22), Position = UDim2.fromOffset(14, 50), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(120, 255, 140), TextScaled = false, TextSize = 15 })
-label(market, { Size = UDim2.new(0.5, -20, 0, 22), Position = UDim2.fromOffset(14, 76), Text = "Your items (tap to pick)", TextScaled = false, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(255, 220, 140) })
-label(market, { Size = UDim2.new(0.5, -20, 0, 22), Position = UDim2.new(0.5, 6, 0, 76), Text = "For sale", TextScaled = false, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(255, 220, 140) })
-local myList = scroller(market, UDim2.new(0.5, -20, 1, -190), UDim2.fromOffset(14, 100))
-local saleList = scroller(market, UDim2.new(0.5, -20, 1, -112), UDim2.new(0.5, 6, 0, 100))
+local market, marketBody = window(720, 540, "TRADE BAZAAR", "teal", "ui:shop")
+local _, marketMoney = Kit.chip(marketBody, "item:rupees", "₹", "0", UDim2.fromOffset(170, 34))
+local marketTax = Kit.text(marketBody, { Size = UDim2.fromOffset(200, 30), Position = UDim2.fromOffset(182, 2), Text = "", TextSize = 14, TextColor3 = SOFT, TextXAlignment = Enum.TextXAlignment.Left })
+Kit.text(marketBody, { Size = UDim2.fromOffset(300, 22), Position = UDim2.fromOffset(2, 42), Text = "YOUR ITEMS  (tap one to sell)", TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLD })
+Kit.text(marketBody, { Size = UDim2.fromOffset(300, 22), Position = UDim2.new(0, 318, 0, 42), Text = "FOR SALE", TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLD })
+local myList = Kit.scroller(marketBody, UDim2.new(0, 306, 1, -126), UDim2.fromOffset(0, 66), Vector2.new(88, 108), 8)
+local saleList = Kit.scroller(marketBody, UDim2.new(1, -316, 1, -66), UDim2.fromOffset(316, 66))
+local saleEmpty = Kit.text(marketBody, { Size = UDim2.new(1, -340, 0, 60), Position = UDim2.fromOffset(328, 130), Text = "Nothing for sale right now. Be the first!", TextSize = 18, TextWrapped = true, TextColor3 = SOFT, Visible = false })
 local picked = nil
-local priceBox = make("TextBox", { Size = UDim2.new(0.5, -20, 0, 34), Position = UDim2.new(0, 14, 1, -84), BackgroundColor3 = C(55, 50, 45), TextColor3 = C(255, 255, 255), PlaceholderText = "Price in ₹", Text = "", TextSize = 18, Font = Enum.Font.GothamBold, ClearTextOnFocus = false }, market)
-corner(priceBox, 8)
-local listBtn = button(market, "List picked item", UDim2.new(0.5, -20, 0, 34), UDim2.new(0, 14, 1, -44), C(60, 170, 90), function()
+local priceBox = Kit.input(marketBody, "₹ price", UDim2.fromOffset(120, 46))
+priceBox.Position = UDim2.new(0, 2, 1, -50)
+local listBtn = button(marketBody, "LIST IT", UDim2.fromOffset(176, 50), UDim2.new(0, 130, 1, -52), "green", function()
 	local price = tonumber(priceBox.Text)
 	if picked and price then
 		R.MarketList:FireServer(picked, math.floor(price))
+	else
+		UI.notify("Pick one of your items and type a price first!", C(255, 200, 120))
 	end
 end)
-listBtn.TextSize = 16
+listBtn.TextSize = 20
 function showMarket(data)
-	marketInfo.Text = ("You have ₹%d  |  %d%% tax on sales"):format(data.rupees, data.tax * 100)
+	marketMoney.Text = "₹" .. UI.commas(data.rupees)
+	marketTax.Text = ("%d%% tax on sales"):format(data.tax * 100)
 	clear(myList)
 	clear(saleList)
-	for _, it in data.items do
-		local b = button(myList, ("%s %s x%d"):format(it.emoji, it.name, it.n), UDim2.new(1, -6, 0, 34), UDim2.new(), picked == it.id and C(230, 130, 40) or C(70, 64, 58), function()
+	local stillHave = false
+	for i, it in data.items do
+		stillHave = stillHave or it.id == picked
+		UI.itemCell(myList, it.id, it.n, picked == it.id, function()
 			picked = it.id
 			showMarket(data)
-		end)
-		b.TextSize = 14
+		end).LayoutOrder = i
 	end
-	for _, l in data.listings do
-		local row = make("Frame", { Size = UDim2.new(1, -6, 0, 50), BackgroundColor3 = C(55, 50, 45) }, saleList)
-		corner(row, 8)
-		label(row, { Size = UDim2.new(1, -8, 0.5, 0), Position = UDim2.fromOffset(6, 0), Text = ("%s %s"):format(l.emoji, l.name), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 14 })
-		label(row, { Size = UDim2.new(0.5, 0, 0.45, 0), Position = UDim2.new(0, 6, 0.5, 0), Text = ("₹%d · %s"):format(l.price, l.seller), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = false, TextSize = 12, TextColor3 = C(180, 220, 180) })
-		button(row, l.mine and "Cancel" or "Buy", UDim2.new(0.38, 0, 0.45, 0), UDim2.new(0.6, 0, 0.5, 0), l.mine and C(170, 90, 60) or C(60, 130, 200), function()
+	if not stillHave then
+		picked = nil
+	end
+	saleEmpty.Visible = #data.listings == 0
+	for i, l in data.listings do
+		local tier = UI.itemTier(Config.Items[l.item])
+		local row = Kit.card(saleList, tier, UDim2.new(1, 0, 0, 62))
+		row.LayoutOrder = i
+		Kit.tile(row, "item:" .. tostring(l.item), l.emoji, tier, UDim2.fromOffset(52, 52)).Position = UDim2.fromOffset(5, 5)
+		Kit.fit(Kit.text(row, { Size = UDim2.new(1, -190, 0, 26), Position = UDim2.fromOffset(64, 5), Text = l.name, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3 }), 18, 9)
+		Kit.fit(Kit.text(row, { Size = UDim2.new(1, -190, 0, 20), Position = UDim2.fromOffset(64, 34), Text = ("₹%s  from %s"):format(UI.commas(l.price), l.seller), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(170, 255, 160), Outline = 2, ZIndex = 3 }), 15, 8)
+		local b = button(row, l.mine and "CANCEL" or "BUY", UDim2.fromOffset(110, 44), UDim2.new(1, -118, 0.5, -22), l.mine and "red" or "green", function()
 			if l.mine then
 				R.MarketCancel:FireServer(l.id)
 			else
 				R.MarketBuy:FireServer(l.id)
 			end
-		end).TextSize = 13
+		end)
+		b.TextSize = 18
+		b.ZIndex = 3
 	end
 	market.Visible = true
 end
@@ -381,60 +424,66 @@ R.MarketData.OnClientEvent:Connect(function(data)
 end)
 
 -- ===== Character creator =====
-local creator = panel(520, 480)
+local creator, creatorBody = window(580, 560, "CREATE YOUR HUSTLER", "green", "ui:crown", true)
 R.ShowCreator.OnClientEvent:Connect(function(opts)
-	clear(creator)
+	clear(creatorBody)
 	creator.Visible = true
-	label(creator, { Size = UDim2.new(1, -28, 0, 44), Position = UDim2.fromOffset(14, 8), Text = "Create your hustler!" })
 	local pick = { first = math.random(#opts.first), last = math.random(#opts.last), skin = 4, build = 2, hair = 1, beard = 1, face = 1 }
 	local rows = {
-		{ "first", "First name", opts.first }, { "last", "Last name", opts.last }, { "skin", "Skin tone", opts.skins },
-		{ "build", "Build", opts.builds }, { "hair", "Hair", opts.hairs }, { "beard", "Beard", opts.beards }, { "face", "Face", opts.faces },
+		{ "first", "FIRST NAME", opts.first }, { "last", "LAST NAME", opts.last }, { "skin", "SKIN TONE", opts.skins },
+		{ "build", "BUILD", opts.builds }, { "hair", "HAIR", opts.hairs }, { "beard", "BEARD", opts.beards }, { "face", "FACE", opts.faces },
 	}
-	local y = 62
+	local y = 4
 	for _, r in rows do
 		local key, name, list = r[1], r[2], r[3]
-		label(creator, { Size = UDim2.fromOffset(130, 40), Position = UDim2.fromOffset(14, y), Text = name, TextXAlignment = Enum.TextXAlignment.Left })
-		local val = label(creator, { Size = UDim2.fromOffset(230, 40), Position = UDim2.fromOffset(190, y), BackgroundColor3 = C(55, 50, 45), BackgroundTransparency = 0, TextScaled = false, TextSize = 22 })
-		corner(val, 8)
+		Kit.text(creatorBody, { Size = UDim2.fromOffset(150, 44), Position = UDim2.fromOffset(4, y), Text = name, TextSize = 19, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left })
+		local box = Kit.row(creatorBody, UDim2.fromOffset(260, 44))
+		box.Position = UDim2.fromOffset(214, y)
+		local val = Kit.fit(Kit.text(box, { Size = UDim2.new(1, -16, 1, -10), Position = UDim2.fromOffset(8, 4), Text = "", ZIndex = 2 }), 22, 10)
+		local swatch = make("Frame", { Size = UDim2.new(1, -24, 1, -18), Position = UDim2.fromOffset(12, 9), BorderSizePixel = 0, Visible = false, ZIndex = 2 }, box)
+		Kit.corner(swatch, 6)
+		Kit.stroke(swatch, 2.5)
 		local function show()
 			local v = list[pick[key]]
 			if typeof(v) == "Color3" then
-				val.Text = "████████"
-				val.TextColor3 = v
+				swatch.Visible = true
+				swatch.BackgroundColor3 = v
 			else
 				val.Text = tostring(v)
 			end
 		end
 		show()
-		button(creator, "<", UDim2.fromOffset(44, 40), UDim2.fromOffset(140, y), C(80, 70, 60), function()
+		button(creatorBody, "<", UDim2.fromOffset(48, 44), UDim2.fromOffset(158, y), "blue", function()
 			pick[key] = (pick[key] - 2) % #list + 1
 			show()
-		end)
-		button(creator, ">", UDim2.fromOffset(44, 40), UDim2.fromOffset(426, y), C(80, 70, 60), function()
+		end).TextSize = 26
+		button(creatorBody, ">", UDim2.fromOffset(48, 44), UDim2.fromOffset(482, y), "blue", function()
 			pick[key] = pick[key] % #list + 1
 			show()
-		end)
-		y += 52
+		end).TextSize = 26
+		y += 54
 	end
-	button(creator, "START HUSTLING", UDim2.new(1, -28, 0, 56), UDim2.new(0, 14, 1, -70), C(60, 170, 90), function()
+	local go = button(creatorBody, "START HUSTLING", UDim2.new(1, -8, 0, 64), UDim2.new(0, 4, 1, -68), "green", function()
 		R.CreateCharacter:FireServer(pick.first, pick.last, pick.skin, pick.build, pick.hair, pick.beard, pick.face)
 		creator.Visible = false
 	end)
+	Kit.pulse(go)
 end)
 
 -- ===== AQI meter (information only) =====
-local aqiLabel = label(gui, { Size = UDim2.fromOffset(210, 18), Position = UDim2.fromOffset(10, 86), BackgroundColor3 = C(30, 25, 20), BackgroundTransparency = 0.25, Text = "💨 AQI ...", TextScaled = false, TextSize = 12 })
-corner(aqiLabel, 8)
+local aqiChip = make("Frame", { Size = UDim2.fromOffset(190, 22), Position = UDim2.fromOffset(50, 118), BackgroundColor3 = C(18, 16, 40), BackgroundTransparency = 0.1, BorderSizePixel = 0 }, gui)
+Kit.corner(aqiChip, UDim.new(0.5, 0))
+Kit.stroke(aqiChip, 3)
+local aqiLabel = Kit.fit(Kit.text(aqiChip, { Size = UDim2.new(1, -16, 1, -4), Position = UDim2.fromOffset(8, 1), Text = "AIR ...", Outline = 2 }), 13, 8)
 local lastAqi, lastAqiName = 150, ""
 local function showAqi()
 	if lp:GetAttribute("Indoors") then
-		aqiLabel.Text = ("🏠 Indoors · AQI %d outside · safe"):format(lastAqi)
+		aqiLabel.Text = ("INDOORS  ·  SAFE AIR  ·  %d OUTSIDE"):format(lastAqi)
 		aqiLabel.TextColor3 = C(130, 255, 160)
 		return
 	end
 	local v = lastAqi
-	aqiLabel.Text = ("💨 AQI %d · %s"):format(v, lastAqiName)
+	aqiLabel.Text = string.upper(("AIR %d  ·  %s"):format(v, Kit.clean(lastAqiName)))
 	aqiLabel.TextColor3 = v < 150 and C(255, 235, 120) or v < 250 and C(255, 170, 70) or v < 350 and C(255, 100, 90) or C(200, 90, 200)
 end
 R.AQI.OnClientEvent:Connect(function(v, name)
@@ -457,8 +506,8 @@ R.Pointer.OnClientEvent:Connect(function(pos, text)
 	pointerBase = pos + Vector3.new(0, 18, 0)
 	pointerPart = make("Part", { Anchored = true, CanCollide = false, CanQuery = false, Transparency = 1, Size = Vector3.new(1, 1, 1), Position = pointerBase }, workspace)
 	pointerGui = make("BillboardGui", { Size = UDim2.fromOffset(240, 80), AlwaysOnTop = true, MaxDistance = 5000, Adornee = pointerPart }, pointerPart)
-	pointerText = label(pointerGui, { Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = C(255, 235, 90), TextStrokeTransparency = 0 })
-	pointerText:SetAttribute("Label", text or "Objective")
+	pointerText = Kit.fit(Kit.text(pointerGui, { Size = UDim2.fromScale(1, 1), Text = "", TextColor3 = C(255, 235, 90), Outline = 3 }), 30, 12)
+	pointerText:SetAttribute("Label", Kit.clean(text or "Objective"))
 end)
 task.spawn(function()
 	while true do
@@ -468,7 +517,7 @@ task.spawn(function()
 			if hrp then
 				local d = (hrp.Position - pointerBase).Magnitude
 				pointerPart.Position = pointerBase + Vector3.new(0, math.sin(os.clock() * 3) * 1.5, 0)
-				pointerText.Text = ("📍 %s\n%dm ▼"):format(pointerText:GetAttribute("Label") or "", math.floor(d))
+				pointerText.Text = ("%s\n%dm ▼"):format(pointerText:GetAttribute("Label") or "", math.floor(d))
 				pointerGui.Enabled = d > 12
 			end
 		end
