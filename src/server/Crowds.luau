@@ -162,7 +162,7 @@ end
 -- ===== neighbors asking for coins (give ₹10 = 90s luck buff) =====
 local function beggar(pos)
 	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = "Neighbor", role = "beggar" })
-	local BEG = { "Please saar, spare a coin?", "Saar... saar... please saar", "Give some saar, God bless you saar", "Saar, only ten rupees saar", "Please sir, can you give me some? Please, saar" }
+	local BEG = { "Please sir, spare a coin?", "Please sir, can you give me some?", "Anything helps, sir. God bless you.", "Only ten rupees, sir, please.", "Please sir... just a little?" }
 	Util.billboard(npc.Head, BEG[math.random(#BEG)], { y = 2.4, w = 230, h = 24, color = Color3.fromRGB(255, 255, 255), maxDist = 40 })
 	task.spawn(function()
 		task.wait(math.random(2, 12))

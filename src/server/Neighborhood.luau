@@ -12,6 +12,7 @@ local Shops = require(script.Parent.Shops)
 local Districts = require(script.Parent.Districts)
 
 local Neighborhood = {}
+local Shacks = require(script.Parent.Shacks)
 
 local function C(r, g, b)
 	return Color3.fromRGB(r, g, b)
@@ -67,6 +68,7 @@ end
 local function addRect(x, z, w, d)
 	table.insert(rects, { x1 = x - w / 2 - 1.5, x2 = x + w / 2 + 1.5, z1 = z - d / 2 - 1.5, z2 = z + d / 2 + 1.5 })
 end
+Shacks.addRect = addRect
 
 local function chimney(folder, rng, cf, h, w)
 	if rng:NextNumber() < 0.4 then
@@ -213,7 +215,7 @@ end
 
 -- Cheap background building for far districts (3 parts)
 local function filler(folder, rng, x, z)
-	local w, d, h = rng:NextInteger(9, 16), rng:NextInteger(9, 15), rng:NextInteger(7, 16)
+	local w, d, h = rng:NextInteger(8, 12), rng:NextInteger(8, 12), rng:NextInteger(7, 18)
 	local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(rng:NextNumber(-4, 4)), 0)
 	Util.part({ Size = Vector3.new(w, h, d), Color = pick(rng, WALLS), Material = pick(rng, MATS), CFrame = cf * CFrame.new(0, h / 2, 0) }, folder)
 	Util.part({ Size = Vector3.new(w + 1, 0.4, d + 1), Color = pick(rng, ROOFS), Material = Enum.Material.CorrodedMetal, CFrame = cf * CFrame.new(0, h + 0.2, 0) }, folder)
@@ -231,22 +233,26 @@ local function block(folder, rng, x1, x2, z1, z2, skip, outer)
 			if rng:NextNumber() < 0.9 and not inRect(px, pz) and not onRoad(px, pz, 10) and not nearRiver(px, pz, 24) and not (skip and skip(px, pz)) then
 				local roll = rng:NextNumber()
 				if outer then
-					if roll < 0.6 then
+					if roll < 0.5 then
 						filler(folder, rng, px, pz)
+					elseif roll < 0.8 then
+						Shacks.build(folder, rng, px, pz)
 					else
 						stickShack(folder, rng, px, pz, false)
 					end
 				elseif roll < 0.18 then
-					chawl(folder, rng, px, pz, rng:NextInteger(15, 22), rng:NextInteger(12, 16))
+					chawl(folder, rng, px, pz, rng:NextInteger(11, 16), rng:NextInteger(10, 13))
 				elseif roll < 0.5 then
-					shack(folder, rng, px, pz, rng:NextInteger(10, 16), rng:NextInteger(10, 15))
+					shack(folder, rng, px, pz, rng:NextInteger(8, 11), rng:NextInteger(8, 11))
+				elseif roll < 0.8 then
+					Shacks.build(folder, rng, px, pz)
 				else
 					stickShack(folder, rng, px, pz, false)
 				end
 			end
-			z += 16 + rng:NextInteger(0, 3)
+			z += 11 + rng:NextInteger(0, 2)
 		end
-		x += 16 + rng:NextInteger(0, 3)
+		x += 11 + rng:NextInteger(0, 2)
 	end
 end
 
@@ -257,7 +263,11 @@ local function squeeze(folder, rng, x1, x2, z1, z2, count)
 		tries += 1
 		local x, z = rng:NextNumber(x1, x2), rng:NextNumber(z1, z2)
 		if not inRect(x, z) and not onRoad(x, z, 6) and not nearRiver(x, z, 22) then
-			stickShack(folder, rng, x, z, true)
+			if rng:NextNumber() < 0.3 then
+				Shacks.tent(folder, rng, x, z)
+			else
+				stickShack(folder, rng, x, z, true)
+			end
 			placed += 1
 		end
 	end
@@ -480,9 +490,9 @@ function Neighborhood.init(map)
 	block(folder, rng, 150, 340, -330, 60, reserved, true)
 	block(folder, rng, -330, 340, -440, -335, nil, true)
 	-- hem in the plaza
-	for i = 0, 55 do
-		local ang = i / 56 * math.pi * 2
-		local r = rng:NextNumber(78, 100)
+	for i = 0, 89 do
+		local ang = i / 90 * math.pi * 2
+		local r = rng:NextNumber(66, 90)
 		local x, z = math.cos(ang) * r, math.sin(ang) * r
 		local inLane = z < 0 and math.abs(x) < 28
 		if not inLane and not nearRiver(x, z, 24) and not onRoad(x, z, 8) and not inRect(x, z) then
@@ -491,13 +501,15 @@ function Neighborhood.init(map)
 				chawl(folder, rng, x, z, rng:NextInteger(15, 20), rng:NextInteger(12, 15))
 			elseif roll < 0.6 then
 				shack(folder, rng, x, z, rng:NextInteger(10, 15), rng:NextInteger(10, 14))
+			elseif roll < 0.85 then
+				Shacks.build(folder, rng, x, z)
 			else
 				stickShack(folder, rng, x, z, false)
 			end
 		end
 	end
 	-- cramped little shanties squeezed into every gap
-	squeeze(folder, rng, -330, -46, -330, 60, 220)
+	squeeze(folder, rng, -330, -46, -330, 60, 300)
 	squeeze(folder, rng, 42, 80, -330, -70, 14)
 	squeeze(folder, rng, -46, 46, -330, -200, 14)
 
@@ -539,6 +551,8 @@ function Neighborhood.init(map)
 	Litter.scatter(folder, rng, 450, function(x, z)
 		return inRect(x, z) or nearRiver(x, z, 12) or (x * x + z * z) < 8 * 8
 	end, { x1 = -105, x2 = 105, z1 = -105, z2 = 105 })
+
+	Shacks.spawnResidents()
 
 	-- heavy smog (visual only)
 	Lighting.ClockTime = 16.2

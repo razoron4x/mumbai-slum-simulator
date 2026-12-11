@@ -44,6 +44,8 @@ local function mysteryBox(player, price, keeper)
 	end
 end
 
+Shops.defs = DEFS
+
 function Shops.build(folder, rects)
 	for _, def in DEFS do
 		local pos = Vector3.new(def.x, 0, def.z)

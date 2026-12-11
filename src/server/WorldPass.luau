@@ -9,6 +9,8 @@ local Util = require(script.Parent.Util)
 local Extras = require(script.Parent.Extras)
 local Neighborhood = require(script.Parent.Neighborhood)
 local Districts = require(script.Parent.Districts)
+local Shops = require(script.Parent.Shops)
+local Litter = require(script.Parent.Litter)
 
 local WorldPass = {}
 local C = Color3.fromRGB
@@ -259,6 +261,51 @@ local function river(map)
 	end)
 end
 
+-- ===== rubbish on rooftops and in front of businesses =====
+local function litterUp(map)
+	local rng = Random.new(5150)
+	local folder = Instance.new("Folder")
+	folder.Name = "RoofAndShopLitter"
+	folder.Parent = map.world
+	local hood = map.world:FindFirstChild("Neighborhood")
+	local n = 0
+	if hood then
+		for _, d in hood:GetDescendants() do
+			if d:IsA("BasePart") and d.Material == Enum.Material.CorrodedMetal and d.Size.Y < 0.7 and d.Size.X > 5 and d.Position.Y > 5 and rng:NextNumber() < 0.3 then
+				for _ = 1, rng:NextInteger(1, 3) do
+					local def = TRASH[rng:NextInteger(1, #TRASH)](rng)
+					def.CanCollide = false
+					def.CastShadow = false
+					local half = Vector3.new(d.Size.X / 2 - 1, 0, d.Size.Z / 2 - 1)
+					local pos = d.Position + Vector3.new(rng:NextNumber(-half.X, half.X), d.Size.Y / 2 + def.Size.Y / 2 + 0.6, rng:NextNumber(-half.Z, half.Z))
+					def.CFrame = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6), (def.Shape == Enum.PartType.Cylinder) and math.rad(90) or 0)
+					Util.part(def, folder)
+				end
+				n += 1
+				if n % 30 == 0 then
+					task.wait()
+				end
+			end
+		end
+	end
+	-- in front of every shop: bags, cardboard and a crate or two
+	for _, def in Shops.defs do
+		for k = 1, rng:NextInteger(2, 4) do
+			local pos = Vector3.new(def.x + rng:NextNumber(-8, 8), 0, def.z + def.face * rng:NextNumber(7, 12))
+			Litter.buildPile(folder, rng, pos, ({ "bags", "cardboard", "crates", "bags", "sacks" })[rng:NextInteger(1, 5)])
+		end
+	end
+	-- and beside the market stalls
+	for i, st in Neighborhood.stalls do
+		if rng:NextNumber() < 0.35 then
+			Litter.buildPile(folder, rng, st.pos + st.toLane * 4 + Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3)), ({ "bags", "cardboard", "scrap" })[rng:NextInteger(1, 3)])
+		end
+		if i % 12 == 0 then
+			task.wait()
+		end
+	end
+end
+
 function WorldPass.init(map)
 	task.spawn(function()
 		local hood = map.world:FindFirstChild("Neighborhood")
@@ -272,6 +319,7 @@ function WorldPass.init(map)
 		end
 		step("poles", poles, map)
 		step("river", river, map)
+		step("litter", litterUp, map)
 	end)
 end
 
