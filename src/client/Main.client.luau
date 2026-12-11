@@ -97,7 +97,7 @@ workspace.DescendantAdded:Connect(applyPrompt)
 
 -- Progression UI (inventory vault/skills, spins, dialog, pointer). Loaded last and protected so a UI
 -- error can never take the core controls down with it.
-for _, name in { "Panels", "Minimap", "Vitals", "Sprint" } do
+for _, name in { "Panels", "Minimap", "Vitals", "Sprint", "Meditate" } do
 	local ok, err = pcall(function()
 		require(script.Parent[name])
 	end)

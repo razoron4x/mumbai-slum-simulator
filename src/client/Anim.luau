@@ -98,6 +98,19 @@ local POSES = {
 			set(j, "Neck", A(0, 0.5 * math.sin(t * 0.8), 0))
 		end
 	end,
+	meditate = function(j, t) -- cross-legged, hands resting on the knees, slow breathing
+		local b = math.sin(t * 1.1)
+		set(j, "RightHip", A(-1.45, 0, -0.55))
+		set(j, "LeftHip", A(-1.45, 0, 0.55))
+		set(j, "RightKnee", A(2.0, 0, 0))
+		set(j, "LeftKnee", A(2.0, 0, 0))
+		set(j, "RightShoulder", A(-0.55, 0, -0.35))
+		set(j, "LeftShoulder", A(-0.55, 0, 0.35))
+		set(j, "RightElbow", A(-0.7, 0, 0))
+		set(j, "LeftElbow", A(-0.7, 0, 0))
+		set(j, "Waist", A(0.02 * b, 0, 0))
+		set(j, "Neck", A(0.04, 0, 0))
+	end,
 	laundry = function(j, t)
 		local s = math.sin(t * 1.8)
 		set(j, "RightShoulder", A(-2.7 + 0.15 * s, 0, -0.2))
