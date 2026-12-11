@@ -39,6 +39,8 @@ World extras: wandering cows (and a rare **Golden Cow** that gives a Rare+ item)
 
 Look: lanes lined with stalls, ~300 shacks and chawl apartment blocks with alleys to hide in, heavy smog with chimney and cooking smoke (visual only), thousands of bits of litter, a winding murky Goods River full of floating goods and debris, and 150+ junk piles in 8 varieties (about a third are diggable, the rest are scenery). NPCs are real animated R15 characters colored procedurally; everything is built from Roblox's built-in materials, so no outside assets or Toolbox models are used.
 
+People: ~130 animated R15 NPCs with dozens of mix-and-match looks (builds from thin to very heavy, turbans, beards, dreads, saris, dhotis, vests, kurtas; everyone is always covered). Roles: vendors, shopkeepers in 6 real shops (including scammy Lucky Dabba mystery boxes), haggling shoppers, neighbors asking for coins, pickpockets, shakedown thugs in gangs (pay with E, or scare them with a chappal), and quiet sadhus as respectful background. NPC chat bubbles are rare (max 2 at once) and only show when you're close. Far-away NPCs stop animating to keep things fast.
+
 Street life: a dense neighborhood of shacks and alleys (good for hiding during chases), hazy warm air, a murky Goods River, and ~20 **junk piles** you can dig for rupees or loot (rare jackpots possible; each pile needs 20s to refill). Foot traffic wanders the streets, **food vendors** sell snacks (butter chicken truck has limited stock), neighbors who ask for ₹10 give you a **90s luck buff** (better loot rolls) when you help, and **pickpockets** lift some of your rupees. Hit them with a chappal (F) to send the money back.
 
 ## Project layout
