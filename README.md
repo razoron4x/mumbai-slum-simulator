@@ -37,13 +37,15 @@ Edits you make in the repo show up in Studio live while Rojo is connected.
 
 World extras: wandering cows (and a rare **Golden Cow** that gives a Rare+ item), the **Goods River** (fish out floating sacks and crates; every 4th catch is Rare+), the **Kabadi Scrapyard** (every 5th dig is Rare+), **Mr. Poopsie** (a silly poop-emoji mascot who coughs up items when squeezed), whoopee cushions, and a timed boss: **River Raja**, a four-armed fish-man with a trident, rises from the Goods River (countdown announced), roams for 5 minutes, splashes players with his trident, and drops a Golden Pearl that everyone fights over. Hit him with chappals (F) and puri (G) to defeat him early. First one arrives about 3 minutes after the server starts (`Config.EVENT_*`).
 
+Street life: a dense neighborhood of shacks and alleys (good for hiding during chases), hazy warm air, a murky Goods River, and ~20 **junk piles** you can dig for rupees or loot (rare jackpots possible; each pile needs 20s to refill). Foot traffic wanders the streets, **food vendors** sell snacks (butter chicken truck has limited stock), neighbors who ask for ₹10 give you a **90s luck buff** (better loot rolls) when you help, and **pickpockets** lift some of your rupees. Hit them with a chappal (F) to send the money back.
+
 ## Project layout
 
 ```
 default.project.json     Rojo project file
 src/shared/Config.luau   ALL tuning: items, rarities, tiers, prices, timers, jokes, sounds
 src/shared/Remotes.luau  RemoteEvents
-src/server/              Main (entry), Data (saving), State, Map, Plots, Loot, Combat, Trade, Tutorial, Extras, Util
+src/server/              Main (entry), Data (saving), State, Map, Plots, Loot, Combat, Trade, Tutorial, Extras, Neighborhood, Crowds, Util
 src/client/              Main.client (input/remotes), UI (all screens built in code)
 ```
 

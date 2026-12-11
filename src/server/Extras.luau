@@ -10,7 +10,7 @@ local Loot = require(script.Parent.Loot)
 local Extras = {}
 
 local function giveLoot(player, minOrder)
-	local id = Loot.roll(minOrder)
+	local id = Loot.roll(minOrder, player)
 	local def = Config.Items[id]
 	State.addItem(player, id, 1)
 	R.LootReveal:FireClient(player, id)
@@ -21,6 +21,8 @@ local function giveLoot(player, minOrder)
 	end
 	return id
 end
+
+Extras.giveLoot = giveLoot
 
 local function perPlayerCooldown(seconds)
 	local last = {}
@@ -170,8 +172,8 @@ end
 -- ===== Goods River: sacks and crates of random goods drift by =====
 local function buildRiver(world)
 	local x, z1, z2 = 95, -50, -210
-	local water = Util.part({ Name = "GoodsRiver", Size = Vector3.new(22, 1, math.abs(z2 - z1)), Color = Color3.fromRGB(60, 150, 210), Material = Enum.Material.Glass, Transparency = 0.25, CanCollide = false, CFrame = CFrame.new(x, -0.3, (z1 + z2) / 2) }, world)
-	Util.billboard(water, "THE GOODS RIVER 🌊", { y = 6, w = 400, h = 60, color = Color3.fromRGB(180, 235, 255), maxDist = 200 })
+	local water = Util.part({ Name = "GoodsRiver", Size = Vector3.new(22, 1, math.abs(z2 - z1)), Color = Color3.fromRGB(70, 96, 52), Material = Enum.Material.Glass, Transparency = 0.1, CanCollide = false, CFrame = CFrame.new(x, -0.3, (z1 + z2) / 2) }, world)
+	Util.billboard(water, "THE GOODS RIVER 🌊", { y = 6, w = 400, h = 60, color = Color3.fromRGB(200, 235, 170), maxDist = 200 })
 	local cd = perPlayerCooldown(4)
 	local fished = {}
 	local kinds = {
@@ -196,7 +198,7 @@ local function buildRiver(world)
 			if fished[player] % 4 == 0 then
 				giveLoot(player, 3)
 			else
-				local id = Loot.roll(1)
+				local id = Loot.roll(1, player)
 				if Config.Items[id].rarity == "Common" or Config.Items[id].rarity == "Uncommon" then
 					State.addItem(player, id, 1)
 					State.notify(player, "Fished out: " .. Config.Items[id].emoji .. " " .. Config.Items[id].name .. " (every 4th catch is RARE!)", Color3.fromRGB(180, 235, 255))

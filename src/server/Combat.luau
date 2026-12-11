@@ -298,6 +298,14 @@ function Combat.throwChappal(player, target, kind)
 			end
 			return
 		end
+		if model and model:GetAttribute("Hittable") then
+			hit = true
+			chappal:Destroy()
+			if Combat.onNpcHit then
+				Combat.onNpcHit(player, model, kind)
+			end
+			return
+		end
 		local victim = model and Players:GetPlayerFromCharacter(model)
 		if not victim or victim == player then
 			return

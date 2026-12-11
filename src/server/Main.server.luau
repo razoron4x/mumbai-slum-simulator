@@ -14,6 +14,8 @@ local Combat = require(script.Parent.Combat)
 local Trade = require(script.Parent.Trade)
 local Tutorial = require(script.Parent.Tutorial)
 local Extras = require(script.Parent.Extras)
+local Neighborhood = require(script.Parent.Neighborhood)
+local Crowds = require(script.Parent.Crowds)
 
 Players.CharacterAutoLoads = false
 
@@ -23,6 +25,8 @@ Loot.init(map)
 Combat.init()
 Trade.init()
 Extras.init(map, Combat)
+Neighborhood.init(map)
+Crowds.init(map, Combat)
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)

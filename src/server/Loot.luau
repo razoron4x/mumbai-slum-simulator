@@ -39,8 +39,17 @@ local function rollRarity(minOrder)
 	return "Common"
 end
 
-function Loot.roll(minOrder)
+Loot.lucky = {} -- [Player] = os.clock() expiry of the luck buff
+
+function Loot.roll(minOrder, player)
 	local rarity = rollRarity(minOrder or 1)
+	if player and Loot.lucky[player] and Loot.lucky[player] > os.clock() then
+		-- luck buff: roll twice, keep the better rarity
+		local second = rollRarity(minOrder or 1)
+		if Config.Rarities[second].order > Config.Rarities[rarity].order then
+			rarity = second
+		end
+	end
 	local pool = itemsByRarity[rarity]
 	return pool[math.random(#pool)]
 end
@@ -58,7 +67,7 @@ local function openBag(player, bag)
 	lastBag[player] = now
 	p.bags = (p.bags or 0) + 1
 	-- first ever bag is guaranteed Uncommon or better (the tutorial hook)
-	local id = Loot.roll(p.bags == 1 and 2 or 1)
+	local id = Loot.roll(p.bags == 1 and 2 or 1, player)
 	local def = Config.Items[id]
 	State.addItem(player, id, 1)
 	R.LootReveal:FireClient(player, id)
