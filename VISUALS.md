@@ -8,3 +8,11 @@ What the research found (Roblox docs, DevForum, current avatar catalog) and what
 4. **PBR materials.** 2022 materials are on. For a bigger jump, upload CC0 PBR sets and fill `Config.Textures` (see `TEXTURES.md`).
 
 If you ever want even more polish: UGC-style meshes made with Blender/Meshy-type tools uploaded as MeshParts with SurfaceAppearance are what top games use for hero props.
+
+## World round 3 (crowds, slums, river, factory, streets)
+- Crowds: 60% of walkers are "tile walkers" owning a small patch of open ground (alleys/yards) so people spread across the whole map; a per-60-stud-cell head-count prints to Output ~40 s after start (`[Crowds] ...`).
+- Shacks: new `ply` (painted plywood towers) and `brick` (brick/plaster, rebar roofs) kinds; stacks/ply/brick/tall have balcony and rooftop residents, some toss trash down; climbable ladders on tall/ply/brick/stack.
+- RiverLife: channel walls (gaps every ~5 segments), client-side current (`River.luau`, driven by the `RiverDir` character attribute), soap foam, sewage streams, bathers, swimmers.
+- Landmarks.factory: Raju Chemical Works (smoke, sewage pipe into the river, workers).
+- Streetlife: potholes, patchy grass, mopeds, bus stops (+bus), fictional billboards.
+- Aqi: `Aqi.at(pos)` and `CollectionService:GetTagged("AqiZone")` (attrs Tier 1-3, Level, AQI, LootBonus, ThugBonus).

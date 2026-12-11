@@ -244,19 +244,19 @@ local function block(folder, rng, x1, x2, z1, z2, skip, outer)
 					else
 						stickShack(folder, rng, px, pz, false)
 					end
-				elseif roll < 0.18 then
+				elseif roll < 0.1 then
 					chawl(folder, rng, px, pz, rng:NextInteger(11, 16), rng:NextInteger(10, 13))
-				elseif roll < 0.5 then
+				elseif roll < 0.24 then
 					shack(folder, rng, px, pz, rng:NextInteger(8, 11), rng:NextInteger(8, 11))
-				elseif roll < 0.8 then
+				elseif roll < 0.88 then
 					Shacks.build(folder, rng, px, pz)
 				else
 					stickShack(folder, rng, px, pz, false)
 				end
 			end
-			z += 11 + rng:NextInteger(0, 2)
+			z += 9 + rng:NextInteger(0, 1)
 		end
-		x += 11 + rng:NextInteger(0, 2)
+		x += 9 + rng:NextInteger(0, 1)
 	end
 end
 

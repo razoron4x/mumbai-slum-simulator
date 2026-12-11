@@ -82,8 +82,8 @@ local function poles(map)
 		local horizontal = (r.x2 - r.x1) > (r.z2 - r.z1)
 		local len = horizontal and (r.x2 - r.x1) or (r.z2 - r.z1)
 		local list = {}
-		for i = 0, math.floor(len / 26) do
-			local t = i * 26 + rng:NextNumber(-3, 3)
+		for i = 0, math.floor(len / 15) do
+			local t = i * 15 + rng:NextNumber(-2, 2)
 			local x = horizontal and (r.x1 + t) or r.x1 - 1.5
 			local z = horizontal and (r.z1 - 1.5) or (r.z1 + t)
 			if not Neighborhood.inRect(x, z) then
@@ -91,7 +91,7 @@ local function poles(map)
 				table.insert(list, Vector3.new(x, 16.5, z))
 				count += 1
 				-- live wire dangling off every third pole
-				if i % 3 == 1 and Districts.zapper then
+				if i % 4 == 1 and Districts.zapper then
 					pcall(Districts.zapper, folder, rng, x + (horizontal and 0 or 3), z + (horizontal and 3 or 0), 0)
 				end
 			end
@@ -108,7 +108,7 @@ local function poles(map)
 	end
 	-- poles scattered through the open districts with tangles hanging off them
 	local placed, tries = 0, 0
-	while placed < 40 and tries < 600 do
+	while placed < 90 and tries < 1500 do
 		tries += 1
 		local x, z = rng:NextNumber(-320, 320), rng:NextNumber(-430, 270)
 		if not Neighborhood.inRect(x, z) and Extras.riverDist(x, z) > 24 and not Neighborhood.onRoad(x, z, 2) and x * x + z * z > 62 * 62 then
@@ -156,7 +156,7 @@ local function river(map)
 				local def = TRASH[rng:NextInteger(1, #TRASH)](rng)
 				def.CanCollide = false
 				def.CastShadow = false
-				local pos = p + side * rng:NextNumber(-11, 11) + tan * rng:NextNumber(-5, 5)
+				local pos = p + side * rng:NextNumber(-15, 15) + tan * rng:NextNumber(-5, 5)
 				def.CFrame = CFrame.new(pos.X, 0.35 + rng:NextNumber(0, 1.1), pos.Z) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), rng:NextNumber(-0.2, 0.2) + ((def.Shape == Enum.PartType.Cylinder and math.rad(90)) or 0))
 				local part = Util.part(def, folder)
 				made += 1
@@ -414,6 +414,35 @@ local function riverLook(map)
 	end)
 end
 
+
+-- random aerial cable tangles strung between buildings and poles through the slum core
+local function cables(map)
+	local rng = Random.new(4242)
+	local folder = Instance.new("Folder")
+	folder.Name = "CableTangles"
+	folder.Parent = map.world
+	local made, tries = 0, 0
+	while made < 260 and tries < 3000 do
+		tries += 1
+		local x, z = rng:NextNumber(-300, 300), rng:NextNumber(-420, 270)
+		if Neighborhood.inRect(x, z) and Extras.riverDist(x, z) > 28 then
+			local ang = rng:NextNumber(0, math.pi)
+			local len = rng:NextNumber(8, 15)
+			local dx, dz = math.cos(ang) * len, math.sin(ang) * len
+			if Neighborhood.inRect(x + dx, z + dz) then
+				local y1, y2 = rng:NextNumber(8, 17), rng:NextNumber(8, 17)
+				for k = 1, rng:NextInteger(2, 4) do
+					wire(folder, Vector3.new(x, y1 + k * 0.25, z), Vector3.new(x + dx, y2 + k * 0.25, z + dz), rng:NextNumber(0.6, 2.6))
+				end
+				made += 1
+				if made % 20 == 0 then
+					task.wait()
+				end
+			end
+		end
+	end
+end
+
 function WorldPass.init(map)
 	task.spawn(function()
 		local hood = map.world:FindFirstChild("Neighborhood")
@@ -436,6 +465,10 @@ function WorldPass.init(map)
 		step("riverLook", riverLook, map)
 		step("river", river, map)
 		step("litter", litterUp, map)
+		step("cables", cables, map)
+		step("riverLife", function() require(script.Parent.RiverLife).init(map) end)
+		step("streetlife", function() require(script.Parent.Streetlife).init(map) end)
+		step("aqi", function() require(script.Parent.Aqi).init(map) end)
 	end)
 end
 

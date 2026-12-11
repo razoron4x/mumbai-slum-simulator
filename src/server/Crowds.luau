@@ -84,6 +84,53 @@ local function spreadZone()
 	return zz
 end
 
+-- open ground anywhere on the map (alleys between buildings, yards): not inside a building rect, not in the river
+local function openPoint(cx, cz, r)
+	for _ = 1, 40 do
+		local x, z
+		if cx then
+			x, z = cx + (math.random() * 2 - 1) * r, cz + (math.random() * 2 - 1) * r
+		else
+			x, z = math.random(-330, 330), math.random(-330, 280)
+		end
+		if not Neighborhood.inRect(x, z) and not Neighborhood.nearRiver(x, z, 14) and (x * x + z * z) > 12 * 12 then
+			return Vector3.new(x, 0, z)
+		end
+	end
+	return nil
+end
+
+-- tile walkers: each owns a small patch of open ground wherever it spawned, so people are spread over the whole map
+local function tileWalker()
+	local home = openPoint()
+	if not home then
+		return false
+	end
+	local npc = Util.person(CFrame.new(home), { name = "Walker", role = "citizen" })
+	task.spawn(function()
+		task.wait(math.random() * 8)
+		while npc.Parent do
+			local cur = npc:GetPivot().Position
+			if not nearPlayer(cur, 170) then
+				task.wait(3)
+			else
+				local nxt = openPoint(home.X, home.Z, 22)
+				if nxt then
+					local d = (flat(nxt) - flat(cur)).Magnitude
+					if d > 3 then
+						Util.tweenModel(npc, CFrame.lookAt(nxt, nxt + (nxt - flat(cur))), d / 5).Completed:Wait()
+					end
+				end
+				if math.random() < 0.05 then
+					Util.say(npc, CULTURE_LINES[math.random(#CULTURE_LINES)], 3)
+				end
+				task.wait(math.random(2, 7))
+			end
+		end
+	end)
+	return true
+end
+
 local function walker()
 	local zone = spreadZone()
 	local pos = zonePoint(zone)

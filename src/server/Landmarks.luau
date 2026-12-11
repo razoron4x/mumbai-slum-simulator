@@ -197,7 +197,7 @@ local function callTower(parent, rng, x, z)
 	end
 	Util.part({ Size = Vector3.new(0.3, 9, 0.3), Color = C(40, 40, 44), CFrame = CFrame.new(x, y + 4.5, z) }, model)
 	local sign = Util.part({ Size = Vector3.new(w, 3, 0.4), Color = C(30, 30, 36), Material = Enum.Material.SmoothPlastic, CFrame = CFrame.new(x, 13, z - d / 2 - 0.6) }, model)
-	local names = { "SAAR SUPPORT SOLUTIONS", "PLEASE REDEEM CORP", "KINDLY HOLD BPO", "DO NOT REVERT LTD", "WINDOWS VIRUS DEPT." }
+	local names = { "SIR SUPPORT SOLUTIONS", "PLEASE REDEEM CORP", "KINDLY HOLD BPO", "DO NOT REVERT LTD", "WINDOWS VIRUS DEPT." }
 	Util.billboard(sign, "☎️ " .. names[rng:NextInteger(1, #names)], { y = 0, w = 280, h = 40, color = C(255, 220, 120), maxDist = 120 })
 	Neighborhood.addRect(x, z, w + 2, d + 2)
 end
@@ -303,6 +303,135 @@ local function haveli(parent, rng)
 	return model
 end
 
+-- ===== the polluting factory: dumps sewage into the river and belches smoke, workers inside =====
+Landmarks.factory = nil
+local function factory(parent, rng)
+	local pts = Extras.riverPath()
+	local W = Extras.RIVER_W
+	-- find open ground on a riverbank 40-60 studs from the water, north reach
+	local fx, fz, nx, nz
+	for _ = 1, 200 do
+		local i = rng:NextInteger(#pts - 50, #pts - 8)
+		local p, q = pts[i], pts[i + 1]
+		local tan = (q - p).Unit
+		local sd = rng:NextNumber() < 0.5 and -1 or 1
+		local norm = Vector3.new(-tan.Z, 0, tan.X) * sd
+		local c = p + norm * (W / 2 + rng:NextNumber(32, 44))
+		local ok = true
+		for _, o in { { 0, 0 }, { 20, 14 }, { -20, 14 }, { 20, -14 }, { -20, -14 } } do
+			local px, pz = c.X + o[1], c.Z + o[2]
+			if Neighborhood.inRect(px, pz) or Neighborhood.onRoad(px, pz, 4) or inBounds(Districts.maze, px, pz, 4) or inBounds(Districts.callCenter, px, pz, 4) or Extras.riverDist(px, pz) < W / 2 + 6 then
+				ok = false
+			end
+		end
+		if ok then
+			fx, fz, nx, nz = c.X, c.Z, norm.X, norm.Z
+			break
+		end
+	end
+	if not fx then
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "RajuChemicalWorks"
+	-- face the river: local -Z (front) points toward the water
+	local cf = CFrame.lookAt(Vector3.new(fx, 0, fz), Vector3.new(fx - nx, 0, fz - nz))
+	local function P(props, lcf)
+		props.CFrame = cf * lcf
+		return Util.part(props, model)
+	end
+	local w, d, h = 34, 22, 12
+	P({ Name = "Floor", Size = Vector3.new(w, 0.5, d), Color = C(70, 68, 66), Material = Enum.Material.Concrete }, CFrame.new(0, 0.25, 0))
+	local wallCol = C(122, 112, 98)
+	P({ Name = "BackWall", Size = Vector3.new(w, h, 0.8), Color = wallCol, Material = Enum.Material.CorrodedMetal }, CFrame.new(0, h / 2, d / 2))
+	P({ Name = "SideWall", Size = Vector3.new(0.8, h, d), Color = wallCol, Material = Enum.Material.CorrodedMetal }, CFrame.new(-w / 2, h / 2, 0))
+	P({ Name = "SideWall", Size = Vector3.new(0.8, h, d), Color = wallCol, Material = Enum.Material.CorrodedMetal }, CFrame.new(w / 2, h / 2, 0))
+	P({ Name = "FrontWall", Size = Vector3.new(12, h, 0.8), Color = wallCol, Material = Enum.Material.CorrodedMetal }, CFrame.new(-11, h / 2, -d / 2))
+	P({ Name = "FrontWall", Size = Vector3.new(12, h, 0.8), Color = wallCol, Material = Enum.Material.CorrodedMetal }, CFrame.new(11, h / 2, -d / 2))
+	P({ Name = "FrontLintel", Size = Vector3.new(10, 4, 0.8), Color = wallCol, Material = Enum.Material.CorrodedMetal }, CFrame.new(0, h - 2, -d / 2))
+	for k = -1, 1 do -- sawtooth roof
+		P({ Name = "Roof", Size = Vector3.new(w / 3 + 0.4, 0.5, d + 1.2), Color = C(96, 100, 104), Material = Enum.Material.CorrodedMetal }, CFrame.new(k * w / 3, h + 1.2, 0) * CFrame.Angles(0, 0, math.rad(k == 0 and 8 or -8)))
+	end
+	-- three chimneys with heavy dark smoke
+	for k = -1, 1 do
+		local ch = P({ Name = "Chimney", Shape = Enum.PartType.Cylinder, Size = Vector3.new(34, 3, 3), Color = C(110, 70, 55), Material = Enum.Material.Brick }, CFrame.new(k * 11, h + 16, d / 2 - 3) * CFrame.Angles(0, 0, math.rad(90)))
+		P({ Size = Vector3.new(0.9, 3.4, 3.4), Color = C(210, 200, 190), Material = Enum.Material.Concrete, CanCollide = false, Shape = Enum.PartType.Cylinder }, CFrame.new(k * 11, h + 24, d / 2 - 3) * CFrame.Angles(0, 0, math.rad(90)))
+		local top = P({ Name = "SmokeTop", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false }, CFrame.new(k * 11, h + 33.5, d / 2 - 3))
+		local sm = Util.smoke(top, 14, 0.7, C(38, 36, 34))
+		sm.RiseVelocity = 9
+		local em = Instance.new("ParticleEmitter")
+		em.Color = ColorSequence.new(C(45, 42, 40), C(110, 100, 90))
+		em.Size = NumberSequence.new(5, 14)
+		em.Lifetime = NumberRange.new(5, 8)
+		em.Rate = 5
+		em.Speed = NumberRange.new(5, 8)
+		em.SpreadAngle = Vector2.new(12, 12)
+		em.Transparency = NumberSequence.new(0.35, 1)
+		em.Parent = top
+	end
+	-- machines, tanks, conveyor and drums inside
+	local tankCols = { C(40, 120, 70), C(170, 150, 40), C(150, 60, 50) }
+	for k = 1, 3 do
+		P({ Name = "VatTank", Shape = Enum.PartType.Cylinder, Size = Vector3.new(7, 6, 6), Color = tankCols[k], Material = Enum.Material.Metal }, CFrame.new(-w / 2 + 5 + (k - 1) * 8, 3.5, d / 2 - 5) * CFrame.Angles(0, 0, math.rad(90)))
+		P({ Name = "VatGoo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 5.2, 5.2), Color = C(110, 200, 50), Material = Enum.Material.Neon, CanCollide = false }, CFrame.new(-w / 2 + 5 + (k - 1) * 8, 7.1, d / 2 - 5) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	P({ Name = "Conveyor", Size = Vector3.new(14, 1.2, 2.6), Color = C(50, 50, 54), Material = Enum.Material.Metal }, CFrame.new(8, 1.1, 2))
+	for k = 0, 5 do
+		P({ Size = Vector3.new(1.6, 1.6, 1.6), Color = C(150, 100, 60), Material = Enum.Material.WoodPlanks, CanCollide = false }, CFrame.new(2 + k * 2.2, 2.5, 2))
+	end
+	for k = 1, 7 do -- leaking barrels
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.2, 2.2), Color = k % 2 == 0 and C(200, 60, 40) or C(50, 100, 170), Material = Enum.Material.Metal }, CFrame.new(w / 2 - 3, 1.5, -d / 2 + 3 + k * 2.2) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	for _, sx in { -1, 1 } do
+		local lamp = P({ Size = Vector3.new(1.5, 0.4, 1.5), Color = C(255, 235, 170), Material = Enum.Material.Neon, CanCollide = false }, CFrame.new(sx * 9, h - 0.8, 0))
+		local l = Instance.new("PointLight")
+		l.Range = 26
+		l.Brightness = 1.2
+		l.Color = C(255, 225, 150)
+		l.Parent = lamp
+	end
+	-- sign over the door
+	local sign = P({ Name = "Sign", Size = Vector3.new(22, 3.2, 0.5), Color = C(30, 34, 40), Material = Enum.Material.SmoothPlastic }, CFrame.new(0, h + 3.5, -d / 2 - 1))
+	Util.billboard(sign, "RAJU CHEMICAL WORKS ✅ Totally Compliant", { y = 0, w = 380, h = 50, color = C(255, 230, 120), maxDist = 190 })
+	-- outflow: a big raised pipe runs from the wall over the channel wall and spews sewage into the water
+	local dist = Extras.riverDist(fx, fz)
+	local run = math.max(dist - W / 2 + 0.5 - (d / 2 + 0.7), 6)
+	local PY = 4.6
+	P({ Name = "OutflowPipe", Shape = Enum.PartType.Cylinder, Size = Vector3.new(run, 3.4, 3.4), Color = C(96, 94, 90), Material = Enum.Material.Concrete }, CFrame.new(0, PY, -d / 2 - run / 2 - 0.5) * CFrame.Angles(0, math.rad(90), 0))
+	for k = 1, math.floor(run / 12) do
+		P({ Size = Vector3.new(1.2, PY - 1.5, 1.2), Color = C(70, 68, 66), Material = Enum.Material.Concrete }, CFrame.new(0, (PY - 1.5) / 2, -d / 2 - k * 12))
+	end
+	local mouth = P({ Name = "OutflowMouth", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false }, CFrame.new(0, PY, -d / 2 - run - 0.6))
+	local gush = Instance.new("ParticleEmitter")
+	gush.Color = ColorSequence.new(C(120, 150, 40), C(70, 60, 30))
+	gush.Size = NumberSequence.new(1.8, 1.2)
+	gush.Lifetime = NumberRange.new(0.9, 1.4)
+	gush.Rate = 50
+	gush.Speed = NumberRange.new(6, 10)
+	gush.Acceleration = Vector3.new(0, -30, 0)
+	gush.SpreadAngle = Vector2.new(10, 10)
+	gush.EmissionDirection = Enum.NormalId.Front
+	gush.Parent = mouth
+	P({ Name = "ToxicPatch", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, 20, 20), Color = C(120, 150, 40), Material = Enum.Material.Glass, Transparency = 0.45, CanCollide = false }, CFrame.new(0, 0.35, -d / 2 - run - 4) * CFrame.Angles(0, 0, math.rad(90)))
+	-- workers inside
+	local LINES = { "Is this stuff supposed to glow?", "Safety inspection is next year. Or never.", "My shift is 16 hours. Normal.", "Don't touch the green barrel.", "Boss says the river likes it.", "Cough. Cough. Air is fine!" }
+	for k = 1, 6 do
+		local ok, err = pcall(function()
+			local pos = (cf * CFrame.new(-10 + k * 3.6, 0.3, k % 2 == 0 and -4 or 5)).Position
+			local m = Util.person(CFrame.lookAt(pos, pos + cf.LookVector * (k % 2 == 0 and -1 or 1)), { name = "Factory Worker", role = "citizen" })
+			if k <= 3 then
+				Util.say(m, LINES[rng:NextInteger(1, #LINES)], 4)
+			end
+		end)
+		if not ok then
+			warn("[Landmarks] factory worker: " .. tostring(err))
+		end
+	end
+	model.Parent = parent
+	Neighborhood.addRect(fx, fz, w + 6, d + 6)
+		Landmarks.factory = { pos = Vector3.new(fx, 0, fz) }
+end
+
 function Landmarks.init(map)
 	local rng = Random.new(909)
 	local folder = Instance.new("Folder")
@@ -317,6 +446,7 @@ function Landmarks.init(map)
 	end
 
 	guarded(haveli, folder, rng)
+	guarded(factory, folder, rng)
 
 	-- 1 grand temple, 3 small shrines
 	local x, z = findSpot(rng, 24, 90, 220)

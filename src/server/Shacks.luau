@@ -17,6 +17,11 @@ local TARPS = { C(40, 80, 150), C(160, 90, 40), C(40, 100, 70), C(140, 50, 55), 
 local BRANCH = { C(86, 62, 42), C(70, 52, 36), C(104, 78, 52) }
 local CONTAINERS = { C(150, 50, 40), C(40, 90, 120), C(70, 110, 70), C(190, 150, 50) }
 
+local PAINTS = { C(230, 90, 120), C(70, 170, 200), C(240, 190, 60), C(110, 190, 110), C(235, 130, 50), C(150, 100, 200), C(60, 120, 200), C(240, 240, 230), C(210, 60, 60), C(60, 190, 160) }
+local PLASTERS = { C(205, 190, 155), C(190, 160, 130), C(165, 190, 180), C(215, 170, 150), C(165, 165, 158), C(225, 205, 120) }
+local curLedges = {} -- balcony / rooftop standing spots (local space) collected while a building is built
+local ledgeQ = {} -- world-space spots queued for upper-floor residents
+
 local function pick(rng, t)
 	return t[rng:NextInteger(1, #t)]
 end
@@ -32,6 +37,8 @@ local COMPLAINTS = {
 	"Somebody stole our wire. Again.",
 	"I used to want a bigger house. Now I just want a dry one.",
 }
+local LEDGE_LINES = { "Fresh air up here. Sort of.", "I can see my cousin's roof from here!", "The view is great. The smell is not.", "Bring chai up if you're coming!", "Mind the ladder, it wobbles." }
+local THROW_LINES = { "Watch out below!", "Heads up!", "Incoming!", "Sorry, sorry! Bag coming down!", "Nobody is under there, right?" }
 local INTRUDER = {
 	"HEY! What are you doing in my home?!",
 	"Excuse me?! This is a private home!",
@@ -263,6 +270,7 @@ KINDS.tall = function(P, rng)
 		P({ Size = Vector3.new(sw, fh, sd), Color = pick(rng, PLANKS), Material = Enum.Material.WoodPlanks, variant = "RottenWood" }, CFrame.new(rng:NextNumber(-0.8, 0.8), y + fh / 2, rng:NextNumber(-0.5, 0.5)) * CFrame.Angles(0, 0, rng:NextNumber(-0.04, 0.04)))
 		P({ Size = Vector3.new(2, 2, 0.15), Color = C(255, 200, 110), Material = Enum.Material.Neon, CanCollide = false }, CFrame.new(rng:NextNumber(-sw / 4, sw / 4), y + fh * 0.55, -sd / 2 - 0.1))
 		P({ Size = Vector3.new(sw + 1.2, 0.3, 2), Color = pick(rng, PLANKS), Material = Enum.Material.WoodPlanks }, CFrame.new(0, y + 0.2, -sd / 2 - 1)) -- balcony
+		table.insert(curLedges, Vector3.new(rng:NextNumber(-sw / 4, sw / 4), y + 0.35, -sd / 2 - 1))
 		y += fh
 	end
 	roof(P, rng, w, d, y, "tin")
@@ -273,7 +281,7 @@ KINDS.tall = function(P, rng)
 	for k = 1, floors do
 		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(d + 0.6, 0.3, 0.3), Color = C(150, 140, 80), Material = Enum.Material.Wood, CanCollide = false }, CFrame.new(w / 2 + 0.8, k * fh, 0) * CFrame.Angles(0, math.rad(90), 0))
 	end
-	return w, d, y, 0.4
+	return w, d, y, 0.4, nil, -w / 2 - 1.3
 end
 KINDS.container = function(P, rng)
 	local w, d, h = rng:NextNumber(12, 14), rng:NextNumber(5.5, 6.5), 7
@@ -317,6 +325,7 @@ KINDS.stack = function(P, rng)
 		if rng:NextNumber() < 0.6 then
 			P({ Size = Vector3.new(1.3, 2.6, 0.1), Color = pick(rng, TARPS), Material = Enum.Material.Fabric, CanCollide = false }, CFrame.new(rng:NextNumber(-sw / 3, sw / 3), y + 2, -d / 2 - jut - 1.6))
 		end
+		table.insert(curLedges, Vector3.new(rng:NextNumber(-sw / 4, sw / 4), y + 0.3, -d / 2 - jut - 0.9))
 		-- raking brace under the overhang
 		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3.2, 0.35, 0.35), Color = pick(rng, BRANCH), Material = Enum.Material.Wood, CanCollide = false }, CFrame.new(sw / 3, y - 0.9, -d / 2 - jut / 2) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(0, 0, math.rad(-35)))
 		y += fh
@@ -330,7 +339,98 @@ KINDS.stack = function(P, rng)
 	return w, d + jutTotal, y, 0.4, nil, w / 2 + 1.3
 end
 
-local FACE_KINDS = { "pallet", "tin", "tin", "stilt", "tall", "stack", "stack", "stack", "stack", "container" }
+-- colourful painted-plywood tower: mismatched bright panels, blue-tarp lean-to, laundry, a roof deck to sit on
+KINDS.ply = function(P, rng)
+	local w, d = rng:NextNumber(5.8, 8), rng:NextNumber(6, 8)
+	local floors = rng:NextInteger(2, 4)
+	local fh = rng:NextNumber(5.2, 6)
+	local doorX = rng:NextNumber(-w / 4, w / 4)
+	local base = pick(rng, PAINTS)
+	P({ Size = Vector3.new(w, 0.4, d), Color = C(76, 68, 60), Material = Enum.Material.WoodPlanks }, CFrame.new(0, 0.2, 0))
+	room(P, rng, w, d, fh, "plank", nil, doorX, 3)
+	P({ Size = Vector3.new(w + 0.1, 1.4, 0.2), Color = base, Material = Enum.Material.WoodPlanks, CanCollide = false }, CFrame.new(0, 3.4, -d / 2 - 0.25)) -- painted band on the ground floor
+	local y, maxJut = fh, 0
+	for f = 2, floors do
+		local jut = rng:NextNumber(0.3, 1.7)
+		maxJut = math.max(maxJut, jut)
+		local sw, sd = w + rng:NextNumber(-0.4, 1), d + jut
+		local col = rng:NextNumber() < 0.55 and pick(rng, PAINTS) or base
+		P({ Name = "Storey", Size = Vector3.new(sw, fh, sd), Color = col, Material = Enum.Material.WoodPlanks, variant = "RottenWood" }, CFrame.new(rng:NextNumber(-0.5, 0.5), y + fh / 2, -jut / 2) * CFrame.Angles(0, 0, rng:NextNumber(-0.03, 0.03)))
+		for _ = 1, rng:NextInteger(2, 4) do -- patched-in panels that do not match
+			local pc = rng:NextNumber() < 0.3 and pick(rng, TARPS) or pick(rng, PAINTS)
+			P({ Size = Vector3.new(rng:NextNumber(1.4, 3), rng:NextNumber(1.2, 2.6), 0.14), Color = pc, Material = Enum.Material.WoodPlanks, CanCollide = false }, CFrame.new(rng:NextNumber(-sw / 2 + 1, sw / 2 - 1), y + rng:NextNumber(1.2, fh - 1.2), -d / 2 - jut - 0.07))
+		end
+		P({ Size = Vector3.new(1.6, 1.9, 0.15), Color = rng:NextNumber() < 0.6 and C(255, 200, 110) or C(26, 28, 32), Material = Enum.Material.Neon, CanCollide = false }, CFrame.new(rng:NextNumber(-sw / 4, sw / 4), y + fh * 0.55, -d / 2 - jut - 0.1))
+		P({ Size = Vector3.new(sw * 0.75, 0.3, 1.8), Color = pick(rng, PLANKS), Material = Enum.Material.WoodPlanks }, CFrame.new(rng:NextNumber(-0.8, 0.8), y + 0.15, -d / 2 - jut - 0.9))
+		P({ Size = Vector3.new(sw * 0.75, 0.1, 0.1), Color = C(200, 190, 160), Material = Enum.Material.Fabric, CanCollide = false }, CFrame.new(0, y + 1.3, -d / 2 - jut - 1.7))
+		if rng:NextNumber() < 0.7 then -- laundry
+			P({ Size = Vector3.new(1.2, 2.2, 0.1), Color = pick(rng, PAINTS), Material = Enum.Material.Fabric, CanCollide = false }, CFrame.new(rng:NextNumber(-sw / 3, sw / 3), y + 2.1, -d / 2 - jut - 1.7))
+		end
+		table.insert(curLedges, Vector3.new(rng:NextNumber(-sw / 4, sw / 4), y + 0.3, -d / 2 - jut - 0.9))
+		y += fh
+	end
+	-- flat roof deck with a blue tarp lean-to, a tank and an aerial
+	P({ Name = "Roof", Size = Vector3.new(w + 0.8, 0.4, d + maxJut + 0.6), Color = C(98, 90, 80), Material = Enum.Material.Concrete }, CFrame.new(0, y + 0.2, -maxJut / 2))
+	P({ Size = Vector3.new(w * 0.6, 0.12, d * 0.5), Color = pick(rng, TARPS), Material = Enum.Material.Fabric }, CFrame.new(rng:NextNumber(-1, 1), y + 3.6, d / 4) * CFrame.Angles(0.35, 0, 0))
+	for _, sx in { -1, 1 } do
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3.4, 0.3, 0.3), Color = pick(rng, BRANCH), Material = Enum.Material.Wood, CanCollide = false }, CFrame.new(sx * w * 0.28, y + 1.9, d / 2 - 0.2) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	if rng:NextNumber() < 0.7 then
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(2.2, 2, 2), Color = C(40, 90, 170), Material = Enum.Material.Plastic }, CFrame.new(-w / 4, y + 1.5, -d / 4) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(5, 0.2, 0.2), Color = C(150, 150, 155), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(w / 3, y + 2.9, 0) * CFrame.Angles(0, 0, math.rad(90)))
+	table.insert(curLedges, Vector3.new(rng:NextNumber(-w / 4, w / 4), y + 0.45, -d / 4))
+	return w, d + maxJut, y, 0.4, nil, w / 2 + 1.3
+end
+
+-- brick-and-plaster block: flat roof with rebar sticking out, parapet, water tank, grilled windows
+KINDS.brick = function(P, rng)
+	local w, d = rng:NextNumber(7, 9.5), rng:NextNumber(7, 9)
+	local floors = rng:NextInteger(2, 4)
+	local fh = rng:NextNumber(5.6, 6.4)
+	local doorX = rng:NextNumber(-w / 4, w / 4)
+	local plaster = pick(rng, PLASTERS)
+	local brickCol = C(rng:NextInteger(140, 170), rng:NextInteger(70, 90), rng:NextInteger(55, 70))
+	P({ Size = Vector3.new(w, 0.4, d), Color = C(110, 106, 100), Material = Enum.Material.Concrete }, CFrame.new(0, 0.2, 0))
+	room(P, rng, w, d, fh, rng:NextNumber() < 0.5 and "brick" or "plaster", rng:NextNumber() < 0.5 and brickCol or plaster, doorX, 3)
+	local y = fh
+	for f = 2, floors do
+		local col = (f % 2 == 0) and plaster or (rng:NextNumber() < 0.5 and brickCol or pick(rng, PLASTERS))
+		local mat = col == brickCol and Enum.Material.Brick or Enum.Material.Concrete
+		local jut = rng:NextNumber(0, 0.8)
+		P({ Name = "Storey", Size = Vector3.new(w + 0.3, fh, d + jut), Color = col, Material = mat }, CFrame.new(0, y + fh / 2, -jut / 2))
+		if mat == Enum.Material.Concrete then -- peeling plaster showing brick
+			P({ Size = Vector3.new(rng:NextNumber(1.5, 3.2), rng:NextNumber(1.5, 3), 0.1), Color = brickCol, Material = Enum.Material.Brick, CanCollide = false }, CFrame.new(rng:NextNumber(-w / 3, w / 3), y + rng:NextNumber(1.5, fh - 1.5), -d / 2 - jut - 0.06))
+		end
+		local wx = rng:NextNumber(-w / 4, w / 4)
+		P({ Size = Vector3.new(1.8, 2.2, 0.15), Color = C(26, 28, 32), Material = Enum.Material.SmoothPlastic, CanCollide = false }, CFrame.new(wx, y + fh * 0.55, -d / 2 - jut - 0.08))
+		for k = -1, 1 do -- window grille bars
+			P({ Size = Vector3.new(0.1, 2.2, 0.1), Color = C(30, 30, 32), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(wx + k * 0.6, y + fh * 0.55, -d / 2 - jut - 0.2))
+		end
+		P({ Size = Vector3.new(w * 0.8, 0.35, 1.7), Color = C(130, 126, 120), Material = Enum.Material.Concrete }, CFrame.new(0, y + 0.17, -d / 2 - jut - 0.85)) -- balcony slab
+		P({ Size = Vector3.new(w * 0.8, 0.9, 0.12), Color = C(60, 60, 64), Material = Enum.Material.Metal, CanCollide = false }, CFrame.new(0, y + 0.8, -d / 2 - jut - 1.65))
+		if rng:NextNumber() < 0.5 then
+			P({ Size = Vector3.new(2, 1.4, 1.2), Color = C(225, 225, 230), Material = Enum.Material.Plastic, CanCollide = false }, CFrame.new(rng:NextNumber(-w / 3, w / 3), y + 3.6, -d / 2 - jut - 0.7)) -- AC box
+		end
+		table.insert(curLedges, Vector3.new(rng:NextNumber(-w / 4, w / 4), y + 0.35, -d / 2 - jut - 0.85))
+		y += fh
+	end
+	P({ Name = "Roof", Size = Vector3.new(w + 0.8, 0.4, d + 0.8), Color = C(105, 102, 98), Material = Enum.Material.Concrete }, CFrame.new(0, y + 0.2, 0))
+	for _, e in { { 0, -(d + 0.8) / 2, w + 0.8, 0.3 }, { 0, (d + 0.8) / 2, w + 0.8, 0.3 }, { -(w + 0.8) / 2, 0, 0.3, d + 0.8 }, { (w + 0.8) / 2, 0, 0.3, d + 0.8 } } do
+		P({ Size = Vector3.new(e[3], 1, e[4]), Color = plaster, Material = Enum.Material.Concrete }, CFrame.new(e[1], y + 0.9, e[2]))
+	end
+	for _ = 1, rng:NextInteger(3, 6) do -- rebar for a floor that never got built
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(rng:NextNumber(2.5, 5), 0.18, 0.18), Color = C(120, 70, 45), Material = Enum.Material.CorrodedMetal, CanCollide = false }, CFrame.new(rng:NextNumber(-w / 2, w / 2), y + 2.6, rng:NextNumber(-d / 2, d / 2)) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	if rng:NextNumber() < 0.8 then
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.6, 2.6), Color = C(30, 30, 34), Material = Enum.Material.Plastic }, CFrame.new(w / 4, y + 2.2, d / 4) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	table.insert(curLedges, Vector3.new(rng:NextNumber(-w / 4, w / 4), y + 0.45, -d / 4))
+	table.insert(curLedges, Vector3.new(rng:NextNumber(-w / 4, w / 4), y + 0.45, d / 6))
+	return w, d, y, 0.4, nil, -w / 2 - 1.3
+end
+
+local FACE_KINDS = { "pallet", "tin", "stilt", "tall", "stack", "stack", "stack", "ply", "ply", "ply", "ply", "brick", "brick", "brick", "container" }
 local ACTIVITIES = { "cook", "tv", "sleep", "sit", "cook", "tv" }
 
 function Shacks.tent(folder, rng, x, z)
@@ -368,7 +468,13 @@ function Shacks.build(folder, rng, x, z, kind)
 		props.CFrame = cf * lcf
 		return Util.part(props, folder)
 	end
+	table.clear(curLedges)
 	local w, d, h, floorY, shift, ladderX = KINDS[kind](P, rng)
+	for _, v in curLedges do
+		if #ledgeQ < 400 then
+			table.insert(ledgeQ, { pos = (cf * CFrame.new(v)).Position, look = cf.LookVector, roof = v.Y >= h })
+		end
+	end
 	if ladderX then
 		local ladder = Instance.new("TrussPart")
 		ladder.Name = "Ladder"
@@ -458,6 +564,63 @@ function Shacks.spawnResidents()
 			task.wait(0.12)
 		end
 		table.clear(queue)
+		-- upper-floor and rooftop people: some watching the street, some tossing trash down into it
+		for i = #ledgeQ, 2, -1 do
+			local j = math.random(i)
+			ledgeQ[i], ledgeQ[j] = ledgeQ[j], ledgeQ[i]
+		end
+		local throwers, placed = {}, 0
+		for _, l in ledgeQ do
+			if placed >= 110 then
+				break
+			end
+			local ok, err = pcall(function()
+				local out = Vector3.new(l.look.X, 0, l.look.Z)
+				local cf = CFrame.lookAt(l.pos, l.pos + out)
+				local m = Util.person(cf, { name = "Upstairs", role = "citizen" })
+				placed += 1
+				local r = math.random()
+				if r < 0.4 then
+					table.insert(throwers, { m = m, out = out, pos = l.pos })
+				elseif r < 0.55 then
+					Util.say(m, LEDGE_LINES[math.random(#LEDGE_LINES)], 4)
+				end
+			end)
+			if not ok then
+				warn("[Shacks] ledge: " .. tostring(err))
+			end
+			task.wait(0.1)
+		end
+		table.clear(ledgeQ)
+		while #throwers > 0 do
+			task.wait(3)
+			for _, t in throwers do
+				if t.m.Parent and math.random() < 0.3 then
+					local near = false
+					for _, pl in Players:GetPlayers() do
+						local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+						if hrp and (hrp.Position - t.pos).Magnitude < 70 then
+							near = true
+						end
+					end
+					if near then
+						Util.say(t.m, THROW_LINES[math.random(#THROW_LINES)], 2.5)
+						local bag = Instance.new("Part")
+						bag.Name = "TossedTrash"
+						bag.Shape = Enum.PartType.Ball
+						bag.Size = Vector3.new(1, 0.9, 1)
+						bag.Color = math.random() < 0.5 and C(25, 25, 28) or C(120, 110, 90)
+						bag.Material = Enum.Material.SmoothPlastic
+						bag.CanCollide = false
+						bag.CanTouch = false
+						bag.CFrame = CFrame.new(t.pos + Vector3.new(0, 3.2, 0) + t.out * 1.2)
+						bag.AssemblyLinearVelocity = t.out * math.random(7, 12) + Vector3.new(0, math.random(6, 11), 0)
+						bag.Parent = workspace
+						game:GetService("Debris"):AddItem(bag, 6)
+					end
+				end
+			end
+		end
 	end)
 	-- intruders and complaints (one shared loop for every home)
 	task.spawn(function()

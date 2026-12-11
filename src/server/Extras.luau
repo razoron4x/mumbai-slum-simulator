@@ -145,7 +145,9 @@ local function buildScrapyard(world)
 end
 
 -- ===== Goods River: a winding, murky river crowded with floating goods and debris =====
-local RIVER_Z1, RIVER_Z2, RIVER_W = -40, -325, 22
+local RIVER_Z1, RIVER_Z2, RIVER_W = -40, -325, 34
+
+Extras.RIVER_W = RIVER_W
 
 function Extras.riverX(z)
 	return 96 + 15 * math.sin(-z / 38) + 5 * math.sin(-z / 14)
@@ -250,7 +252,7 @@ local function buildRiver(world)
 	local function spawnFloater()
 		local k = kinds[math.random(#kinds)]
 		local part = k[3]()
-		local f = { part = part, s = 0, speed = 4 + math.random() * 3, off = math.random(-8, 8), phase = math.random() * 6, spin = (math.random() - 0.5) * 0.6, rot = (k[1] == "Tire" or k[1] == "Foam") and CFrame.Angles(0, 0, math.rad(90)) or CFrame.new() }
+		local f = { part = part, s = 0, speed = 4 + math.random() * 3, off = math.random(-13, 13), phase = math.random() * 6, spin = (math.random() - 0.5) * 0.6, rot = (k[1] == "Tire" or k[1] == "Foam") and CFrame.Angles(0, 0, math.rad(90)) or CFrame.new() }
 		if k[2] then
 			Util.billboard(part, k[1], { y = 2.6, w = 190, h = 28, color = Color3.fromRGB(255, 240, 180), maxDist = 50 })
 			local pp = Util.prompt(part, "Fish it out!", k[1], { hold = 0.8, dist = 24 })
