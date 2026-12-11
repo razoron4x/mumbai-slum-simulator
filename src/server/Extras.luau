@@ -350,7 +350,7 @@ local function runBossEvent(Combat)
 			local d = (nxt - pos).Magnitude
 			Util.tweenModel(boss, CFrame.lookAt(nxt, nxt + (nxt - pos)), d / 7).Completed:Wait()
 			pos = nxt
-			Util.say(boss, lines[math.random(#lines)], 3)
+			Util.say(boss, lines[math.random(#lines)], 3, true)
 			task.wait(2)
 		end
 	end)
@@ -376,7 +376,7 @@ local function runBossEvent(Combat)
 			end
 		end
 		if tick % 20 == 0 then
-			Util.say(boss, "TRIDENT SPLASH! 🌊", 2)
+			Util.say(boss, "TRIDENT SPLASH! 🌊", 2, true)
 		end
 	end
 	local defeated = bossHp <= 0
@@ -405,7 +405,7 @@ local function runBossEvent(Combat)
 			pearl:Destroy()
 		end
 	end)
-	Util.say(boss, "Fine, take it! BLUB!", 3)
+	Util.say(boss, "Fine, take it! BLUB!", 3, true)
 	task.wait(3)
 	Util.tweenModel(boss, CFrame.new(riverPos), 6).Completed:Wait()
 	boss:Destroy()
@@ -418,7 +418,7 @@ function Extras.init(map, Combat)
 			return
 		end
 		bossHp -= kind == "puri" and 12 or 8
-		Util.say(bossModel, kind == "puri" and "TOO SPICY!! BLUB!" or "OW! My fins!", 2)
+		Util.say(bossModel, kind == "puri" and "TOO SPICY!! BLUB!" or "OW! My fins!", 2, true)
 	end
 	clutter(map.world)
 	buildScrapyard(map.world)

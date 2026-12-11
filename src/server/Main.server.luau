@@ -26,7 +26,7 @@ Combat.init()
 Trade.init()
 Extras.init(map, Combat)
 Neighborhood.init(map)
-Crowds.init(map, Combat)
+Crowds.init(map, Combat, Plots)
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)

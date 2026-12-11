@@ -7,6 +7,7 @@ local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 local Extras = require(script.Parent.Extras)
 local Litter = require(script.Parent.Litter)
+local Shops = require(script.Parent.Shops)
 
 local Neighborhood = {}
 
@@ -23,6 +24,7 @@ local TARPS = { C(50, 110, 200), C(230, 120, 40), C(60, 150, 90), C(200, 60, 70)
 local MATS = { Enum.Material.Concrete, Enum.Material.Brick, Enum.Material.Slate, Enum.Material.Concrete }
 
 -- lanes (rectangles) the buildings must stay out of
+Neighborhood.stalls = {} -- { pos, toLane } for haggling pairs
 Neighborhood.roads = {
 	{ name = "Spice Lane", x1 = -81, x2 = -69, z1 = -330, z2 = -60 },
 	{ name = "Chor Bazaar Lane", x1 = -250, x2 = 60, z1 = -242, z2 = -228 },
@@ -124,7 +126,7 @@ local function block(folder, rng, x1, x2, z1, z2, skip)
 		local z = z1
 		while z < z2 do
 			local px, pz = x + rng:NextNumber(-1.5, 1.5), z + rng:NextNumber(-1.5, 1.5)
-			if rng:NextNumber() < 0.9 and not onRoad(px, pz, 10) and not awayFromRiver(px, pz) and not (skip and skip(px, pz)) then
+			if rng:NextNumber() < 0.9 and not inRect(px, pz) and not onRoad(px, pz, 10) and not awayFromRiver(px, pz) and not (skip and skip(px, pz)) then
 				if rng:NextNumber() < 0.25 then
 					chawl(folder, rng, px, pz, rng:NextInteger(11, 15), rng:NextInteger(9, 12))
 				else
@@ -162,7 +164,9 @@ local function dressLane(folder, rng, lane)
 			Util.part({ Size = Vector3.new(1.2, 1.6, 0.2), Color = cols[(i + j) % #cols + 1], CanCollide = false, CastShadow = false, CFrame = CFrame.new(p) }, folder)
 		end
 		for k, sp in { stallA, stallB } do
-			if rng:NextNumber() < 0.75 then
+			if rng:NextNumber() < 0.75 and not inRect(sp.X, sp.Z) then
+				local toLane = alongZ and Vector3.new(k == 1 and 1 or -1, 0, 0) or Vector3.new(0, 0, k == 1 and 1 or -1)
+				table.insert(Neighborhood.stalls, { pos = sp, toLane = toLane })
 				Util.part({ Size = Vector3.new(6, 3.5, 4), Color = C(150, 100, 60), Material = Enum.Material.WoodPlanks, CFrame = CFrame.new(sp + Vector3.new(0, 1.75, 0)) }, folder)
 				local aw = Util.part({ Size = Vector3.new(7.5, 0.4, 5.5), Color = pick(rng, TARPS), Material = Enum.Material.Fabric, CFrame = CFrame.new(sp + Vector3.new(0, 7, 0)) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-6, 6))) }, folder)
 				for _, dx in { -3, 3 } do
@@ -223,6 +227,8 @@ function Neighborhood.init(map)
 	local folder = Instance.new("Folder")
 	folder.Name = "Neighborhood"
 	folder.Parent = map.world
+
+	Shops.build(folder, rects) -- real shops with shopkeepers (placed first so nothing overlaps them)
 
 	-- lanes
 	for _, lane in Neighborhood.roads do

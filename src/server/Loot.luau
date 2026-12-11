@@ -107,7 +107,7 @@ local function haggle(player, total)
 	end
 	local pay = math.max(1, math.floor(total * mult))
 	local lines = Config.TraderLines[kind]
-	Util.say(traderModel, lines[math.random(#lines)], 3.5)
+	Util.say(traderModel, lines[math.random(#lines)], 3.5, true)
 	local label = kind == "good" and "HAGGLE WIN! x" .. ("%.1f"):format(mult) or "Sold!"
 	State.pay(player, pay, label)
 	if kind == "good" and pay >= 500 then
@@ -130,7 +130,7 @@ function Loot.sellAll(player)
 		end
 	end
 	if total == 0 then
-		Util.say(traderModel, "Nothing to sell, bhaiya! (I keep Nokias out of this.)", 3)
+		Util.say(traderModel, "Nothing to sell, bhaiya! (I keep Nokias out of this.)", 3, true)
 		State.notify(player, "Nothing sellable. Open some raddi bags!", Color3.fromRGB(255, 200, 120))
 		return
 	end

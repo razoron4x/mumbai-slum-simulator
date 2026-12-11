@@ -82,25 +82,63 @@ function Util.blockPerson(cf, opts)
 	return m
 end
 
--- Speech bubble above a model's head
-function Util.say(model, text, seconds)
+-- Speech bubble above a model's head. Small, semi-transparent and RARE: at most 2 at a time,
+-- and only when a player is close enough to see it (force = true skips both checks).
+local liveBubbles = 0
+function Util.say(model, text, seconds, force)
 	local head = model:FindFirstChild("Head")
 	if not head then
 		return
+	end
+	if not force then
+		if liveBubbles >= 2 then
+			return
+		end
+		local near = false
+		for _, p in Players:GetPlayers() do
+			local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and (hrp.Position - head.Position).Magnitude < 45 then
+				near = true
+				break
+			end
+		end
+		if not near then
+			return
+		end
 	end
 	local old = head:FindFirstChild("Speech")
 	if old then
 		old:Destroy()
 	end
-	local bg, tl = Util.billboard(head, text, { w = 300, h = 70, y = 2.2, color = Color3.fromRGB(30, 30, 30), maxDist = 70 })
+	seconds = seconds or 3
+	local bg = Instance.new("BillboardGui")
 	bg.Name = "Speech"
-	tl.BackgroundTransparency = 0
+	bg.Size = UDim2.fromOffset(170, 34)
+	bg.StudsOffset = Vector3.new(0, 2.2, 0)
+	bg.MaxDistance = 60
+	bg.Adornee = head
+	local tl = Instance.new("TextLabel")
+	tl.Size = UDim2.fromScale(1, 1)
 	tl.BackgroundColor3 = Color3.new(1, 1, 1)
-	tl.TextStrokeTransparency = 1
+	tl.BackgroundTransparency = 0.45
+	tl.TextTransparency = 0.15
+	tl.Text = text
+	tl.TextScaled = true
+	tl.Font = Enum.Font.Gotham
+	tl.TextColor3 = Color3.fromRGB(30, 30, 30)
+	tl.Parent = bg
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
+	corner.CornerRadius = UDim.new(0, 8)
 	corner.Parent = tl
-	Debris:AddItem(bg, seconds or 3)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
+	pad.Parent = tl
+	bg.Parent = head
+	liveBubbles += 1
+	Debris:AddItem(bg, seconds)
+	task.delay(seconds, function()
+		liveBubbles -= 1
+	end)
 end
 
 -- Smoothly move a whole anchored model. Returns the Tween (call :Wait() on it if needed).
@@ -223,6 +261,9 @@ function Util.person(cf, opts)
 	local skin = opts.skin or Color3.fromRGB(196, 140, 98)
 	local shirt = opts.shirt or Color3.fromRGB(230, 120, 40)
 	local pants = opts.pants or Color3.fromRGB(50, 50, 80)
+	local scaleH = 1
+	local looks = require(script.Parent.Looks)
+	local cfg = opts.role and looks.random(opts.role) or nil
 	local function col(name, c)
 		local p = m:FindFirstChild(name)
 		if p then
@@ -241,6 +282,9 @@ function Util.person(cf, opts)
 		col(side .. "Foot", Color3.fromRGB(70, 50, 40))
 	end
 	local head = m:FindFirstChild("Head")
+	if cfg then
+		scaleH = looks.dress(m, cfg)
+	end
 	if head and not head:FindFirstChildOfClass("Decal") then
 		local face = Instance.new("Decal")
 		face.Texture = "rbxasset://textures/face.png"
@@ -253,17 +297,21 @@ function Util.person(cf, opts)
 	hum.MaxHealth = 1e9
 	hum.Health = 1e9
 	hum.WalkSpeed = 8
-	m:PivotTo(cf * CFrame.new(0, 3, 0))
-	if opts.hat then
+	if cfg then
+		m:ScaleTo(scaleH)
+	end
+	m:PivotTo(cf * CFrame.new(0, 3 * scaleH, 0))
+	if not cfg and opts.hat then
 		attach(m, head, Vector3.new(1.4, 0.5, 1.4), opts.hat, CFrame.new(0, 0.65, 0)) -- simple cap
 		attach(m, head, Vector3.new(1.4, 0.15, 0.7), opts.hat, CFrame.new(0, 0.5, -0.9))
 	end
-	if opts.mustache then
+	if not cfg and opts.mustache then
 		attach(m, head, Vector3.new(0.8, 0.18, 0.2), Color3.fromRGB(25, 20, 20), CFrame.new(0, -0.2, -0.62))
 	end
 	m.Parent = workspace
 	local hrp = m.HumanoidRootPart
-	hrp.Anchored = true -- idle NPCs stand still; they unanchor while walking
+	hrp.Anchored = true -- NPCs are moved by tweens (no physics), so they stay cheap
+	Util.npcs[m] = true
 	Util.setMoving(m, false)
 	return m
 end
@@ -277,39 +325,70 @@ function Util.walkNpc(model, hum, cf, seconds)
 			ev:Fire()
 			return
 		end
-		hrp.Anchored = false
-		pcall(function()
-			hrp:SetNetworkOwner(nil)
-		end)
-		local target = cf.Position
-		local here = hrp.Position
-		local d = (Vector3.new(target.X, 0, target.Z) - Vector3.new(here.X, 0, here.Z)).Magnitude
-		hum.WalkSpeed = math.clamp(d / math.max(seconds, 0.1), 4, 22)
-		Util.setMoving(model, true)
-		hum:MoveTo(Vector3.new(target.X, here.Y, target.Z))
-		local done = false
-		local conn = hum.MoveToFinished:Connect(function()
-			done = true
-		end)
-		local t0 = os.clock()
-		while not done and os.clock() - t0 < seconds + 4 and model.Parent do
-			task.wait(0.1)
-		end
-		conn:Disconnect()
-		if model.Parent then
+		local here = model:GetPivot().Position
+		local target = Vector3.new(cf.Position.X, here.Y, cf.Position.Z)
+		local flat = target - here
+		if flat.Magnitude > 1 then
+			model:PivotTo(CFrame.lookAt(here, here + Vector3.new(flat.X, 0, flat.Z)))
+			Util.setMoving(model, true)
+			local cv = Instance.new("CFrameValue")
+			cv.Value = model:GetPivot()
+			cv.Changed:Connect(function(v)
+				model:PivotTo(v)
+			end)
+			local tw = TweenService:Create(cv, TweenInfo.new(math.max(seconds, 0.1), Enum.EasingStyle.Linear), { Value = CFrame.lookAt(target, target + Vector3.new(flat.X, 0, flat.Z)) })
+			tw:Play()
+			tw.Completed:Wait()
+			cv:Destroy()
 			Util.setMoving(model, false)
-			local p = hrp.Position
+		end
+		if model.Parent then
 			local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
 			if look.Magnitude > 0.01 then
+				local p = model:GetPivot().Position
 				model:PivotTo(CFrame.lookAt(p, p + look))
 			end
-			hrp.AssemblyLinearVelocity = Vector3.zero
-			hrp.Anchored = true
 		end
 		ev:Fire()
 	end)
 	return result
 end
+
+-- Animations only run for NPCs near a player (keeps hundreds of NPCs cheap)
+Util.npcs = {}
+task.spawn(function()
+	while true do
+		task.wait(2)
+		local positions = {}
+		for _, p in Players:GetPlayers() do
+			local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				table.insert(positions, hrp.Position)
+			end
+		end
+		for model in Util.npcs do
+			if not model.Parent then
+				Util.npcs[model] = nil
+			else
+				local pos = model:GetPivot().Position
+				local near = false
+				for _, pp in positions do
+					if (pp - pos).Magnitude < 130 then
+						near = true
+						break
+					end
+				end
+				local t = tracks[model]
+				if t and not near then
+					if t.idle then t.idle:Stop() end
+					if t.walk then t.walk:Stop() end
+				elseif t and near and t.idle and not (t.walk and t.walk.IsPlaying) and not t.idle.IsPlaying then
+					t.idle:Play()
+				end
+			end
+		end
+	end
+end)
 
 -- Chimney / cooking smoke (visual only)
 function Util.smoke(part, size, opacity, color)
