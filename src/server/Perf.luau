@@ -39,6 +39,33 @@ function Perf.init()
 end
 
 function Perf.optimize(map)
+	-- 1) fuse touching identical blocks, drop duplicates/specks (before the per-part tuning below)
+	local okM, m = pcall(function()
+		return require(script.Parent.PerfMerge).run(map.world)
+	end)
+	if okM then
+		print(string.format("[Perf] merge: %d block candidates, %d parts fused away, %d specks removed, %d invisible decor removed", m.candidates, m.merged, m.tiny, m.invisible))
+	else
+		warn("[Perf] merge failed: " .. tostring(m))
+	end
+	-- 2) lights: no per-light shadows (Future lighting charges for every shadow-casting light); particles thinned
+	local lights, emitters = 0, 0
+	for _, d in map.world:GetDescendants() do
+		if d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
+			if d.Shadows then
+				d.Shadows = false
+				lights += 1
+			end
+			if d.Range > 24 then
+				d.Range = 24
+			end
+		elseif d:IsA("ParticleEmitter") and not d:GetAttribute("PerfDone") then
+			d.Rate = math.max(1, math.floor(d.Rate * 0.6))
+			d:SetAttribute("PerfDone", true)
+			emitters += 1
+		end
+	end
+	print(string.format("[Perf] %d light shadows off, %d particle emitters thinned to 60%%", lights, emitters))
 	local stats = { parts = 0, shadowsOff = 0, queryOff = 0, cheapMat = 0, meshLow = 0, removed = 0, lod = 0 }
 	local world = map.world
 	local rw = Extras.RIVER_W / 2 + 34
@@ -72,9 +99,7 @@ function Perf.optimize(map)
 						stats.cheapMat += 1
 					end
 					if d:IsA("MeshPart") then
-						if not d.CanCollide then
-							d.CollisionFidelity = Enum.CollisionFidelity.Box
-						end
+						-- CollisionFidelity is not writable from scripts (that crashed this whole pass before); set it in Studio instead
 						stats.meshLow += 1
 					end
 				end
@@ -82,6 +107,10 @@ function Perf.optimize(map)
 		elseif d:IsA("Model") and d.Parent == world:FindFirstChild("Neighborhood") or d:IsA("Model") and d.Parent and d.Parent.Name == "Neighborhood" then
 			pcall(function()
 				d.LevelOfDetail = Enum.ModelLevelOfDetail.Automatic
+				-- whole buildings stream in/out as one unit, only when a player gets near (render distance unchanged)
+				if d.ModelStreamingMode == Enum.ModelStreamingMode.Default then
+					d.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				end
 				stats.lod += 1
 			end)
 		end
