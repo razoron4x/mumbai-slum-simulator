@@ -5,7 +5,9 @@
 local Players = game:GetService("Players")
 local Util = require(script.Parent.Util)
 
+local CollectionService = game:GetService("CollectionService")
 local Shacks = {}
+local cornerCounts = { CornerBeggar = 0, CornerThug = 0, CornerCop = 0 }
 Shacks.addRect = function() end
 local C = Color3.fromRGB
 
@@ -291,7 +293,44 @@ KINDS.container = function(P, rng)
 	return w, d, h, 0.4
 end
 
-local FACE_KINDS = { "pallet", "pallet", "tin", "tin", "tin", "stilt", "stilt", "tall", "tall", "container" }
+KINDS.stack = function(P, rng)
+	-- multi-storey cramped stack: every upper floor juts out over the alley, with posts, ladder and balconies
+	local w, d = rng:NextNumber(7, 10), rng:NextNumber(7, 9.5)
+	local floors = rng:NextInteger(3, 5)
+	local fh = rng:NextNumber(5.4, 6.2)
+	local doorX = rng:NextNumber(-w / 4, w / 4)
+	P({ Size = Vector3.new(w, 0.4, d), Color = C(70, 62, 54), Material = Enum.Material.WoodPlanks }, CFrame.new(0, 0.2, 0))
+	room(P, rng, w, d, fh, rng:NextNumber() < 0.5 and "plank" or "tin", pick(rng, TINS), doorX, 3)
+	local y = fh
+	local jutTotal = 0
+	for f = 2, floors do
+		local jut = rng:NextNumber(0.9, 2.2)
+		jutTotal += jut
+		local sw, sd = w + rng:NextNumber(0, 1.6), d + jut
+		local col = rng:NextNumber() < 0.5 and pick(rng, PLANKS) or pick(rng, TINS)
+		local mat = col == nil and Enum.Material.WoodPlanks or (rng:NextNumber() < 0.5 and Enum.Material.WoodPlanks or Enum.Material.CorrodedMetal)
+		P({ Name = "Storey", Size = Vector3.new(sw, fh, sd), Color = col, Material = mat, variant = mat == Enum.Material.WoodPlanks and "RottenWood" or "RustMetal" }, CFrame.new(rng:NextNumber(-0.6, 0.6), y + fh / 2, -jut / 2) * CFrame.Angles(0, 0, rng:NextNumber(-0.035, 0.035)))
+		-- balcony plank with a rope rail, window glow, hanging laundry
+		P({ Size = Vector3.new(sw * 0.7, 0.3, 1.8), Color = pick(rng, PLANKS), Material = Enum.Material.WoodPlanks }, CFrame.new(rng:NextNumber(-1, 1), y + 0.15, -d / 2 - jut - 0.9))
+		P({ Size = Vector3.new(sw * 0.7, 0.08, 0.08), Color = C(200, 190, 160), Material = Enum.Material.Fabric, CanCollide = false }, CFrame.new(0, y + 1.3, -d / 2 - jut - 1.7))
+		P({ Size = Vector3.new(1.7, 2, 0.15), Color = rng:NextNumber() < 0.6 and C(255, 200, 110) or C(26, 28, 32), Material = Enum.Material.Neon, CanCollide = false }, CFrame.new(rng:NextNumber(-sw / 4, sw / 4), y + fh * 0.55, -d / 2 - jut - 0.05))
+		if rng:NextNumber() < 0.6 then
+			P({ Size = Vector3.new(1.3, 2.6, 0.1), Color = pick(rng, TARPS), Material = Enum.Material.Fabric, CanCollide = false }, CFrame.new(rng:NextNumber(-sw / 3, sw / 3), y + 2, -d / 2 - jut - 1.6))
+		end
+		-- raking brace under the overhang
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3.2, 0.35, 0.35), Color = pick(rng, BRANCH), Material = Enum.Material.Wood, CanCollide = false }, CFrame.new(sw / 3, y - 0.9, -d / 2 - jut / 2) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(0, 0, math.rad(-35)))
+		y += fh
+	end
+	-- stilt posts holding up the leaning front
+	for _, sx in { -1, 1 } do
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(fh + 0.4, 0.5, 0.5), Color = pick(rng, BRANCH), Material = Enum.Material.Wood }, CFrame.new(sx * (w / 2 - 0.4), (fh + 0.4) / 2, -d / 2 - 0.9) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	roof(P, rng, w, d + jutTotal, y, "tin")
+	-- (a climbable ladder up the side wall is added by build())
+	return w, d + jutTotal, y, 0.4, nil, w / 2 + 1.3
+end
+
+local FACE_KINDS = { "pallet", "tin", "tin", "stilt", "tall", "stack", "stack", "stack", "stack", "container" }
 local ACTIVITIES = { "cook", "tv", "sleep", "sit", "cook", "tv" }
 
 function Shacks.tent(folder, rng, x, z)
@@ -329,7 +368,17 @@ function Shacks.build(folder, rng, x, z, kind)
 		props.CFrame = cf * lcf
 		return Util.part(props, folder)
 	end
-	local w, d, h, floorY, shift = KINDS[kind](P, rng)
+	local w, d, h, floorY, shift, ladderX = KINDS[kind](P, rng)
+	if ladderX then
+		local ladder = Instance.new("TrussPart")
+		ladder.Name = "Ladder"
+		ladder.Anchored = true
+		ladder.Size = Vector3.new(2, h, 2)
+		ladder.Color = C(120, 92, 60)
+		ladder.Material = Enum.Material.Wood
+		ladder.CFrame = cf * CFrame.new(ladderX, h / 2, 0)
+		ladder.Parent = folder
+	end
 	-- interior (skip containers' second storey etc: furnishing is ground floor of the main room)
 	local activity = ACTIVITIES[rng:NextInteger(1, #ACTIVITIES)]
 	local lifted = floorY > 1
@@ -341,6 +390,33 @@ function Shacks.build(folder, rng, x, z, kind)
 	local roomCenter = cf * CFrame.new(0, lifted and floorY or 0, 0)
 	table.insert(queue, { cf = roomCenter, kind = kind, activity = activity, role = "citizen", pos = pos, w = rw, d = rd })
 	Shacks.addRect(x, z + (shift or 0), w + 1, d + 1)
+	-- corner encounter marker (invisible, tagged) at the front-left corner of some buildings
+	local roll = rng:NextNumber()
+	if roll < 0.2 then
+		local tag
+		local r2 = rng:NextNumber()
+		if r2 < 0.55 and cornerCounts.CornerBeggar < 45 then
+			tag = "CornerBeggar"
+		elseif r2 < 0.8 and cornerCounts.CornerThug < 16 then
+			tag = "CornerThug"
+		elseif cornerCounts.CornerCop < 12 then
+			tag = "CornerCop"
+		end
+		if tag then
+			cornerCounts[tag] += 1
+			local marker = Instance.new("Part")
+			marker.Name = tag
+			marker.Size = Vector3.new(1, 1, 1)
+			marker.Transparency = 1
+			marker.CanCollide = false
+			marker.CanQuery = false
+			marker.Anchored = true
+			marker.CFrame = cf * CFrame.new(-w / 2 - 1.2, 0.5, -d / 2 - 1.6) * CFrame.Angles(0, math.rad(rng:NextNumber(-30, 30)), 0)
+			marker:SetAttribute("Facing", (cf * CFrame.new(0, 0, -20)).Position) -- look out into the alley
+			marker.Parent = folder
+			CollectionService:AddTag(marker, tag)
+		end
+	end
 	return w, d
 end
 

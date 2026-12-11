@@ -55,8 +55,37 @@ local function zonePoint(zone)
 end
 
 -- ===== walkers =====
+-- Pick a zone weighted by its length (so long lanes get proportionally more people) and give each walker a
+-- personal 45-stud stretch of it, so the crowd is spread evenly instead of clumped in a few spots.
+local function spreadZone()
+	local total = 0
+	for _, z in ZONES do
+		total += math.max(z.x2 - z.x1, z.z2 - z.z1, 8)
+	end
+	local r = math.random() * total
+	local chosen = ZONES[1]
+	for _, z in ZONES do
+		r -= math.max(z.x2 - z.x1, z.z2 - z.z1, 8)
+		if r <= 0 then
+			chosen = z
+			break
+		end
+	end
+	local win = 45
+	local zz = { x1 = chosen.x1, x2 = chosen.x2, z1 = chosen.z1, z2 = chosen.z2 }
+	if zz.x2 - zz.x1 > win then
+		local c = math.random(zz.x1, zz.x2 - win)
+		zz.x1, zz.x2 = c, c + win
+	end
+	if zz.z2 - zz.z1 > win then
+		local c = math.random(zz.z1, zz.z2 - win)
+		zz.z1, zz.z2 = c, c + win
+	end
+	return zz
+end
+
 local function walker()
-	local zone = ZONES[math.random(#ZONES)]
+	local zone = spreadZone()
 	local pos = zonePoint(zone)
 	local npc = Util.person(CFrame.new(pos), { name = "Walker", role = "citizen" })
 	task.spawn(function()
@@ -421,7 +450,7 @@ function Crowds.init(map, Combat, Plots)
 	end)
 	task.spawn(function()
 		for _ = 1, Config.BEGGARS or 10 do
-			beggar(zonePoint())
+			beggar(zonePoint(spreadZone()))
 			task.wait(0.1)
 		end
 		for _ = 1, 6 do

@@ -323,6 +323,97 @@ local function trimShadows(root)
 	end
 end
 
+-- ===== a more believable river: murky depth, mud bed, foam edges, reeds, rocks and slow-flowing scum =====
+local function riverLook(map)
+	local rng = Random.new(7070)
+	local gr = map.world:FindFirstChild("GoodsRiver")
+	if not gr then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "RiverDetail"
+	folder.Parent = map.world
+	local murks = { C(58, 66, 42), C(66, 62, 40), C(52, 60, 48), C(72, 66, 44) }
+	local n = 0
+	for _, d in gr:GetChildren() do
+		if d.Name == "Water" and d:IsA("BasePart") then
+			d.Color = murks[rng:NextInteger(1, #murks)]
+			d.Transparency = 0.22
+			d.Reflectance = 0.12
+			n += 1
+			-- dark bed underneath so the water reads as deep and murky
+			Util.part({ Name = "RiverBed", Size = Vector3.new(d.Size.X + 3, 0.6, d.Size.Z), Color = C(34, 28, 20), Material = Enum.Material.Mud, CanCollide = false, CFrame = d.CFrame * CFrame.new(0, -1.6, 0) }, folder)
+			if n % 2 == 0 then
+				for _, side in { -1, 1 } do
+					-- foam scum hugging each bank
+					Util.part({ Name = "Foam", Size = Vector3.new(1.4, 0.06, d.Size.Z * rng:NextNumber(0.5, 0.9)), Color = C(200, 202, 190), Material = Enum.Material.SmoothPlastic, Transparency = 0.45, CanCollide = false, CFrame = d.CFrame * CFrame.new(side * (d.Size.X / 2 - 1.2), 0.55, rng:NextNumber(-3, 3)) }, folder)
+				end
+			end
+			if n % 3 == 0 then
+				for _, side in { -1, 1 } do
+					local bx = side * (d.Size.X / 2 + rng:NextNumber(1.5, 4.5))
+					-- rocks, snagged rubbish and reed tufts on the muddy banks
+					for _ = 1, rng:NextInteger(1, 3) do
+						local sz = rng:NextNumber(1, 3)
+						Util.part({ Name = "BankRock", Shape = Enum.PartType.Ball, Size = Vector3.new(sz * 1.3, sz * 0.8, sz), Color = C(88, 84, 78), Material = Enum.Material.Slate, CFrame = d.CFrame * CFrame.new(bx + rng:NextNumber(-1, 1), 0.5, rng:NextNumber(-d.Size.Z / 2, d.Size.Z / 2)) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0) }, folder)
+					end
+					for _ = 1, rng:NextInteger(0, 2) do
+						local def = TRASH[rng:NextInteger(1, #TRASH)](rng)
+						def.CanCollide = false
+						def.CFrame = d.CFrame * CFrame.new(bx + rng:NextNumber(-1.5, 1.5), 0.6, rng:NextNumber(-d.Size.Z / 2, d.Size.Z / 2)) * CFrame.Angles(0, rng:NextNumber(0, 6), (def.Shape == Enum.PartType.Cylinder) and math.rad(90) or 0)
+						Util.part(def, folder)
+					end
+					if rng:NextNumber() < 0.6 then
+						local cx, cz = bx, rng:NextNumber(-d.Size.Z / 2, d.Size.Z / 2)
+						for _ = 1, rng:NextInteger(4, 8) do
+							local h = rng:NextNumber(3, 5.5)
+							Util.part({ Name = "Reed", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 0.15, 0.15), Color = C(96, 112, 54), Material = Enum.Material.Grass, CanCollide = false, CastShadow = false, CFrame = d.CFrame * CFrame.new(cx + rng:NextNumber(-1.2, 1.2), h / 2, cz + rng:NextNumber(-1.2, 1.2)) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), 0, math.rad(90) + rng:NextNumber(-0.25, 0.25)) }, folder)
+						end
+					end
+				end
+			end
+			if n % 20 == 0 then
+				task.wait()
+			end
+		end
+	end
+	-- slow-moving scum, foam and oil flowing downstream (about 36 parts, moved gently on the server)
+	local pts = Extras.riverPath()
+	local cum = { 0 }
+	for i = 2, #pts do
+		cum[i] = cum[i - 1] + (pts[i] - pts[i - 1]).Magnitude
+	end
+	local total = cum[#pts]
+	local function pathAt(sv)
+		sv = sv % total
+		for i = 2, #pts do
+			if cum[i] >= sv then
+				local t = (sv - cum[i - 1]) / math.max(cum[i] - cum[i - 1], 0.001)
+				return pts[i - 1]:Lerp(pts[i], t), (pts[i] - pts[i - 1]).Unit
+			end
+		end
+		return pts[#pts], Vector3.new(0, 0, -1)
+	end
+	local flow = {}
+	local cols = { C(214, 216, 200), C(120, 100, 150), C(90, 90, 70), C(206, 190, 150) }
+	for _ = 1, 36 do
+		local part = Util.part({ Name = "Scum", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.08, rng:NextNumber(2, 6), rng:NextNumber(2, 5)), Color = cols[rng:NextInteger(1, #cols)], Material = Enum.Material.SmoothPlastic, Transparency = 0.5, CanCollide = false, CastShadow = false }, folder)
+		table.insert(flow, { part = part, s = rng:NextNumber(0, total), off = rng:NextNumber(-8, 8), v = rng:NextNumber(1.2, 2.6) })
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			for _, f in flow do
+				f.s += f.v * 0.15
+				local pos, tan = pathAt(f.s)
+				local side = Vector3.new(-tan.Z, 0, tan.X)
+				local wp = pos + side * f.off
+				f.part.CFrame = CFrame.new(wp.X, 0.4, wp.Z) * CFrame.Angles(0, 0, math.rad(90))
+			end
+		end
+	end)
+end
+
 function WorldPass.init(map)
 	task.spawn(function()
 		local hood = map.world:FindFirstChild("Neighborhood")
@@ -342,6 +433,7 @@ function WorldPass.init(map)
 		end)
 		step("shadows", trimShadows, map.world)
 		step("poles", poles, map)
+		step("riverLook", riverLook, map)
 		step("river", river, map)
 		step("litter", litterUp, map)
 	end)

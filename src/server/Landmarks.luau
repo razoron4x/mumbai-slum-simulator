@@ -202,6 +202,107 @@ local function callTower(parent, rng, x, z)
 	Neighborhood.addRect(x, z, w + 2, d + 2)
 end
 
+
+-- ===== the spawn Haveli: a rundown, tallish Mumbai building wrapped around the spawn courtyard =====
+local PAINTS = { C(176, 150, 120), C(150, 120, 96), C(160, 140, 112), C(130, 112, 96), C(150, 106, 86), C(120, 126, 118) }
+
+local function haveli(parent, rng)
+	local model = Instance.new("Model")
+	model.Name = "ChowkHaveli"
+	model.Parent = parent
+	local IN, OUT = 12, 22 -- courtyard half-size and building outer half-size
+	local floors, fh = 4, 6.2
+	local function P(props, cf)
+		props.CFrame = cf
+		return Util.part(props, model)
+	end
+	-- four wings, each defined in a local frame facing the courtyard (local -Z points at the centre)
+	for w = 0, 3 do
+		local base = CFrame.Angles(0, w * math.pi / 2, 0) * CFrame.new(0, 0, OUT - (OUT - IN) / 2) -- wing centre (south = +Z at w=0)
+		local len = (w % 2 == 0) and OUT * 2 or IN * 2 -- N/S wings full width; E/W wings fit between them
+		local depth = OUT - IN
+		local function L(x, y, z) return base * CFrame.new(x, y, z) end
+		local paint = PAINTS[rng:NextInteger(1, #PAINTS)]
+		-- ground floor: open arcade (columns), so everyone can walk straight through to the plaza
+		local cols = math.floor(len / 5)
+		for ci = 0, cols do
+			for _, cz in { -depth / 2 + 0.7, depth / 2 - 0.7 } do
+				P({ Name = "Column", Size = Vector3.new(1.4, fh, 1.4), Color = C(150, 140, 125), Material = Enum.Material.Concrete, variant = "MoldyConcrete" }, L(-len / 2 + ci * (len / cols), fh / 2, cz))
+			end
+		end
+		-- back wall of the arcade with doorways cut by gaps (solid segments only)
+		for k = 0, 3 do
+			if rng:NextNumber() < 0.6 then
+				P({ Size = Vector3.new(len / 5, fh - 1.4, 0.8), Color = paint, Material = Enum.Material.Concrete }, L(-len / 2 + (k + 0.5) * (len / 4), (fh - 1.4) / 2, depth / 2 - 0.4))
+			end
+		end
+		P({ Size = Vector3.new(len, 0.7, depth), Color = C(96, 90, 82), Material = Enum.Material.Concrete }, L(0, fh + 0.35, 0)) -- ceiling slab
+		-- upper storeys: solid, each jutting 1.2 studs further into the courtyard (overhang) and out to the street
+		for f = 2, floors do
+			local y = fh * (f - 1) + 0.7
+			local jut = (f - 1) * 0.9
+			local sd = depth + jut * 1.3
+			local col = (f % 2 == 0) and paint or PAINTS[rng:NextInteger(1, #PAINTS)]
+			P({ Name = "Storey", Size = Vector3.new(len - rng:NextNumber(0, 1), fh - 0.7, sd), Color = col, Material = Enum.Material.Concrete, variant = "MoldyConcrete" }, L(0, y + (fh - 0.7) / 2, -jut * 0.65 + 0))
+			-- inward balcony slab with railing, some missing chunks
+			local bx = -len / 2
+			while bx < len / 2 - 4 do
+				local bw = rng:NextNumber(3.5, 6)
+				if rng:NextNumber() < 0.78 then
+					P({ Size = Vector3.new(bw, 0.35, 2.4), Color = C(110, 104, 96), Material = Enum.Material.Concrete }, L(bx + bw / 2, y + 0.2, -depth / 2 - jut * 1.3 - 1.2))
+					P({ Size = Vector3.new(bw, 1.4, 0.15), Color = C(60, 56, 52), Material = Enum.Material.Metal, Transparency = 0.2, CanCollide = false }, L(bx + bw / 2, y + 1, -depth / 2 - jut * 1.3 - 2.3))
+				end
+				-- windows: dark, boarded or lit
+				local wc = rng:NextNumber()
+				P({ Size = Vector3.new(1.8, 2.4, 0.2), Color = wc < 0.55 and C(26, 28, 32) or wc < 0.8 and C(140, 104, 66) or C(255, 205, 120), Material = wc < 0.8 and Enum.Material.Glass or Enum.Material.Neon, CanCollide = false }, L(bx + bw / 2, y + 3.4, -depth / 2 - jut * 1.3 - 0.15))
+				if rng:NextNumber() < 0.25 then
+					P({ Size = Vector3.new(1.6, 1.2, 1.1), Color = C(205, 205, 198), Material = Enum.Material.SmoothPlastic, CanCollide = false }, L(bx + bw / 2 + 1.6, y + 2, -depth / 2 - jut * 1.3 - 0.7)) -- window AC box
+				end
+				bx += bw + 0.6
+			end
+			-- grime streaks under every storey
+			P({ Size = Vector3.new(len, 0.8, 0.1), Color = C(46, 42, 38), Material = Enum.Material.SmoothPlastic, Transparency = 0.45, CanCollide = false }, L(0, y + 0.5, -depth / 2 - jut * 1.3 - 0.06))
+		end
+		-- roofs: only some wings are covered, and those with holes (the rest is open sky, tanks and tarps)
+		local top = fh * floors + 0.7
+		local covered = (w == 0 or w == 3)
+		for k = 0, 5 do
+			if covered and rng:NextNumber() < 0.7 or (not covered and rng:NextNumber() < 0.2) then
+				P({ Name = "Roof", Size = Vector3.new(len / 6 - 0.2, 0.4, depth + 1.8), Color = (k % 2 == 0) and C(120, 74, 56) or C(88, 94, 102), Material = Enum.Material.CorrodedMetal, variant = "RustMetal" }, L(-len / 2 + (k + 0.5) * (len / 6), top + 0.3, -0.6) * CFrame.Angles(rng:NextNumber(-0.04, 0.1), 0, rng:NextNumber(-0.03, 0.03)))
+			end
+		end
+		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(3.4, 3.6, 3.6), Color = C(50, 78, 112), Material = Enum.Material.Metal }, L(rng:NextNumber(-len / 3, len / 3), top + 2.3, depth * 0.2) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+	-- faded sign over the north gate side and bunting-ish laundry cables across the courtyard
+	local sign = P({ Size = Vector3.new(26, 3.2, 0.5), Color = C(60, 44, 36), Material = Enum.Material.WoodPlanks }, CFrame.new(0, 14.5, -IN - 4.4) * CFrame.Angles(0, math.pi, 0))
+	Util.billboard(sign, "CHAI CHOWK HAVELI  (est. 1951, roof pending)", { y = 0, w = 420, h = 54, color = C(255, 226, 160), maxDist = 140 })
+	for i = 1, 7 do
+		local y = 17 + rng:NextNumber(-2, 4)
+		local x0 = -IN - 3
+		local z = rng:NextNumber(-IN + 3, IN - 3)
+		local sag = rng:NextNumber(0.8, 1.8)
+		local mid = Vector3.new(0, y - sag, z)
+		for _, e in { { Vector3.new(x0, y, z), mid }, { mid, Vector3.new(-x0, y, z) } } do
+			local len = (e[2] - e[1]).Magnitude
+			P({ Name = "Cable", Size = Vector3.new(0.12, 0.12, len), Color = C(16, 16, 18), Material = Enum.Material.SmoothPlastic, CanCollide = false }, CFrame.lookAt((e[1] + e[2]) / 2, e[2]))
+		end
+		if i % 2 == 0 then
+			for k = -4, 4 do
+				if rng:NextNumber() < 0.7 then
+					local cols = { C(220, 90, 130), C(240, 200, 60), C(80, 160, 220), C(235, 235, 230), C(80, 180, 120) }
+					P({ Size = Vector3.new(rng:NextNumber(1, 1.6), rng:NextNumber(2, 3.2), 0.1), Color = cols[rng:NextInteger(1, #cols)], Material = Enum.Material.Fabric, CanCollide = false }, CFrame.new(k * 2.2, y - sag - 1.3, z))
+				end
+			end
+		end
+	end
+	-- patchy tin and tarp canopy hanging over parts of the courtyard (not a full roof)
+	for _ = 1, 5 do
+		P({ Name = "Canopy", Size = Vector3.new(rng:NextNumber(6, 10), 0.25, rng:NextNumber(5, 8)), Color = rng:NextNumber() < 0.5 and C(140, 84, 60) or C(48, 84, 150), Material = rng:NextNumber() < 0.5 and Enum.Material.CorrodedMetal or Enum.Material.Fabric, CanCollide = false }, CFrame.new(rng:NextNumber(-IN + 3, IN - 3), 25 + rng:NextNumber(-1, 1.5), rng:NextNumber(-IN + 3, IN - 3)) * CFrame.Angles(rng:NextNumber(-0.15, 0.15), rng:NextNumber(0, 3), rng:NextNumber(-0.15, 0.15)))
+	end
+	Neighborhood.addRect(0, 0, OUT * 2 + 4, OUT * 2 + 4)
+	return model
+end
+
 function Landmarks.init(map)
 	local rng = Random.new(909)
 	local folder = Instance.new("Folder")
@@ -214,6 +315,8 @@ function Landmarks.init(map)
 			warn("[Landmarks] " .. tostring(err))
 		end
 	end
+
+	guarded(haveli, folder, rng)
 
 	-- 1 grand temple, 3 small shrines
 	local x, z = findSpot(rng, 24, 90, 220)
