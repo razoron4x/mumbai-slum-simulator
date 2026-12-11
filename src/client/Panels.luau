@@ -524,10 +524,22 @@ end)
 -- ===== AQI meter (information only) =====
 local aqiLabel = label(gui, { Size = UDim2.fromOffset(210, 18), Position = UDim2.fromOffset(10, 86), BackgroundColor3 = C(30, 25, 20), BackgroundTransparency = 0.25, Text = "💨 AQI ...", TextScaled = false, TextSize = 12 })
 corner(aqiLabel, 8)
-R.AQI.OnClientEvent:Connect(function(v, name)
-	aqiLabel.Text = ("💨 AQI %d · %s"):format(v, name)
+local lastAqi, lastAqiName = 150, ""
+local function showAqi()
+	if lp:GetAttribute("Indoors") then
+		aqiLabel.Text = ("🏠 Indoors · AQI %d outside · safe"):format(lastAqi)
+		aqiLabel.TextColor3 = C(130, 255, 160)
+		return
+	end
+	local v = lastAqi
+	aqiLabel.Text = ("💨 AQI %d · %s"):format(v, lastAqiName)
 	aqiLabel.TextColor3 = v < 150 and C(255, 235, 120) or v < 250 and C(255, 170, 70) or v < 350 and C(255, 100, 90) or C(200, 90, 200)
+end
+R.AQI.OnClientEvent:Connect(function(v, name)
+	lastAqi, lastAqiName = v, name
+	showAqi()
 end)
+lp:GetAttributeChangedSignal("Indoors"):Connect(showAqi)
 
 -- ===== Story pointer: a floating marker above the target with the distance =====
 local pointerPart, pointerGui, pointerText

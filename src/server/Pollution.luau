@@ -47,6 +47,37 @@ function Pollution.tierAt(pos)
 	return "normal"
 end
 
+-- Indoors = a part tagged "Indoor" contains you, or you are under a roof within 30 studs with solid
+-- cover on at least 3 of 4 sides within 12 studs (rooms, shacks, Kowloon-style enclosed hallways).
+local DIRS = { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) }
+local function isIndoors(char, hrp)
+	local pos = hrp.Position
+	for _, part in CollectionService:GetTagged("Indoor") do
+		if part:IsA("BasePart") then
+			local rel = part.CFrame:PointToObjectSpace(pos)
+			local h = part.Size / 2
+			if math.abs(rel.X) <= h.X and math.abs(rel.Y) <= h.Y and math.abs(rel.Z) <= h.Z then
+				return true
+			end
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { char }
+	local from = pos + Vector3.new(0, 1.5, 0)
+	local roof = workspace:Raycast(from, Vector3.new(0, 30, 0), params)
+	if not roof or roof.Instance.Transparency >= 0.9 then
+		return false
+	end
+	local walls = 0
+	for _, d in DIRS do
+		if workspace:Raycast(from, d * 12, params) then
+			walls += 1
+		end
+	end
+	return walls >= 3
+end
+
 function Pollution.tierOf(player)
 	return Pollution.zone[player] or "normal"
 end
@@ -61,11 +92,20 @@ function Pollution.init()
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
 				if hrp and hum and hum.Health > 0 then
 					local tier = Pollution.tierAt(hrp.Position)
-					if Pollution.zone[pl] ~= tier then
-						Pollution.zone[pl] = tier
-						R.Zone:FireClient(pl, tier, Config.ZONE_NAMES[tier])
+					local indoors = tier ~= "normal" and isIndoors(char, hrp)
+					if pl:GetAttribute("Indoors") ~= indoors then
+						pl:SetAttribute("Indoors", indoors) -- the AQI meter reads this
 					end
-					local secs = Config.POISON_SECS[tier]
+					if Pollution.zone[pl] ~= tier or pl:GetAttribute("ZoneIn") ~= indoors then
+						pl:SetAttribute("ZoneIn", indoors)
+						Pollution.zone[pl] = tier -- raw tier still drives rarer loot
+						if indoors then
+							R.Zone:FireClient(pl, "normal", "🏠 Indoors: filtered air, safe to rest")
+						else
+							R.Zone:FireClient(pl, tier, Config.ZONE_NAMES[tier])
+						end
+					end
+					local secs = not indoors and Config.POISON_SECS[tier] or nil
 					if secs then
 						-- lock health to a falling line so natural regen cannot cancel the poison
 						local cur = math.min(tracked[pl] or hum.Health, hum.Health)
