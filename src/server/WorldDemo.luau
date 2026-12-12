@@ -22,7 +22,7 @@ local function cam(player, focus, secs, radius, height)
 	WR.Cine:FireClient(player, "demoCam", focus, secs or 10, radius or 22, height or 7)
 end
 
-WorldDemo.list = "train | express | monsoon | night | day | smog | heat | scooter [id] | pickpocket | fish | lottery | rush | beach | artisans | secret | gala [1-4] | flashback | influencer | voice | catch | items"
+WorldDemo.list = "train | express | monsoon | night | day | smog | heat | scooter [id] | pickpocket | fish | lottery | rush | beach | artisans | secret | gala [1-4] | flashback | influencer | memes | voice | catch | items"
 
 function WorldDemo.run(player, what, args)
 	local M = WorldDemo.mods
@@ -98,6 +98,11 @@ function WorldDemo.run(player, what, args)
 		M.story.demoFlash(player)
 	elseif what == "influencer" then
 		M.story.demoInfluencer(player)
+	elseif what == "memes" then
+		local p = M.memes and M.memes.demo(player)
+		if p then
+			cam(player, p, 10, 18, 6)
+		end
 	elseif what == "voice" then
 		WR.Voice:FireClient(player, "demo")
 	elseif what == "catch" then

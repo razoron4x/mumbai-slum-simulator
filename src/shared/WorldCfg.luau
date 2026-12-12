@@ -64,9 +64,10 @@ WorldCfg.Voice = {
 	oops = { "Arre yaar!", "Kya kar diya tune!", "Mera chai!" },
 	boss = { "Chalo chalo, jaldi karo!", "Dhoom macha dengey!", "Apun hi hai boss!" },
 	influencer = { "Guys, smash that like button!", "No filter, no filter, okay a little filter.", "Hey Mumbai Blocks fam!", "This is so aesthetic, na?" },
+	meme = { "Aura +9999, bhai.", "Sigma, but make it chai.", "No thoughts, only vibes.", "Skibidi... samosa?" },
 	train = { "Aage badho, aage badho!", "Chai chai chai, train wali chai!", "Seat milegi? Sapna hai!", "Dekh ke chalo, platform ke bahar!" },
 }
-WorldCfg.Stickers = { cheer = "WOW!", shock = "!!", oops = "OOPS", boss = "BOSS", influencer = "LIVE", vendor = "CHAI", train = "ALL ABOARD" }
+WorldCfg.Stickers = { cheer = "WOW!", shock = "!!", oops = "OOPS", boss = "BOSS", influencer = "LIVE", vendor = "CHAI", train = "ALL ABOARD", meme = "SKIBIDI" }
 
 -- 10: vehicles
 WorldCfg.Vehicles = {
