@@ -246,7 +246,7 @@ local function hook(player)
 				if root then
 					root.CFrame = CFrame.lookAt(Vector3.new(0, 4, -40), Vector3.new(0, 2, -120))
 				end
-			elseif what == "pets" or what == "petspin" or what == "season" or what == "shop" or what == "daily" or what == "trade" or what == "gang" or what == "phone" or what == "offline" or what == "throw" or what == "starter" then
+			elseif what == "pets" or what == "petspin" or what == "season" or what == "shop" or what == "daily" or what == "trade" or what == "gang" or what == "phone" or what == "offline" or what == "throw" or what == "starter" or what == "inbox" then
 				-- handled by Live.luau (pets, shop, season, social demos)
 			elseif what == "loading" then
 				R.Demo:FireClient(player, "loading", tonumber(args[3]) or 8)
