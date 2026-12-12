@@ -278,7 +278,7 @@ function LiveUI.hideHud(on)
 		return
 	end
 	for _, g in pg:GetChildren() do
-		if g:IsA("ScreenGui") and g.Name ~= "LiveUI" and g.Name ~= "Loading" then
+		if g:IsA("ScreenGui") and g.Name ~= "LiveUI" and g.Name ~= "Loading" and g.Name ~= "SpinWindow" and g.Name ~= "SpinShow" then
 			if on then
 				if g:GetAttribute("WasEnabled") == nil then
 					g:SetAttribute("WasEnabled", g.Enabled)

@@ -27,9 +27,11 @@ local function build()
 	lay.Padding = UDim.new(0, 6)
 	lay.Parent = sc
 	for _, m in MAILS do
-		Kit.button(sc, m.from .. ": " .. m.subj, UDim2.new(1, -8, 0, 56), "blue", function()
+		local b = Kit.button(sc, "", UDim2.new(1, -8, 0, 64), "blue", function()
 			result.Text = m.reply
 		end)
+		Kit.fit(Kit.text(b, { Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 6), Text = m.from, TextColor3 = C(255, 230, 150), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 }), 20, 12)
+		Kit.fit(Kit.text(b, { Size = UDim2.new(1, -20, 0, 28), Position = UDim2.fromOffset(10, 30), Text = m.subj, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5 }), 22, 11)
 	end
 end
 
