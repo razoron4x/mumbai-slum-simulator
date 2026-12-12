@@ -145,6 +145,9 @@ function State.addItem(player, id, n)
 		return
 	end
 	p.items[id] = (p.items[id] or 0) + (n or 1)
+	if State.onItem then
+		State.onItem(player, id) -- Prefs.luau: collection book
+	end
 	State.push(player)
 end
 

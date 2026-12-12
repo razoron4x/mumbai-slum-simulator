@@ -9,12 +9,12 @@ local Tutorial = {}
 Tutorial.plots = nil -- set by Main
 
 local TEXT = {
-	[1] = "👆 Serve your first customer! Click the glowing prompt on them.",
-	[2] = "📣 \"Bhaiya, scrap pile!\" Run north through the rickshaw gate to the GARBAGE BAGS and open one.",
-	[3] = "💰 Sell it to Pappu the Trader at the end of Bazaar Lane. Haggle for a big payout!",
-	[4] = "🎒 Open another garbage bag. Watch your pockets...",
-	[5] = "🐄 A cricket-ball kid snatched your stuff! Go home and hire the Guard Cow (or buy a padlock).",
-	[6] = "🏆 You're a hustler now! Reach Market Mogul. Beware of thieves, and fling a chappal with F!",
+	[1] = "Serve your first customer. Tap the glowing prompt.",
+	[2] = "Run north to the GARBAGE BAGS and open one.",
+	[3] = "Sell it to Pappu at the end of Bazaar Lane.",
+	[4] = "Open another bag. Watch your pockets...",
+	[5] = "A kid snatched your stuff! Hire the Guard Cow or buy a padlock.",
+	[6] = "You're a hustler now. Reach Market Mogul!",
 }
 
 local function setStep(player, n)

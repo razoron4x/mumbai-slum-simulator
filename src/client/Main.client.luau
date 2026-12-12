@@ -6,6 +6,8 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local R = require(ReplicatedStorage.Shared.Remotes)
 local UI = require(script.Parent.UI)
+local Prefs = require(script.Parent.Prefs)
+local Controls = require(script.Parent.Controls)
 require(script.Parent.Sway).start()
 require(script.Parent.River).start()
 require(script.Parent.Quality).start()
@@ -29,19 +31,12 @@ R.Glowup.OnClientEvent:Connect(function(title)
 	UI.notify("✨ GLOW UP! You are now " .. title, Color3.fromRGB(255, 215, 90))
 end)
 
--- Chappal: F key (or the button). Aims at the mouse; on touch devices aims where the camera looks.
+-- Chappal: F key (or the button). Aims at the mouse; on touch and gamepad it snaps to the nearest enemy in front.
 local function throwChappal(useCameraAim, kind)
-	local target
-	if useCameraAim or (UserInputService.TouchEnabled and not UserInputService.MouseEnabled) then
-		local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
-		if not hrp then
-			return
-		end
-		target = hrp.Position + camera.CFrame.LookVector * 80
-	else
-		target = mouse.Hit.Position
-	end
-	R.ThrowChappal:FireServer(target, kind)
+	R.ThrowChappal:FireServer(Controls.aim(useCameraAim), kind)
+end
+local function strike()
+	R.Melee:FireServer(Controls.aim(false))
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -50,7 +45,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif not processed and input.KeyCode == Enum.KeyCode.G then
 		throwChappal(false, "puri")
 	elseif not processed and input.KeyCode == Enum.KeyCode.Q then
-		R.Melee:FireServer(mouse.Hit.Position)
+		strike()
 	elseif not processed and input.KeyCode == Enum.KeyCode.T then
 		throwChappal(false, "butter")
 	elseif not processed and input.KeyCode == Enum.KeyCode.P then
@@ -59,16 +54,32 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		R.UseAbility:FireServer()
 	end
 end)
-UI.addAction("👊\nQ Strike", function()
-	R.Melee:FireServer(mouse.Hit.Position)
-end, Color3.fromRGB(150, 50, 40))
-UI.addAction("🧘\nMeditate (P)", function()
+Controls.bindPad({
+	[Enum.KeyCode.ButtonX] = function()
+		throwChappal(true, "chappal")
+	end,
+	[Enum.KeyCode.ButtonB] = function()
+		throwChappal(true, "puri")
+	end,
+	[Enum.KeyCode.ButtonR2] = function()
+		throwChappal(true, "butter")
+	end,
+	[Enum.KeyCode.ButtonR1] = strike,
+	[Enum.KeyCode.ButtonY] = function()
+		R.UseAbility:FireServer()
+	end,
+	[Enum.KeyCode.ButtonL2] = function()
+		R.Meditate:FireServer()
+	end,
+})
+UI.addAction("Strike (Q)", strike, Color3.fromRGB(150, 50, 40))
+UI.addAction("Meditate (P)", function()
 	R.Meditate:FireServer()
 end, Color3.fromRGB(190, 110, 30))
-UI.addAction("⚡\n1 Ability", function()
+UI.addAction("1 Ability", function()
 	R.UseAbility:FireServer()
 end, Color3.fromRGB(110, 60, 170))
-UI.addAction("🍗\nT Butter", function()
+UI.addAction("T Butter", function()
 	throwChappal(true, "butter")
 end)
 UI.onPress(UI.chappalButton, function()
@@ -102,7 +113,7 @@ workspace.DescendantAdded:Connect(applyPrompt)
 
 -- Progression UI (inventory vault/skills, spins, dialog, pointer). Loaded last and protected so a UI
 -- error can never take the core controls down with it.
-for _, name in { "Panels", "Minimap", "Vitals", "Sprint", "Phone", "Fighting", "Signs", "DemoFx", "PickupGuard", "Ride", "AuraWear", "Intro" } do
+for _, name in { "Settings", "Guide", "Panels", "Minimap", "Vitals", "Sprint", "Phone", "Fighting", "Signs", "DemoFx", "PickupGuard", "Ride", "AuraWear", "Intro", "AuraUp", "Ambience", "Rain", "HitFlash", "ChaiFx" } do
 	local ok, err = pcall(function()
 		require(script.Parent[name])
 	end)

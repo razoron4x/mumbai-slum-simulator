@@ -246,6 +246,15 @@ local function hook(player)
 						warn("[Showcase] " .. tostring(err))
 					end
 				end)
+			elseif what == "menu" or what == "collection" or what == "guide" or what == "auraup" then
+				-- /demo menu | collection | guide | auraup [tier 1-5]
+				R.Demo:FireClient(player, what, tonumber(args[3]) or 3)
+			elseif what == "rain" then
+				-- /demo rain [seconds]: 0..1 downpour for a while
+				workspace:SetAttribute("Rain", 1)
+				task.delay(tonumber(args[3]) or 25, function()
+					workspace:SetAttribute("Rain", 0)
+				end)
 			elseif what == "loading" then
 				R.Demo:FireClient(player, "loading", tonumber(args[3]) or 8)
 			elseif what == "map" then
@@ -274,7 +283,7 @@ local function hook(player)
 				Pickups.sweep()
 				say(player, string.format("Pickups: checked %d, moved %d, removed %d", Pickups.stats.checked, Pickups.stats.moved, Pickups.stats.removed))
 			else
-				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | air [aura 0-5] | cow [gold] | bazaar | parkour | cloud | loading | map | ride | pickup")
+				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | air [aura 0-5] | cow [gold] | bazaar | menu | collection | guide | auraup [1-5] | rain | parkour | cloud | loading | map | ride | pickup")
 			end
 		elseif cmd == "/help" then
 			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour /demo")

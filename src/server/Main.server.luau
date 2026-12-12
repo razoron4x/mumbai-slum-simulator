@@ -36,6 +36,7 @@ local Corners = require(script.Parent.Corners)
 local Pollution = require(script.Parent.Pollution)
 
 Players.CharacterAutoLoads = false
+require(script.Parent.Prefs).init()
 
 Textures.init()
 local map = Map.build()
