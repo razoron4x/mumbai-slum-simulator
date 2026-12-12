@@ -17,6 +17,7 @@ local pos = { gate = Vector3.new(0, 0, -520), inside = Vector3.new(0, 4, -664), 
 local built = false
 local spotted = {}
 local inGala = {} -- [Player] = true while inside the palace
+local flashBusy = {}
 local seth, sethWatching, sethTurns = nil, false, 0
 
 -- ===== helpers =====
@@ -141,8 +142,8 @@ local function buildGala(folder)
 				dialog(player, "Gala Guest", lines[i])
 				if w and w.gala == 2 then
 					w.galaTalked = w.galaTalked or {}
-					if not w.galaTalked[i] then
-						w.galaTalked[i] = true
+					if not w.galaTalked[tostring(i)] then
+						w.galaTalked[tostring(i)] = true
 						local n = 0
 						for _ in w.galaTalked do
 							n += 1
@@ -546,12 +547,12 @@ local function playFlashback(player)
 	if not w then
 		return
 	end
-	if (w.flashPlaying or 0) > os.clock() then
+	if (flashBusy[player] or 0) > os.clock() then
 		return
 	end
 	local n = (w.flash and #w.flash or 0)
 	local idx = (n % #FLASH) + 1
-	w.flashPlaying = os.clock() + 25
+	flashBusy[player] = os.clock() + 25
 	table.insert(w.flash, idx)
 	local f = FLASH[idx]
 	WR.Cine:FireClient(player, "flashback", f)
@@ -715,10 +716,7 @@ function WStory.demoGala(player, step)
 end
 
 function WStory.demoFlash(player)
-	local w = WLib.data(player)
-	if w then
-		w.flashPlaying = 0
-	end
+	flashBusy[player] = 0
 	playFlashback(player)
 end
 

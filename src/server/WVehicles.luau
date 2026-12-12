@@ -253,6 +253,7 @@ function WVehicles.init()
 				if i <= 3 then
 					local dm, dseat, dlv, dal = build(d, CFrame.new(spot + Vector3.new(-4.4 + (i - 1) * 4.4, 0.4, -0.4)) * CFrame.Angles(0, math.rad(90 + i * 8), 0))
 					dseat.Anchored = true
+					dseat.Disabled = true
 					for _, p in dm:GetDescendants() do
 						if p:IsA("BasePart") then
 							p.Anchored = true

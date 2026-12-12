@@ -324,6 +324,7 @@ local function buildTrain(name, dirX, trackZ, color)
 	al.CFrame = cf.Rotation
 	al.Parent = root
 	t.lv = lv
+	t.al = al
 	-- headboard text
 	local board = carPart(model, root, c0, Vector3.new(0.2, 1.4, 4), C(20, 20, 24), Enum.Material.SmoothPlastic, { CanCollide = false }, CFrame.new((CARS - 1) / 2 * (CAR_LEN + 0.2) + CAR_LEN / 2 + 0.15, FLOOR_TOP + 6, 0))
 	t.board = WLib.sign(board, "LOCAL", Enum.NormalId.Right, C(255, 200, 60), C(20, 20, 24), 36)
@@ -333,6 +334,7 @@ end
 -- ===== driving =====
 local function setX(t, x)
 	t.root.CFrame = CFrame.new(x, FLOOR_TOP - 0.25, t.trackZ) * CFrame.Angles(0, t.dir > 0 and 0 or math.pi, 0)
+	t.al.CFrame = CFrame.Angles(0, t.dir > 0 and 0 or math.pi, 0)
 	t.root.AssemblyLinearVelocity = Vector3.zero
 	t.speed = 0
 	t.lv.VectorVelocity = Vector3.zero

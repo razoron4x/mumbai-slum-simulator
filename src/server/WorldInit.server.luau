@@ -9,9 +9,12 @@ local WLib = require(script.Parent.WLib)
 local Demo = require(script.Parent.WorldDemo)
 
 -- let Main.server finish building the map first
-repeat
+for _ = 1, 90 do
+	if workspace:FindFirstChild("World") and workspace.World:FindFirstChild("GoodsRiver") then
+		break
+	end
 	task.wait(1)
-until workspace:FindFirstChild("World") and workspace.World:FindFirstChild("GoodsRiver")
+end
 task.wait(4)
 
 local Plots = require(script.Parent.Plots)
