@@ -6,6 +6,7 @@ local PetDefs = require(ReplicatedStorage.Shared.PetDefs)
 local LiveUI = require(script.Parent.LiveUI)
 local Kit = require(script.Parent.Kit)
 local UI = require(script.Parent.UI)
+local Assets = require(ReplicatedStorage.Shared.Assets)
 
 local make = Kit.make
 local C = Color3.fromRGB
@@ -16,6 +17,20 @@ local function rewardText(r)
 		return LiveUI.commas(r.amount)
 	end
 	return r.label
+end
+local function rewardIcon(r)
+	if r.kind == "rupees" then
+		return Assets.icon((r.amount or 0) >= 6000 and "product:rupees_m" or "product:rupees_s")
+	elseif r.kind == "spins" then
+		return Assets.icon((r.amount or 0) >= 5 and "product:spins_25" or "product:spins_5")
+	elseif r.kind == "luck" then
+		return Assets.icon("product:luck_potion")
+	elseif r.kind == "pet" then
+		return Assets.icon("pet:" .. r.id)
+	elseif r.kind == "season" then
+		return Assets.icon("product:season_tier")
+	end
+	return Assets.icon("cosmetic:" .. tostring(r.id))
 end
 local KIND_COLOR = { rupees = "yellow", spins = "purple", luck = "green", pet = "pink", cosmetic = "teal", season = "blue" }
 
@@ -34,7 +49,14 @@ local function cell(parent, track, tier, s)
 	Kit.corner(f, 10)
 	Kit.fill(f, claimed and "grey" or KIND_COLOR[r.kind] or "blue", true)
 	Kit.stroke(f, 3)
-	Kit.fit(Kit.text(f, { Size = UDim2.new(1, -8, 0, 62), Position = UDim2.fromOffset(4, 4), Text = rewardText(r), TextWrapped = true }), 22, 10)
+	local art = rewardIcon(r)
+	if art then
+		make("ImageLabel", { Size = UDim2.fromOffset(80, 80), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -2), BackgroundTransparency = 1, Image = Assets.get("glow_soft"), ImageColor3 = C(255, 240, 160), ImageTransparency = 0.55 }, f)
+		make("ImageLabel", { Size = UDim2.fromOffset(58, 58), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), BackgroundTransparency = 1, Image = art, ScaleType = Enum.ScaleType.Fit, ZIndex = 2 }, f)
+		Kit.fit(Kit.text(f, { Size = UDim2.new(1, -8, 0, 20), Position = UDim2.fromOffset(4, 62), Text = rewardText(r), ZIndex = 3 }), 16, 8)
+	else
+		Kit.fit(Kit.text(f, { Size = UDim2.new(1, -8, 0, 62), Position = UDim2.fromOffset(4, 4), Text = rewardText(r), TextWrapped = true }), 22, 10)
+	end
 	if claimed then
 		Kit.text(f, { Size = UDim2.new(1, -8, 0, 36), Position = UDim2.new(0, 4, 1, -42), Text = "CLAIMED", TextSize = 18 })
 	elseif locked then

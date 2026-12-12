@@ -5,6 +5,7 @@ local PetDefs = require(ReplicatedStorage.Shared.PetDefs)
 local LiveUI = require(script.Parent.LiveUI)
 local Kit = require(script.Parent.Kit)
 local UI = require(script.Parent.UI)
+local Assets = require(ReplicatedStorage.Shared.Assets)
 
 local make = Kit.make
 local C = Color3.fromRGB
@@ -24,12 +25,26 @@ end
 
 local function row(title, desc, btnText, btnColor, onClick, opts)
 	opts = opts or {}
-	local r = Kit.row(list, UDim2.new(1, -12, 0, opts.h or 66))
+	local h = opts.h or 66
+	local r = Kit.row(list, UDim2.new(1, -12, 0, h))
 	if opts.hot then
 		Kit.stroke(r, 4).Color = C(255, 214, 60)
 	end
-	Kit.fit(Kit.text(r, { Size = UDim2.new(1, -230, 0, 28), Position = UDim2.fromOffset(12, 4), Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = opts.titleColor or Color3.new(1, 1, 1) }), 24, 12)
-	Kit.fit(Kit.text(r, { Size = UDim2.new(1, -230, 0, 30), Position = UDim2.fromOffset(12, 32), Text = desc or "", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(200, 206, 240), NoOutline = true, TextWrapped = true }), 15, 9)
+	-- art plate: glossy icon on a glow, same look as the spin reveal tiles
+	local art = opts.icon and Assets.icon(opts.icon)
+	local x = 12
+	if art then
+		local pl = h - 12
+		local plate = make("Frame", { Size = UDim2.fromOffset(pl, pl), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = opts.plate or C(70, 60, 130), BorderSizePixel = 0 }, r)
+		Kit.corner(plate, 12)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), C(150, 140, 190)) }, plate)
+		Kit.stroke(plate, 2)
+		make("ImageLabel", { Size = UDim2.fromScale(1.25, 1.25), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Image = Assets.get("glow_soft"), ImageColor3 = opts.glow or C(255, 214, 90), ImageTransparency = 0.55 }, plate)
+		make("ImageLabel", { Size = UDim2.fromScale(0.9, 0.9), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Image = art, ScaleType = Enum.ScaleType.Fit, ZIndex = 2 }, plate)
+		x = pl + 16
+	end
+	Kit.fit(Kit.text(r, { Size = UDim2.new(1, -(x + 218), 0, 28), Position = UDim2.fromOffset(x, 4), Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = opts.titleColor or Color3.new(1, 1, 1) }), 24, 12)
+	Kit.fit(Kit.text(r, { Size = UDim2.new(1, -(x + 218), 0, h - 36), Position = UDim2.fromOffset(x, 32), Text = desc or "", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C(200, 206, 240), NoOutline = true, TextWrapped = true }), 15, 9)
 	local b = Kit.button(r, btnText, UDim2.fromOffset(200, 46), btnColor, onClick)
 	b.AnchorPoint, b.Position = Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0)
 	return r, b
@@ -60,10 +75,10 @@ local function render()
 		local dw = LC.DIWALI
 		if not shopInfo.diwaliBought then
 			local left = (shopInfo.diwaliEnd or 0) - os.time()
-			row("DIWALI DHAMAKA  " .. LiveUI.fmtTime(left), ("%s rupees + %d pet spins + %d luck potions + Fiery Cow pet"):format(LiveUI.commas(dw.rupees), dw.spins, dw.luck), robux(LC.Products.diwali_bundle.price), "red", buyProd("diwali_bundle"), { hot = true, h = 72, titleColor = C(255, 220, 90) })
+			row("DIWALI DHAMAKA  " .. LiveUI.fmtTime(left), ("%s rupees + %d pet spins + %d luck potions + Fiery Cow pet"):format(LiveUI.commas(dw.rupees), dw.spins, dw.luck), robux(LC.Products.diwali_bundle.price), "red", buyProd("diwali_bundle"), { hot = true, h = 84, icon = "product:diwali_bundle", titleColor = C(255, 220, 90) })
 		end
 		if s.starter ~= 2 then
-			row("Starter Pack", ("%s rupees, %d pet spins, a Luck Potion and a Honey Monkey pet"):format(LiveUI.commas(LC.STARTER.rupees), LC.STARTER.spins), robux(LC.Products.starter_pack.price), "orange", buyProd("starter_pack"), { hot = true })
+			row("Starter Pack", ("%s rupees, %d pet spins, a Luck Potion and a Honey Monkey pet"):format(LiveUI.commas(LC.STARTER.rupees), LC.STARTER.spins), robux(LC.Products.starter_pack.price), "orange", buyProd("starter_pack"), { hot = true, h = 78, icon = "product:starter_pack" })
 		end
 		for _, k in { "luck_potion", "aura_boost", "revive", "spins_5", "spins_25", "rupees_s", "rupees_m", "rupees_l", "season_tier" } do
 			local d = LC.Products[k]
@@ -72,7 +87,7 @@ local function render()
 				spins_5 = "Five spins on the pet wheel", spins_25 = "Twenty-five spins on the pet wheel", rupees_s = LiveUI.commas(d.rupees or 0) .. " rupees",
 				rupees_m = LiveUI.commas(d.rupees or 0) .. " rupees", rupees_l = LiveUI.commas(d.rupees or 0) .. " rupees", season_tier = "Jump one tier on the Season pass",
 			})[k]
-			row(d.name, desc, robux(d.price), "blue", buyProd(k))
+			row(d.name, desc, robux(d.price), "blue", buyProd(k), { h = 72, icon = "product:" .. k })
 		end
 	elseif tab == "pass" then
 		for _, key in { "double_cash", "season_pass", "pet_slots", "lucky_spin", "auto_collect", "vip_cart" } do
@@ -82,7 +97,7 @@ local function render()
 				if not owned then
 					LiveUI.req("buypass", key)
 				end
-			end)
+			end, { h = 78, icon = "pass:" .. key })
 		end
 	elseif tab == "style" then
 		local kinds = { trail = "Trails", color = "Name colors", hat = "Hats", emotes = "Emote packs" }
