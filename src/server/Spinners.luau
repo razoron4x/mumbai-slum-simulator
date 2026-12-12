@@ -16,7 +16,10 @@ local Spinners = {}
 local dealers = {} -- [id] = { kind, model, stock }
 
 local POOLS = { arms = "ArmsPool", guru = "GuruPool", weapons = "WeaponPool", fashion = "FashionPool", ability = "AbilityPool" }
-local function pool(kind)
+local function pool(kind, sky)
+	if sky and kind == "fashion" then
+		return Config.SkyFashionPool
+	end
 	return Config[POOLS[kind]]
 end
 local TITLES = {
@@ -76,9 +79,12 @@ local function iconKey(e)
 end
 
 -- weight after blessing / glove boosts
-local function weightOf(e, player, method)
+local function weightOf(e, player, method, sky)
 	local w = e.weight
 	if isRare(e) then
+		if sky then
+			w *= Config.SKY_RARE_BOOST -- Cloud Island dealers: better odds, only up there
+		end
 		local p = State.get(player)
 		w *= Loot.karmaMult(player)
 		if method == "glove" then
@@ -106,22 +112,22 @@ local function weighted(list, wf)
 	return list[#list]
 end
 
-local function oddsFor(kind, player, method)
+local function oddsFor(kind, player, method, sky)
 	local total, list = 0, {}
-	for _, e in pool(kind) do
-		total += weightOf(e, player, method)
+	for _, e in pool(kind, sky) do
+		total += weightOf(e, player, method, sky)
 	end
-	for _, e in pool(kind) do
+	for _, e in pool(kind, sky) do
 		local label = prizeInfo(e)
-		table.insert(list, { label = (isRare(e) and "✨ " or "") .. label, pct = math.floor(weightOf(e, player, method) / total * 1000 + 0.5) / 10, tier = tierOf(e), icon = iconKey(e), emoji = select(2, prizeInfo(e)) })
+		table.insert(list, { label = (isRare(e) and "✨ " or "") .. label, pct = math.floor(weightOf(e, player, method, sky) / total * 1000 + 0.5) / 10, tier = tierOf(e), icon = iconKey(e), emoji = select(2, prizeInfo(e)) })
 	end
 	return list
 end
 
-local function buildStrip(kind, player, method, winner, winLabel)
-	local list, total = pool(kind), 0
+local function buildStrip(kind, player, method, winner, winLabel, sky)
+	local list, total = pool(kind, sky), 0
 	for _, e in list do
-		total += weightOf(e, player, method)
+		total += weightOf(e, player, method, sky)
 	end
 	local function card(e)
 		local label, emoji = prizeInfo(e)
@@ -130,7 +136,7 @@ local function buildStrip(kind, player, method, winner, winLabel)
 	local strip = {}
 	for i = 1, 36 do
 		strip[i] = card(weighted(list, function(x)
-			return weightOf(x, player, method)
+			return weightOf(x, player, method, sky)
 		end))
 	end
 	local w = card(winner)
@@ -182,9 +188,9 @@ local function panelData(id, player)
 		end
 		return {
 			id = id, kind = d.kind, title = TITLES[d.kind], cost = Config.SPIN_COST, currency = "tickets",
-			odds = oddsFor(d.kind, player, nil), have = State.count(player, "bazaar_ticket"),
+			odds = oddsFor(d.kind, player, nil, d.sky), have = State.count(player, "bazaar_ticket"),
 			methods = { { id = "tickets", label = "1 🎟️ Ticket" }, { id = "rupees", label = "₹" .. rup } },
-			note = "Bazaar Tickets are earned in game, never sold for Robux." .. extra .. (blessed and " 🪔 Blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or ""),
+			note = "Bazaar Tickets are earned in game, never sold for Robux." .. extra .. (d.sky and (" Cloud Island boost: rare odds x" .. Config.SKY_RARE_BOOST .. ".") or "") .. (blessed and " 🪔 Blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or ""),
 		}
 	end
 	local title = "🎯 Arms Dealer"
@@ -197,7 +203,7 @@ local function panelData(id, player)
 		armsMethods = { { id = "tickets", label = "1 🎟️ Ticket" } } -- delivery vendors give no free spin
 	end
 	return {
-		methods = armsMethods, id = id, kind = d.kind, title = title, cost = Config.SPIN_COST, currency = "tickets", odds = oddsFor(d.kind, player, nil), have = State.count(player, "bazaar_ticket"), note = "Bazaar Tickets are found in loot bags and never sold for Robux." .. (blessed and " 🪔 Temple blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or "") }
+		methods = armsMethods, id = id, kind = d.kind, title = title, cost = Config.SPIN_COST, currency = "tickets", odds = oddsFor(d.kind, player, nil, d.sky), have = State.count(player, "bazaar_ticket"), note = "Bazaar Tickets are found in loot bags and never sold for Robux." .. (d.sky and (" Cloud Island boost: rare odds x" .. Config.SKY_RARE_BOOST .. ".") or "") .. (blessed and " 🪔 Temple blessing: rare odds x" .. Config.TEMPLE_RARE_BOOST .. "." or "") }
 end
 
 -- The dealer's signboard. The server only places the board and describes the prizes; each client
@@ -207,8 +213,8 @@ local SIGN_GLOW = {
 	fashion = Color3.fromRGB(255, 90, 170), ability = Color3.fromRGB(160, 90, 255),
 }
 
-function Spinners.banner(pos, kind, id)
-	local list = pool(kind)
+function Spinners.banner(pos, kind, id, sky)
+	local list = pool(kind, sky)
 	local total = 0
 	for _, e in list do
 		total += e.weight
@@ -275,14 +281,16 @@ function Spinners.banner(pos, kind, id)
 	return post
 end
 
-local function addDealer(id, kind, pos, name, look)
-	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = name, role = look or "vendor" })
+local function addDealer(id, kind, pos, name, look, sky, face)
+	local npc = Util.person(CFrame.lookAt(pos, pos + (face or Vector3.new(0, 0, 1))), { name = name, role = look or "vendor" })
 	Util.billboard(npc.Head, name, { y = 2.6, w = 220, h = 28, color = Color3.fromRGB(255, 230, 140), maxDist = 70 })
 	if kind ~= "curry" then
-		Spinners.banner(pos, kind, id)
+		Spinners.banner(pos, kind, id, sky)
 	end
-	Pois.add(kind == "curry" and "Curry Walla" or name, POI_EMOJI[kind] or "🎰", pos, kind)
-	dealers[id] = { kind = kind, model = npc, stock = kind == "curry" and Config.CURRY_STOCK or nil }
+	if not sky then
+		Pois.add(kind == "curry" and "Curry Walla" or name, POI_EMOJI[kind] or "🎰", pos, kind)
+	end
+	dealers[id] = { kind = kind, model = npc, sky = sky, stock = kind == "curry" and Config.CURRY_STOCK or nil }
 	Util.prompt(npc.HumanoidRootPart, "Browse", name, { hold = 0.3, dist = 10 }).Triggered:Connect(function(player)
 		R.OpenPanel:FireClient(player, "spin", panelData(id, player))
 	end)
@@ -387,8 +395,8 @@ local function doSpin(player, id, method)
 				return
 			end
 		end
-		local e = weighted(pool(d.kind), function(x)
-			return weightOf(x, player, method)
+		local e = weighted(pool(d.kind, d.sky), function(x)
+			return weightOf(x, player, method, d.sky)
 		end)
 		Story.event(player, "spin")
 		if d.kind == "guru" then
@@ -396,6 +404,10 @@ local function doSpin(player, id, method)
 		end
 		label, emoji = prizeInfo(e)
 		tier, icon = tierOf(e), iconKey(e)
+		local auraTier = e.rare and tier or 1 -- every style/fashion/ability prize gives at least a Common aura; rare prizes give Epic or Legendary
+		if e.kind ~= "item" and e.kind ~= "xp" and State.grantAura(player, auraTier) then
+			State.notify(player, "Your aura grew! You now have " .. Config.AURA_NAMES[auraTier] .. ".", Color3.fromRGB(255, 220, 120))
+		end
 		if e.kind == "item" then
 			State.addItem(player, e.key, 1)
 			if Config.Rarities[Config.Items[e.key].rarity].order >= 4 then
@@ -435,8 +447,8 @@ local function doSpin(player, id, method)
 		else
 			State.addXp(player, e.amount)
 		end
-		strip, stripAt = buildStrip(d.kind, player, method, e, label)
-		for _, x in pool(d.kind) do
+		strip, stripAt = buildStrip(d.kind, player, method, e, label, d.sky)
+		for _, x in pool(d.kind, d.sky) do
 			local _, em = prizeInfo(x)
 			table.insert(symbols, em)
 		end
@@ -552,6 +564,11 @@ local function spot(kind, default)
 		end
 	end
 	return default
+end
+
+-- Cloud Island dealers (built by Sky.luau): same machines, boosted rare odds, exclusive sky outfits.
+function Spinners.addSky(id, kind, pos, name, look, face)
+	addDealer(id, kind, pos, name, look, true, face)
 end
 
 function Spinners.init()

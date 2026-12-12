@@ -56,6 +56,17 @@ end
 
 Loot.lucky = {} -- [Player] = os.clock() expiry of the luck buff
 
+-- Cloud Island (Sky.luau): standing on the island doubles up loot luck.
+function Loot.onIsland(player)
+	local c, r = workspace:GetAttribute("SkyIsland"), workspace:GetAttribute("SkyIslandR")
+	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not c or not root then
+		return false
+	end
+	local d = root.Position - c
+	return Vector3.new(d.X, 0, d.Z).Magnitude < r and d.Y > -6 and d.Y < 40
+end
+
 function Loot.roll(minOrder, player)
 	if (minOrder or 1) <= 2 and math.random() < 0.05 then
 		return "bazaar_ticket" -- earned in game only
@@ -67,7 +78,7 @@ function Loot.roll(minOrder, player)
 		minOrder = math.max(minOrder or 1, 2)
 	end
 	local statLuck = pf and pf.stats and (pf.stats.luck or 0) > 0 and math.random() < 0.03 * pf.stats.luck
-	if zone == "hazardous" or (zone == "dangerous" and math.random() < 0.35) or statLuck or (player and Loot.lucky[player] and Loot.lucky[player] > os.clock()) then
+	if zone == "hazardous" or (zone == "dangerous" and math.random() < 0.35) or statLuck or (player and Loot.lucky[player] and Loot.lucky[player] > os.clock()) or Loot.onIsland(player) then
 		-- luck buff: roll twice, keep the better rarity
 		local second = rollRarity(minOrder or 1)
 		if Config.Rarities[second].order > Config.Rarities[rarity].order then
@@ -152,7 +163,7 @@ function Loot.sellAll(player)
 	local total, sold = 0, {}
 	for id, c in p.items do
 		local def = Config.Items[id]
-		if not def.passive then -- keep your Nokia & rickshaw: they earn for you
+		if not def.passive and not (p.favs and p.favs[id]) then -- keep your Nokia & rickshaw (they earn) and anything you starred
 			total += def.value * c
 			sold[id] = c
 		end
@@ -168,9 +179,42 @@ function Loot.sellAll(player)
 	haggle(player, total)
 end
 
+-- sells every unstarred item up to rarity order maxOrder (1 = Common). Used by the Sell Commons button.
+function Loot.sellUpTo(player, maxOrder)
+	local p = State.get(player)
+	if not p then
+		return
+	end
+	if not nearTrader(player) then
+		State.notify(player, "Walk to Pappu the Trader at the end of Bazaar Lane!", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	local total, sold = 0, {}
+	for id, c in p.items do
+		local def = Config.Items[id]
+		if def and not def.passive and Config.Rarities[def.rarity].order <= maxOrder and not (p.favs and p.favs[id]) then
+			total += def.value * c
+			sold[id] = c
+		end
+	end
+	if total == 0 then
+		State.notify(player, "No unstarred commons to sell.", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	for id, c in sold do
+		State.removeItem(player, id, c)
+	end
+	haggle(player, total)
+end
+
 function Loot.sellOne(player, id)
 	local def = Config.Items[id]
 	if type(id) ~= "string" or not def then
+		return
+	end
+	local prof = State.get(player)
+	if prof and prof.favs and prof.favs[id] then
+		State.notify(player, "That one is starred. Un-star it to sell.", Color3.fromRGB(255, 200, 120))
 		return
 	end
 	if not nearTrader(player) then

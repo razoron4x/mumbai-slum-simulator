@@ -150,7 +150,7 @@ endCall.Activated:Connect(function()
 	body.Visible = false
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.H then
+	if not processed and (input.KeyCode == Enum.KeyCode.H or input.KeyCode == Enum.KeyCode.DPadLeft) then
 		setOpen(not body.Visible)
 	end
 end)

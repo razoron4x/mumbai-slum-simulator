@@ -1,7 +1,7 @@
 -- Private recording helper. Chat commands, only for the game owner (or anyone in Studio).
 -- /cash 5000000  /tier 5  /level 30  /give <itemId> [n]  /heal  /speed 40  /god
 -- /tour (cinematic flythrough, /tour stop to cancel)
--- /demo loading | map | ride [place] | pickup (feature clips)
+-- /demo loading | map | ride [place] | pickup | parkour | cloud (feature clips)
 -- /demo spin <1-5> [guru|arms|weapons|fashion|ability]  /demo dialogue  /demo window [dealer]
 -- /demo aura <1-5>  /demo pose <clip> [dealer]
 -- /tp x y z  /tp <playerName>  /here (prints position)  /items (lists ids)  /help
@@ -152,6 +152,12 @@ local function hook(player)
 					root.CFrame = oroot.CFrame * CFrame.new(0, 0, 4)
 				end
 			end
+		elseif cmd == "/aura" and p then
+			local t = math.clamp(math.floor(tonumber(args[2]) or 0), 0, 5)
+			p.auraTier = t
+			player:SetAttribute("AuraTier", t)
+			State.push(player)
+			say(player, "Aura tier " .. t)
 		elseif cmd == "/tour" then
 			if args[2] == "stop" then
 				touring[player] = nil
@@ -194,6 +200,61 @@ local function hook(player)
 						R.OpenPanel:FireClient(player, "spin", Spinners.panel(id, player))
 					end
 				end)
+			elseif what == "air" then
+				-- /demo air [auraTier 0-5]: sets your aura and drops you at the edge of Call Center Row (hazardous air)
+				local t = math.clamp(math.floor(tonumber(args[3]) or 0), 0, 5)
+				if p then
+					p.auraTier = t
+					player:SetAttribute("AuraTier", t)
+					State.push(player)
+				end
+				local cc = Districts.callCenter
+				if root then
+					root.CFrame = CFrame.new(cc.x1 + 12, 5, (cc.z1 + cc.z2) / 2)
+				end
+				say(player, "Aura tier " .. t .. " in hazardous air")
+			elseif what == "cow" then
+				-- stands you in front of the nearest cow (add "gold" for the golden one)
+				local best, bd = nil, math.huge
+				for _, m in workspace:GetDescendants() do
+					if m:IsA("Model") and (m.Name == (args[3] == "gold" and "GoldenCow" or "Cow")) and root then
+						local d = (m:GetPivot().Position - root.Position).Magnitude
+						if d < bd then
+							best, bd = m, d
+						end
+					end
+				end
+				if best and root then
+					local cf = best:GetPivot()
+					root.CFrame = CFrame.lookAt(cf.Position + cf.LookVector * 11 + Vector3.new(0, 3, 0), cf.Position + Vector3.new(0, 3, 0))
+				else
+					say(player, "No cow found")
+				end
+			elseif what == "bazaar" then
+				-- the front of Bazaar Lane, looking down the road
+				if root then
+					root.CFrame = CFrame.lookAt(Vector3.new(0, 4, -40), Vector3.new(0, 2, -120))
+				end
+			elseif what == "parkour" or what == "cloud" then
+				-- /demo parkour: cinematic hop up the course checkpoints. /demo cloud: tour of the Cloud Island
+				task.spawn(function()
+					local ok, err = pcall(function()
+						require(script.Parent.Sky).demo(player, what)
+					end)
+					if not ok then
+						say(player, "Sky demo failed, see Output")
+						warn("[Showcase] " .. tostring(err))
+					end
+				end)
+			elseif what == "menu" or what == "collection" or what == "guide" or what == "auraup" then
+				-- /demo menu | collection | guide | auraup [tier 1-5]
+				R.Demo:FireClient(player, what, tonumber(args[3]) or 3)
+			elseif what == "rain" then
+				-- /demo rain [seconds]: 0..1 downpour for a while
+				workspace:SetAttribute("Rain", 1)
+				task.delay(tonumber(args[3]) or 25, function()
+					workspace:SetAttribute("Rain", 0)
+				end)
 			elseif what == "loading" then
 				R.Demo:FireClient(player, "loading", tonumber(args[3]) or 8)
 			elseif what == "map" then
@@ -222,7 +283,7 @@ local function hook(player)
 				Pickups.sweep()
 				say(player, string.format("Pickups: checked %d, moved %d, removed %d", Pickups.stats.checked, Pickups.stats.moved, Pickups.stats.removed))
 			else
-				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | loading | map | ride | pickup")
+				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | air [aura 0-5] | cow [gold] | bazaar | menu | collection | guide | auraup [1-5] | rain | parkour | cloud | loading | map | ride | pickup")
 			end
 		elseif cmd == "/help" then
 			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour /demo")
