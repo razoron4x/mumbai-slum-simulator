@@ -130,7 +130,7 @@ local function hideTip(owner)
 	end
 end
 RunService.RenderStepped:Connect(function()
-	if tip.Visible then
+	if tip.Visible and (UserInputService.KeyboardEnabled or not UserInputService.TouchEnabled) then
 		local m = UserInputService:GetMouseLocation()
 		tip.Position = UDim2.fromOffset((m.X + 16) / scaleObj.Scale, (m.Y - 8) / scaleObj.Scale)
 	end
@@ -391,9 +391,6 @@ RunService.Heartbeat:Connect(function(dt)
 	local p = hrp.Position
 	-- mini map centered on you
 	miniLayer.Position = UDim2.fromOffset(MINI / 2 - p.X * MINI_SCALE, MINI / 2 - p.Z * MINI_SCALE)
-	for _, d in miniDots do
-		d.Position = UDim2.fromOffset(d:GetAttribute("X") * MINI_SCALE, d:GetAttribute("Z") * MINI_SCALE)
-	end
 	bigYou.Position = toBig(p)
 	if storyPos then
 		local off = Vector2.new(storyPos.X - p.X, storyPos.Z - p.Z) * MINI_SCALE
@@ -409,6 +406,10 @@ RunService.Heartbeat:Connect(function(dt)
 		return
 	end
 	acc = 0
+	-- dot positions are static, so the slow tick is enough
+	for _, d in miniDots do
+		d.Position = UDim2.fromOffset(d:GetAttribute("X") * MINI_SCALE, d:GetAttribute("Z") * MINI_SCALE)
+	end
 	local area = MapAreas.at(p.X, p.Z)
 	where.Text = area and area.name or "Out in the open"
 	-- dotted path to the waypoint

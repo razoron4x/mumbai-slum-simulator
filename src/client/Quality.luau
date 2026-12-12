@@ -19,7 +19,80 @@ function Quality.radius(base)
 	return base * (Quality.tier == 1 and 0.55 or Quality.tier == 2 and 0.8 or 1)
 end
 
+-- ===== per-tier graphics budget (applied locally; nothing here is replicated) =====
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local PARTICLE_SCALE = { [1] = 0.35, [2] = 0.7, [3] = 1 }
+local trackedEmitters = {}
+local pending = {}
+
+local function applyEmitter(e)
+	local base = e:GetAttribute("BaseRate")
+	if not base then
+		base = e.Rate
+		e:SetAttribute("BaseRate", base)
+	end
+	e.Rate = math.max(base > 0 and 1 or 0, math.floor(base * PARTICLE_SCALE[Quality.tier] + 0.5))
+end
+
+-- Other systems (pets, trains, rain, scooters) call this for their own particle counts / part counts:
+-- Quality.budget(60) -> 21 on phones, 42 on mid devices, 60 on strong ones
+function Quality.budget(base)
+	return math.max(1, math.floor(base * PARTICLE_SCALE[Quality.tier] + 0.5))
+end
+
+local function applyTier()
+	local tier = Quality.tier
+	-- post-processing is the biggest per-frame cost on phones, after shadows
+	for _, fx in Lighting:GetChildren() do
+		if fx:IsA("DepthOfFieldEffect") and fx.Name == "FarBlur" then
+			fx.Enabled = tier == 3
+		elseif fx:IsA("SunRaysEffect") then
+			fx.Enabled = tier >= 2
+		elseif fx:IsA("BloomEffect") and fx.Name == "SmogBloom" then
+			fx.Enabled = tier >= 2
+		end
+	end
+	Lighting.ShadowSoftness = tier == 1 and 0.6 or 0.35
+	for e in trackedEmitters do
+		if e.Parent then
+			applyEmitter(e)
+		else
+			trackedEmitters[e] = nil
+		end
+	end
+end
+
+local function watchEmitters()
+	for _, d in Workspace:GetDescendants() do
+		if d:IsA("ParticleEmitter") then
+			trackedEmitters[d] = true
+			applyEmitter(d)
+		end
+	end
+	-- new emitters (rain, pets, vehicles...) join the budget automatically; batched so streaming bursts stay cheap
+	Workspace.DescendantAdded:Connect(function(d)
+		if d:IsA("ParticleEmitter") then
+			table.insert(pending, d)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for i = #pending, 1, -1 do
+				local e = pending[i]
+				pending[i] = nil
+				if e.Parent then
+					trackedEmitters[e] = true
+					applyEmitter(e)
+				end
+			end
+		end
+	end)
+end
+
 function Quality.start()
+	task.spawn(watchEmitters)
 	local frames, acc = 0, 0
 	RunService.RenderStepped:Connect(function(dt)
 		frames += 1
@@ -49,6 +122,7 @@ function Quality.start()
 			Quality.tier = tier
 			if tier ~= last then
 				last = tier
+				pcall(applyTier)
 				R.Quality:FireServer(tier)
 			end
 			task.wait(15)

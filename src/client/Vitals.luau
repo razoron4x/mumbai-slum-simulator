@@ -134,7 +134,14 @@ R.Zone.OnClientEvent:Connect(function(t, name)
 end)
 lp:GetAttributeChangedSignal("AuraSafe"):Connect(showZone)
 
-RunService.Heartbeat:Connect(function()
+local vAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+	-- 20 updates a second is plenty for a health bar
+	vAcc += dt
+	if vAcc < 0.05 then
+		return
+	end
+	vAcc = 0
 	local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
 	if not hum then
 		return
