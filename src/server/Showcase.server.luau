@@ -295,7 +295,11 @@ local function hook(player)
 				end
 				Pickups.sweep()
 				say(player, string.format("Pickups: checked %d, moved %d, removed %d", Pickups.stats.checked, Pickups.stats.moved, Pickups.stats.removed))
+			elseif require(script.Parent.WorldDemo).run(player, what, args) then
+				-- handled by WorldDemo (train, monsoon, scooter, gala, ...)
+				task.defer(function() end)
 			else
+				say(player, "/demo ... | world: " .. require(script.Parent.WorldDemo).list)
 				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | parkour | cloud | air [aura 0-5] | cow [gold] | bazaar | loading | map | ride | pickup")
 			end
 		elseif cmd == "/help" then
