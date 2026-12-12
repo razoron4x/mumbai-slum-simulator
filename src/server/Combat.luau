@@ -505,7 +505,26 @@ function Combat.throwChappal(player, target, kind)
 	Debris:AddItem(chappal, 1.6)
 
 	local hit = false
-	chappal.Touched:Connect(function(other)
+	local onTouch
+	-- a chappal moves ~100 studs/s: Touched alone skips thin or tweened NPCs (the pickpocket), so also sweep for
+	-- thieves / thugs around it every frame
+	local sweep = OverlapParams.new()
+	sweep.MaxParts = 200
+	local sweepConn
+	sweepConn = game:GetService("RunService").Heartbeat:Connect(function()
+		if hit or not chappal.Parent then
+			sweepConn:Disconnect()
+			return
+		end
+		for _, part in workspace:GetPartBoundsInRadius(chappal.Position, 4, sweep) do
+			local m = part.Parent
+			if m and m:IsA("Model") and (m:GetAttribute("Hittable") or m:GetAttribute("Fightable")) and not part:IsDescendantOf(char) then
+				onTouch(part)
+				return
+			end
+		end
+	end)
+	onTouch = function(other)
 		if hit then
 			return
 		end
@@ -571,7 +590,8 @@ function Combat.throwChappal(player, target, kind)
 				State.notify(victim, "You dropped your " .. Config.Items[id].name .. "! " .. Config.Items[id].emoji, Color3.fromRGB(255, 120, 120))
 			end
 		end
-	end)
+	end
+	chappal.Touched:Connect(onTouch)
 end
 
 -- Spicy pani puri: funny burn. Never kills (health stays above 20).
