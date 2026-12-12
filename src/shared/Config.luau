@@ -393,7 +393,7 @@ Config.EVENT_FOLLOW_TIP = 40 -- rupees tipped every 15s to players near him
 
 -- Wandering cows
 Config.COW_COUNT = 4
-Config.WALKERS = 484 -- street crowd size (was 520, -7%) (animations only run near players, so this stays cheap)
+Config.WALKERS = 415 -- street crowd size (was 520; total NPCs were ~1500, so this is about -7% of everyone) (animations only run near players, so this stays cheap)
 Config.BEGGARS = 30
 Config.GOLDEN_COW_INTERVAL = 240
 Config.GOLDEN_COW_LIFETIME = 100

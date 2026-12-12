@@ -99,9 +99,7 @@ function Perf.optimize(map)
 						stats.cheapMat += 1
 					end
 					if d:IsA("MeshPart") then
-						if not d.CanCollide then
-							d.CollisionFidelity = Enum.CollisionFidelity.Box
-						end
+						-- CollisionFidelity is not writable from scripts (that crashed this whole pass before); set it in Studio instead
 						stats.meshLow += 1
 					end
 				end
@@ -109,6 +107,10 @@ function Perf.optimize(map)
 		elseif d:IsA("Model") and d.Parent == world:FindFirstChild("Neighborhood") or d:IsA("Model") and d.Parent and d.Parent.Name == "Neighborhood" then
 			pcall(function()
 				d.LevelOfDetail = Enum.ModelLevelOfDetail.Automatic
+				-- whole buildings stream in/out as one unit, only when a player gets near (render distance unchanged)
+				if d.ModelStreamingMode == Enum.ModelStreamingMode.Default then
+					d.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				end
 				stats.lod += 1
 			end)
 		end
