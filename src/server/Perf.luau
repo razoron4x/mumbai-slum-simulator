@@ -95,7 +95,13 @@ function Perf.optimize(map)
 	end
 	-- 2) lights: no per-light shadows (Future lighting charges for every shadow-casting light); particles thinned
 	local lights, emitters = 0, 0
+	local ln, lastYield = 0, os.clock()
 	for _, d in map.world:GetDescendants() do
+		ln += 1
+		if ln % 256 == 0 and os.clock() - lastYield > 0.005 then
+			task.wait()
+			lastYield = os.clock()
+		end
 		if d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
 			if d.Shadows then
 				d.Shadows = false
@@ -115,13 +121,27 @@ function Perf.optimize(map)
 	local world = map.world
 	local rw = Extras.RIVER_W / 2 + 34
 	local n = 0
+	-- Parent:FindFirstChildOfClass scans every child of the parent; the big world folders hold thousands of children, so that
+	-- one call cost ~0.25 ms per part (a 1.2 s frame per 3000 parts). Ask once per parent instead.
+	local humCache = {}
+	local function hasHumanoid(p)
+		local v = humCache[p]
+		if v == nil then
+			v = p:FindFirstChildOfClass("Humanoid") ~= nil
+			humCache[p] = v
+		end
+		return v
+	end
+	local sliceStart = os.clock()
 	for _, d in world:GetDescendants() do
 		n += 1
-		if n % 3000 == 0 then
+		-- time-sliced: give the frame back after ~5 ms of work instead of after a fixed part count
+		if n % 64 == 0 and os.clock() - sliceStart > 0.005 then
 			task.wait()
+			sliceStart = os.clock()
 		end
 		if d:IsA("BasePart") and d.Parent then
-			if d.Name ~= "Ground" and not d.Parent:FindFirstChildOfClass("Humanoid") then
+			if d.Name ~= "Ground" and not hasHumanoid(d.Parent) then
 				stats.parts += 1
 				local s = d.Size
 				local big = math.max(s.X, s.Y, s.Z)

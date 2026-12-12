@@ -458,8 +458,44 @@ function Util.person(cf, opts)
 	-- Static NPCs never run the stock Animate script, ragdoll or avatar-rescale data. Each rig carried ~375 instances
 	-- (1200+ NPCs = ~450k), so dropping the unused ones cuts the world's instance count by more than half.
 	local function slim()
+		-- mobile cut: each rig carries ~53 Attachments + 15 WrapTargets. Keep every attachment a constraint uses (the joints), the ones
+		-- accessories snap onto, grip/face/hat/hair/root points and anything with children; WrapTargets only matter with layered clothing.
+		local function bareAttachment(a) -- no children except the engine's size bookkeeping values (those are deleted below)
+			for _, c in a:GetChildren() do
+				if not (c:IsA("Vector3Value") and (c.Name == "OriginalPosition" or c.Name == "OriginalSize")) then
+					return false
+				end
+			end
+			return true
+		end
+		local layered = false
+		local keep = {}
+		for _, d in m:GetDescendants() do
+			if d:IsA("WrapLayer") then
+				layered = true
+			elseif d:IsA("Accessory") then
+				for _, a in d:GetDescendants() do
+					if a:IsA("Attachment") then
+						keep[a.Name] = true
+					end
+				end
+			elseif d:IsA("Constraint") and not d:IsA("BallSocketConstraint") and not d:IsA("NoCollisionConstraint") then
+				if d.Attachment0 then
+					keep[d.Attachment0] = true
+				end
+				if d.Attachment1 then
+					keep[d.Attachment1] = true
+				end
+			end
+		end
 		for _, d in m:GetDescendants() do
 			if d:IsA("BallSocketConstraint") or d:IsA("NoCollisionConstraint") or (d:IsA("Vector3Value") and (d.Name == "OriginalSize" or d.Name == "OriginalPosition")) or (d:IsA("StringValue") and d.Name == "AvatarPartScaleType") then
+				d:Destroy()
+			elseif d:IsA("WrapTarget") then
+				if not layered then
+					d:Destroy()
+				end
+			elseif d:IsA("Attachment") and not keep[d] and not keep[d.Name] and bareAttachment(d) and not (d.Name:find("Grip") or d.Name:find("Face") or d.Name:find("Hat") or d.Name:find("Hair") or d.Name:find("Root")) then
 				d:Destroy()
 			end
 		end

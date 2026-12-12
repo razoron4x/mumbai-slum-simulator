@@ -30,6 +30,17 @@ local function extents(p)
 	return { c.X - hx, c.Y - hy, c.Z - hz, c.X + hx, c.Y + hy, c.Z + hz }
 end
 
+-- Parent:FindFirstChildOfClass scans every child; cache the answer per parent (reset at the start of each run)
+local humCache = {}
+local function hasHumanoid(parent)
+	local v = humCache[parent]
+	if v == nil then
+		v = parent:FindFirstChildOfClass("Humanoid") ~= nil
+		humCache[parent] = v
+	end
+	return v
+end
+
 local function mergeable(p)
 	if p.ClassName ~= "Part" or p.Shape ~= Enum.PartType.Block or not p.Anchored then
 		return false
@@ -44,7 +55,7 @@ local function mergeable(p)
 	if not parent or not (parent:IsA("Folder") or parent:IsA("Model")) then
 		return false
 	end
-	if parent:IsA("Model") and (parent.PrimaryPart == p or parent:FindFirstChildOfClass("Humanoid")) then
+	if parent:IsA("Model") and (parent.PrimaryPart == p or hasHumanoid(parent)) then
 		return false
 	end
 	return axisAligned(p.CFrame)
@@ -105,10 +116,13 @@ function PerfMerge.run(world)
 	local stats = { candidates = 0, merged = 0, tiny = 0, invisible = 0 }
 	local groups = {}
 	local n = 0
+	humCache = {}
+	local sliceStart = os.clock()
 	for _, d in world:GetDescendants() do
 		n += 1
-		if n % 4000 == 0 then
+		if n % 64 == 0 and os.clock() - sliceStart > 0.005 then -- time-sliced: ~5 ms of work per frame
 			task.wait()
+			sliceStart = os.clock()
 		end
 		if d:IsA("BasePart") and d.Parent and d.Anchored and not d:IsA("Terrain") then
 			local s = d.Size
@@ -150,8 +164,9 @@ function PerfMerge.run(world)
 	end
 	for _, list in all do
 		gi += 1
-		if gi % 400 == 0 then
+		if gi % 16 == 0 and os.clock() - sliceStart > 0.005 then
 			task.wait()
+			sliceStart = os.clock()
 		end
 		if #list > 1 then
 			for _ = 1, 3 do
