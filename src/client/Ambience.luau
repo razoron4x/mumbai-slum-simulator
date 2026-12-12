@@ -30,6 +30,22 @@ dust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 dust.Rate = 0
 dust.Parent = followPart
 
+-- heat shimmer: faint warm wavering haze low over the street, only around midday on medium and high devices
+local haze = Instance.new("ParticleEmitter")
+haze.Texture = "rbxasset://textures/particles/smoke_main.dds"
+haze.Color = ColorSequence.new(Color3.fromRGB(255, 236, 200))
+haze.Lifetime = NumberRange.new(3, 4)
+haze.Speed = NumberRange.new(0.3, 0.8)
+haze.Acceleration = Vector3.new(0, 0.8, 0)
+haze.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 10) })
+haze.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.93), NumberSequenceKeypoint.new(1, 1) })
+haze.RotSpeed = NumberRange.new(-8, 8)
+haze.LightEmission = 0.3
+haze.Shape = Enum.ParticleEmitterShape.Box
+haze.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+haze.Rate = 0
+haze.Parent = followPart
+
 local function flyEmitter(parent)
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -54,6 +70,8 @@ task.spawn(function()
 		local tier = Quality.tier
 		local on = tier > 1 and not lp:GetAttribute("Cinematic")
 		dust.Rate = on and (tier == 2 and 6 or 12) or 0
+		local hour = game:GetService("Lighting").ClockTime
+		haze.Rate = (on and hour >= 11 and hour <= 16) and (tier == 2 and 1 or 2) or 0
 		-- flies: only bags within 45 studs, at most 5 swarms
 		local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 		local folder = workspace:FindFirstChild("GarbageBags", true)
