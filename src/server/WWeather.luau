@@ -1,5 +1,5 @@
 -- Day/night cycle with lantern-lit streets and night vendors (64), weather states (73: clear, smog, heat, monsoon) and
--- the polished MONSOON event (6): flooded streets, wet roads, lightning, floating paper boats and umbrella-parachute loot.
+-- the polished MONSOON event (6): flooded streets, wet roads, crashing waves, floating paper boats and umbrella-parachute loot.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -210,10 +210,10 @@ local function raiseFlood(on)
 			w.Color = C(70, 100, 120)
 			w.Material = Enum.Material.Glass
 			w.Reflectance = 0.25
-			w.Transparency = 0.45
+			w.Transparency = 0.3
 			w.Parent = folder
 			table.insert(flood, w)
-			local up = t.cf + Vector3.new(0, 1.2, 0)
+			local up = t.cf + Vector3.new(0, 1.6, 0)
 			TweenService:Create(w, TweenInfo.new(18, Enum.EasingStyle.Sine), { CFrame = up }):Play()
 		end
 		for _, p in wetParts do
@@ -233,6 +233,139 @@ local function raiseFlood(on)
 		end
 		table.clear(wetParts)
 	end
+end
+
+-- ===== crashing waves (monsoon) =====
+-- A half-round wall of water with a foam crest rolls across the plaza or bazaar road, shoves people it passes, then
+-- crashes with a spray of foam. Cheap: three anchored parts and a few emitters per wave, destroyed at the end.
+local function foamEmitter(parent, rate)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(C(235, 245, 255))
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 8) })
+	e.Lifetime = NumberRange.new(0.8, 1.6)
+	e.Speed = NumberRange.new(10, 22)
+	e.SpreadAngle = Vector2.new(60, 60)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Rate = rate
+	e.Enabled = false
+	e.Parent = parent
+	return e
+end
+
+local function spawnWave(startPos, dir, width, dist, secs)
+	local folder = WLib.folder("MonsoonFlood")
+	local h = 7
+	local right = dir:Cross(Vector3.yAxis)
+	local function mk(name, size, color, transp, mat)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = size
+		p.Color = color
+		p.Material = mat or Enum.Material.Glass
+		p.Transparency = transp
+		p.Parent = folder
+		return p
+	end
+	local body = mk("WaveBody", Vector3.new(width, h * 2, h * 2), C(60, 110, 140), 0.25)
+	local foam = mk("WaveFoam", Vector3.new(width, h * 0.9, h * 0.9), C(240, 248, 255), 0.1, Enum.Material.SmoothPlastic)
+	local emitters = {}
+	for i = 0, 4 do
+		local a = Instance.new("Attachment")
+		a.Position = Vector3.new(-width / 2 + width * i / 4, 0, 0)
+		a.Parent = foam
+		table.insert(emitters, foamEmitter(a, 40))
+	end
+	local function place(d, bodyScale, crash)
+		local pos = startPos + dir * d
+		local cf = CFrame.lookAt(pos, pos + dir)
+		body.CFrame = cf * CFrame.new(0, 0, 0)
+		body.Size = Vector3.new(width, h * 2 * bodyScale, h * 2 * bodyScale)
+		foam.CFrame = cf * CFrame.new(0, h * bodyScale * 0.85, -h * 0.3 + (crash or 0))
+	end
+	place(0, 0.3)
+	for _, e in emitters do
+		e.Enabled = true
+	end
+	local hit = {}
+	local t0 = os.clock()
+	local crashAt = dist * 0.82
+	local conn
+	conn = game:GetService("RunService").Heartbeat:Connect(function()
+		local t = (os.clock() - t0) / secs
+		if t >= 1 then
+			conn:Disconnect()
+			return
+		end
+		local d = dist * t
+		-- grows as it rolls in, collapses in the last stretch
+		local scale = d < crashAt and (0.3 + 0.7 * math.min(1, d / (dist * 0.35))) or math.max(0.1, 1 - (d - crashAt) / (dist - crashAt) * 0.9)
+		place(d, scale, d >= crashAt and (d - crashAt) * 0.5 or 0)
+		local center = startPos + dir * d
+		for _, pl in Players:GetPlayers() do
+			local r = WLib.rootOf(pl)
+			if r and not hit[pl] then
+				local rel = r.Position - center
+				if math.abs(rel:Dot(dir)) < 7 and math.abs(rel:Dot(right)) < width / 2 and rel.Y < 14 then
+					hit[pl] = true
+					local mass = r.AssemblyMass
+					r:ApplyImpulse(dir * mass * 55 + Vector3.new(0, mass * 38, 0))
+					WR.Toast:FireClient(pl, "SPLASH! The monsoon wave got you.", "blue")
+				end
+			end
+		end
+	end)
+	task.delay(secs * 0.82, function()
+		for _, e in emitters do
+			e:Emit(25)
+		end
+		WR.Weather:FireAllClients("wave", startPos + dir * crashAt)
+		-- loose floaters (boats, ducks) get thrown
+		for _, part in folder:GetChildren() do
+			if part:IsA("Model") and part.PrimaryPart and not part.PrimaryPart.Anchored then
+				if (part.PrimaryPart.Position - (startPos + dir * crashAt)).Magnitude < width / 2 then
+					part.PrimaryPart:ApplyImpulse(dir * part.PrimaryPart.AssemblyMass * 40 + Vector3.new(0, part.PrimaryPart.AssemblyMass * 30, 0))
+				end
+			end
+		end
+	end)
+	task.delay(secs + 1.5, function()
+		for _, e in emitters do
+			e.Enabled = false
+		end
+		TweenService:Create(foam, TweenInfo.new(1), { Transparency = 1 }):Play()
+		TweenService:Create(body, TweenInfo.new(1), { Transparency = 1 }):Play()
+		task.wait(1.5)
+		body:Destroy()
+		foam:Destroy()
+	end)
+end
+
+-- send a wave rolling toward whoever is standing on the plaza or the bazaar road
+local function waveNear(root, secs)
+	local p = root.Position
+	local dir, width
+	if math.abs(p.X) < 22 and p.Z < -50 and p.Z > -190 then
+		dir, width = Vector3.new(0, 0, 1), 34
+	elseif p.Magnitude < 62 then
+		dir = math.random() < 0.5 and Vector3.new(1, 0, 0) or Vector3.new(0, 0, 1)
+		if math.random() < 0.5 then
+			dir = -dir
+		end
+		width = 46
+	else
+		return false
+	end
+	spawnWave(Vector3.new(p.X, 0.5, p.Z) - dir * 70, dir, width, 150, secs or 8)
+	return true
+end
+
+function WWeather.sendWave(player)
+	local r = WLib.rootOf(player)
+	return r and waveNear(r, 8)
 end
 
 -- ===== umbrella-parachute loot + floating boats =====
@@ -439,7 +572,7 @@ function WWeather.init()
 	local last = os.clock()
 	local wasNight, lampsOn = nil, nil
 	local nextRandom = os.clock() + 420
-	local nextDrop, nextBoat, nextLightning = 0, 0, 0
+	local nextDrop, nextBoat, nextWave = 0, 0, os.clock() + 12
 	local warned = false
 	while true do
 		task.wait(1)
@@ -501,9 +634,19 @@ function WWeather.init()
 					nextBoat = now + 7 + math.random() * 6
 					pcall(spawnBoat)
 				end
-				if now >= nextLightning then
-					nextLightning = now + 5 + math.random() * 11
-					WR.Weather:FireAllClients("lightning", 0.5 + math.random() * 0.5, math.random(1, 4))
+				if now >= nextWave then
+					nextWave = now + 22 + math.random() * 14
+					local list = Players:GetPlayers()
+					local pl = list[math.random(math.max(1, #list))]
+					local r = pl and WLib.rootOf(pl)
+					if r and waveNear(r, 8) and math.random() < 0.5 then
+						task.delay(4, function()
+							local r2 = WLib.rootOf(pl)
+							if r2 then
+								waveNear(r2, 8)
+							end
+						end)
+					end
 				end
 			end
 		end

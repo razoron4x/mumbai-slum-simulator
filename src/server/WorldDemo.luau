@@ -42,7 +42,13 @@ function WorldDemo.run(player, what, args)
 	elseif what == "monsoon" then
 		tp(player, Vector3.new(0, 4, -30), Vector3.new(0, 4, -80))
 		M.weather.startMonsoon()
-		cam(player, Vector3.new(0, 4, -50), 18, 26, 8)
+		task.delay(3, function()
+			M.weather.sendWave(player)
+		end)
+		task.delay(10, function()
+			M.weather.sendWave(player)
+		end)
+		cam(player, Vector3.new(0, 4, -50), 20, 30, 9)
 	elseif what == "night" then
 		M.weather.hour = 20.3
 		tp(player, Vector3.new(0, 4, 30), Vector3.new(0, 4, -40))

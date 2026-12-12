@@ -1,4 +1,4 @@
--- Client weather: monsoon rain with ground splash rings, lightning flashes and thunder, and soft gray tint.
+-- Client weather: monsoon rain with ground splash rings, crashing-wave shake, and soft gray tint.
 -- Rain density follows the quality setting so it stays smooth on mobile.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -55,21 +55,11 @@ local function setRaining(on)
 	Kit.tween(grade, 4, { Saturation = on and -0.25 or 0, Contrast = on and 0.08 or 0, TintColor = on and C(205, 218, 240) or Color3.new(1, 1, 1) })
 end
 
-local function lightning(strength, bolts)
-	task.spawn(function()
-		for i = 1, bolts do
-			local f = make("ColorCorrectionEffect", { Brightness = 0.55 * strength, Contrast = 0.2, TintColor = C(235, 240, 255) }, Lighting)
-			Kit.tween(f, 0.35, { Brightness = 0, Contrast = 0 }).Completed:Connect(function()
-				f:Destroy()
-			end)
-			Fx.sound("zap", 0.35 * strength, 1.2)
-			task.wait(0.09 + math.random() * 0.12)
-		end
-		task.wait(0.6 + math.random() * 1.8)
-		Fx.sound("thunder", 0.8 * strength, 0.8 + math.random() * 0.3)
-		pcall(function()
-			Fx.shake(0.12 * strength, 0.9, 14)
-		end)
+-- silent sky flash only; no zap or thunder sounds (removed on request)
+local function flash(strength)
+	local f = make("ColorCorrectionEffect", { Brightness = 0.25 * strength, TintColor = C(235, 240, 255) }, Lighting)
+	Kit.tween(f, 0.5, { Brightness = 0 }).Completed:Connect(function()
+		f:Destroy()
 	end)
 end
 
@@ -88,9 +78,17 @@ end)
 WR.Weather.OnClientEvent:Connect(function(kind, a, b)
 	if kind == "state" then
 		setRaining(a == "monsoon")
-	elseif kind == "lightning" then
-		if raining then
-			lightning(a or 1, b or 2)
+	elseif kind == "wave" then
+		-- a: crash position. Shake the camera when the wave breaks nearby.
+		local r = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+		if r and typeof(a) == "Vector3" then
+			local d = (r.Position - a).Magnitude
+			if d < 90 then
+				pcall(function()
+					Fx.shake(0.35 * (1 - d / 90), 0.9, 16)
+				end)
+				flash(0.4)
+			end
 		end
 	end
 end)
