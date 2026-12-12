@@ -339,6 +339,7 @@ local folder = Instance.new("Folder")
 folder.Name = "PetFollowers"
 folder.Parent = workspace
 local MAX_SHOWN = 20
+local FOLLOW_SHRINK = 0.45 -- equipped pets trail at under half size so they stay out of the way
 
 local function clearRig(pl)
 	local r = rigs[pl]
@@ -365,6 +366,7 @@ local function sync(pl)
 		local def = PetDefs.ById[id]
 		if def then
 			local m = PetRig.build(def)
+			m:ScaleTo((m:GetAttribute("ModelScale") or 1) * FOLLOW_SHRINK)
 			m.Parent = folder
 			table.insert(r.models, m)
 		end
@@ -374,10 +376,15 @@ local function sync(pl)
 end
 
 local function followOffset(i, n)
-	-- fan out behind the owner
-	local a = (i - (n + 1) / 2) * 0.62
-	local back = 4.2 + (n > 3 and (i % 2) * 2 or 0)
-	return Vector3.new(math.sin(a) * back * 0.9, 0, math.cos(a) * back)
+	-- small pets hover just behind and to the sides of the owner, never in front
+	local side = (i % 2 == 0) and 1 or -1
+	local row = math.ceil(i / 2)
+	local x = side * (2.6 + (row - 1) * 1.1)
+	local back = 2.8 + (row - 1) * 1.6
+	if n == 1 then
+		x = 2.6
+	end
+	return Vector3.new(x, 0, back)
 end
 
 RunService.RenderStepped:Connect(function(dt)
@@ -410,7 +417,7 @@ RunService.RenderStepped:Connect(function(dt)
 					local t = os.clock() * 2 + i
 					local y = 0
 					if m:GetAttribute("Fly") then
-						y = 2.2 + math.sin(t) * 0.35
+						y = 2.4 + math.sin(t) * 0.25
 					elseif m:GetAttribute("Hop") then
 						y = math.abs(math.sin(t * (moving and 2.2 or 1))) * (moving and 1.2 or 0.35)
 					elseif moving then
