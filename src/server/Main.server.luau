@@ -34,6 +34,7 @@ local Life = require(script.Parent.Life)
 local Meta = require(script.Parent.Meta)
 local Corners = require(script.Parent.Corners)
 local Pollution = require(script.Parent.Pollution)
+local Live = require(script.Parent.Live)
 
 Players.CharacterAutoLoads = false
 
@@ -68,6 +69,12 @@ Life.init(Combat)
 Meta.init(Plots)
 Corners.init(Combat)
 Pollution.init()
+local skyOk, skyErr = pcall(function()
+	require(script.Parent.Sky).init()
+end)
+if not skyOk then
+	warn("[Sky] " .. tostring(skyErr))
+end
 require(script.Parent.Abilities).init(Combat, Combat.styles)
 require(script.Parent.Crew).init(Combat)
 require(script.Parent.Delivery).init()
@@ -79,6 +86,8 @@ require(script.Parent.Jobs).init(Combat)
 require(script.Parent.Market).init()
 require(script.Parent.Pois).init(Plots)
 require(script.Parent.Pickups).init()
+
+Live.init()
 
 Plots.onSnatch = Combat.snatch
 Plots.onServed = function(player)
@@ -97,7 +106,7 @@ local function passivePerMinute(profile)
 		for id, count in box do
 			local def = Config.Items[id]
 			if def and def.passive then
-				total += def.passive * count
+				total += def.passive * count * (State.livePassive and State.livePassive(profile) or 1)
 			end
 		end
 	end
@@ -128,20 +137,22 @@ local function onPlayerAdded(player)
 	end
 
 	-- Offline earnings (Nokia 3310 & friends)
+	local pendingOffline
 	if profile.lastSeen and profile.lastSeen > 0 then
 		local away = math.clamp(os.time() - profile.lastSeen, 0, Config.MAX_OFFLINE_SECONDS)
 		local perMin = passivePerMinute(profile)
 		local earned = math.floor(away / 60 * perMin)
-		if earned > 0 then
-			profile.rupees += earned
-			task.delay(4, function()
-				if player.Parent then
-					R.Announce:FireClient(player, ("📱 While you were away, your gadgets earned ₹%d!"):format(earned), "funny")
-				end
-			end)
+		if earned > 0 or away >= 3 * 86400 then
+			-- pending: the client shows a Collect / Collect 2x popup (see Live / Shop)
+			profile.live = type(profile.live) == "table" and profile.live or {}
+			pendingOffline = { earned = earned, away = away }
 		end
 	end
 
+	Live.onJoin(player)
+	if pendingOffline then
+		Live.offline(player, pendingOffline.earned, pendingOffline.away)
+	end
 	local slot = Plots.claim(player)
 	if slot then
 		player.RespawnLocation = slot.spawn

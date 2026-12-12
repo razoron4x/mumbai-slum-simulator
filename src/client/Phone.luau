@@ -143,15 +143,28 @@ for k, b in tabs do
 		render()
 	end)
 end
-UI.onPress(hud, function()
-	setOpen(not body.Visible)
-end)
+-- The HUD button and H now open the smartphone hub (LiveUI); the flip phone is its "Jugaad Dial" app.
+local function hub()
+	if body.Visible then
+		body.Visible = false
+		return
+	end
+	local ok, LiveUI = pcall(function()
+		return require(script.Parent.LiveUI)
+	end)
+	if ok and LiveUI.togglePhone then
+		LiveUI.togglePhone()
+	else
+		setOpen(true)
+	end
+end
+UI.onPress(hud, hub)
 endCall.Activated:Connect(function()
 	body.Visible = false
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.H then
-		setOpen(not body.Visible)
+		hub()
 	end
 end)
 
@@ -165,4 +178,6 @@ R.OpenPanel.OnClientEvent:Connect(function(kind, d)
 	end
 end)
 
-return {}
+return { openDial = function()
+	setOpen(true)
+end }

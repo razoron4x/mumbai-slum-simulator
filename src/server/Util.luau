@@ -612,37 +612,94 @@ end
 
 -- A cartoon cow with hump, horns, ears, udder, tail and patches. Pivot is at the feet.
 function Util.buildCow(cf, golden)
+	-- Indian zebu cow: ellipsoid body, big hump and dewlap, long drooping ears, curved painted horns,
+	-- marigold garland, brass bell, saffron blanket, kajal-rimmed eyes and a red tilak.
 	local cow = Instance.new("Model")
 	cow.Name = golden and "GoldenCow" or "Cow"
-	local white = golden and Color3.fromRGB(255, 205, 40) or Color3.fromRGB(240, 238, 230)
+	local C = Color3.fromRGB
+	local white = golden and C(255, 205, 40) or C(238, 234, 224)
+	local shade = golden and C(255, 170, 20) or C(205, 190, 168) -- hump / belly shade
 	local mat = golden and Enum.Material.Neon or Enum.Material.SmoothPlastic
-	local patch = Color3.fromRGB(70, 50, 40)
-	local pink = Color3.fromRGB(240, 170, 170)
-	local function P(props)
-		props.CFrame = cf * props.CFrame
+	local patch = C(92, 66, 50)
+	local pink = C(238, 168, 168)
+	local dark = C(34, 28, 26)
+	local gold = C(232, 178, 52)
+	local ball, block, cyl = Enum.PartType.Ball, Enum.PartType.Block, Enum.PartType.Cylinder
+	local function P(shape, size, color, offset, opts)
+		opts = opts or {}
+		local props = { Shape = shape, Size = size, Color = color, Material = opts.mat or mat, CanCollide = opts.collide or false, CastShadow = opts.shadow ~= false, CFrame = cf * offset }
+		if opts.name then
+			props.Name = opts.name
+		end
 		return Util.part(props, cow)
 	end
-	local body = P({ Name = "Body", Size = Vector3.new(2.8, 2.7, 5), Color = white, Material = mat, CFrame = CFrame.new(0, 3.3, 0) })
-	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.6, 2.2, 2.8), Color = white, Material = mat, CanCollide = false, CFrame = CFrame.new(0, 4.7, -1.3) }) -- hump
-	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(2.4, 2.4, 2.8), Color = white, Material = mat, CanCollide = false, CFrame = CFrame.new(0, 2.6, -2.4) }) -- dewlap
-	local head = P({ Name = "Head", Size = Vector3.new(1.7, 1.6, 2), Color = white, Material = mat, CFrame = CFrame.new(0, 4, -3.4) })
-	P({ Size = Vector3.new(1.3, 0.9, 0.7), Color = pink, CanCollide = false, CFrame = CFrame.new(0, 3.7, -4.5) }) -- snout
+	local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
+	-- torso
+	local body = P(ball, V(3.1, 3.1, 5.6), white, CF(0, 3.4, 0), { name = "Body", collide = true })
+	P(ball, V(2.9, 2.9, 2.6), white, CF(0, 3.3, 1.9))
+	P(ball, V(2.8, 3.0, 2.6), white, CF(0, 3.2, -1.7))
+	P(ball, V(1.9, 1.9, 2.2), shade, CF(0, 4.85, -1.3)) -- hump
+	P(ball, V(1.3, 1.7, 2.6), shade, CF(0, 2.35, -1.9)) -- dewlap
+	P(ball, V(2.3, 1.2, 3.6), shade, CF(0, 2.3, 0.4)) -- belly
+	-- neck and head
+	P(ball, V(1.7, 1.9, 2.1), white, CF(0, 3.95, -2.8) * A(math.rad(-18), 0, 0))
+	local head = P(ball, V(1.5, 1.6, 2.0), white, CF(0, 4.0, -3.75), { name = "Head" })
+	P(ball, V(1.15, 0.95, 1.05), pink, CF(0, 3.6, -4.7)) -- muzzle
+	P(ball, V(0.18, 0.14, 0.1), dark, CF(-0.28, 3.68, -5.2))
+	P(ball, V(0.18, 0.14, 0.1), dark, CF(0.28, 3.68, -5.2))
+	P(block, V(0.7, 0.05, 0.06), dark, CF(0, 3.32, -5.15)) -- mouth
+	P(ball, V(0.28, 0.28, 0.12), C(220, 40, 40), CF(0, 4.62, -4.35), { mat = Enum.Material.SmoothPlastic }) -- tilak
 	for _, sx in { -1, 1 } do
-		P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.4, 0.4, 0.2), Color = Color3.new(0, 0, 0), CanCollide = false, CFrame = CFrame.new(sx * 0.55, 4.3, -4.38) })
-		P({ Size = Vector3.new(1.1, 0.25, 0.6), Color = white, Material = mat, CanCollide = false, CFrame = CFrame.new(sx * 1.35, 4.5, -3.2) * CFrame.Angles(0, 0, math.rad(sx * -15)) }) -- ears
-		P({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.3, 0.3, 0.3), Color = Color3.fromRGB(245, 235, 200), CanCollide = false, CFrame = CFrame.new(sx * 0.7, 5.1, -3.2) * CFrame.Angles(0, 0, math.rad(90 - sx * 20)) }) -- horns
-		for _, sz in { -1.8, 1.8 } do
-			P({ Size = Vector3.new(0.7, 2.1, 0.7), Color = white, Material = mat, CFrame = CFrame.new(sx * 0.9, 1.05, sz) })
-			P({ Size = Vector3.new(0.8, 0.35, 0.8), Color = Color3.fromRGB(40, 35, 30), CFrame = CFrame.new(sx * 0.9, 0.18, sz) }) -- hooves
+		-- eyes: kajal rim, white, pupil, shine
+		P(ball, V(0.62, 0.52, 0.22), dark, CF(sx * 0.66, 4.25, -4.42), { mat = Enum.Material.SmoothPlastic })
+		P(ball, V(0.5, 0.42, 0.22), C(250, 250, 245), CF(sx * 0.66, 4.25, -4.5), { mat = Enum.Material.SmoothPlastic })
+		P(ball, V(0.26, 0.32, 0.18), dark, CF(sx * 0.62, 4.25, -4.6), { mat = Enum.Material.SmoothPlastic })
+		P(ball, V(0.09, 0.09, 0.06), Color3.new(1, 1, 1), CF(sx * 0.58, 4.33, -4.68), { mat = Enum.Material.SmoothPlastic })
+		-- long drooping ears with pink insides
+		P(ball, V(1.3, 0.28, 0.75), white, CF(sx * 1.35, 4.2, -3.5) * A(0, 0, math.rad(sx * -28)))
+		P(ball, V(0.9, 0.12, 0.5), pink, CF(sx * 1.36, 4.17, -3.47) * A(0, 0, math.rad(sx * -28)), { mat = Enum.Material.SmoothPlastic })
+		-- curved horns painted saffron at the base, brass caps
+		local pos = V(sx * 0.55, 4.75, -3.6)
+		local angles = { 25, 55, 85 }
+		local radii = { 0.36, 0.3, 0.22 }
+		for i, ang in angles do
+			local a = math.rad(ang)
+			local dir = V(sx * math.cos(a), math.sin(a), 0)
+			local col = i == 1 and C(255, 150, 40) or C(246, 238, 210)
+			P(cyl, V(0.8, radii[i], radii[i]), col, CF(pos + dir * 0.4) * A(0, 0, sx * a), { mat = Enum.Material.SmoothPlastic })
+			pos += dir * 0.78
+		end
+		P(ball, V(0.3, 0.3, 0.3), gold, CF(pos), { mat = Enum.Material.Metal })
+		-- legs: thigh, shin, hoof (front pair and hind pair)
+		for _, sz in { -1.9, 2.0 } do
+			P(ball, V(1.0, 1.5, 1.1), white, CF(sx * 0.95, 2.1, sz))
+			P(block, V(0.5, 1.5, 0.5), white, CF(sx * 0.95, 0.95, sz), { collide = true })
+			P(block, V(0.68, 0.3, 0.74), dark, CF(sx * 0.95, 0.15, sz), { mat = Enum.Material.SmoothPlastic })
+			P(cyl, V(0.14, 0.62, 0.62), gold, CF(sx * 0.95, 0.5, sz) * A(0, 0, math.rad(90)), { mat = Enum.Material.Metal }) -- anklet
 		end
 		if not golden then
-			P({ Size = Vector3.new(0.1, 1.2, 1.5), Color = patch, CanCollide = false, CFrame = CFrame.new(sx * 1.42, 3.5, 0.6) })
-			P({ Size = Vector3.new(0.1, 0.9, 1.0), Color = patch, CanCollide = false, CFrame = CFrame.new(sx * 1.42, 3.9, -1.2) })
+			P(ball, V(0.16, 1.5, 1.7), patch, CF(sx * 1.53, 3.55, 0.7))
+			P(ball, V(0.16, 1.0, 1.1), patch, CF(sx * 1.5, 4.1, -1.3))
 		end
+		-- blanket drape
+		P(block, V(0.14, 1.7, 2.6), C(235, 110, 30), CF(sx * 1.52, 3.75, 1.0), { mat = Enum.Material.Fabric })
+		P(block, V(0.16, 0.2, 2.6), C(255, 210, 60), CF(sx * 1.53, 2.95, 1.0), { mat = Enum.Material.Fabric })
 	end
-	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.2, 0.8, 1.2), Color = pink, CanCollide = false, CFrame = CFrame.new(0, 1.9, 1.3) }) -- udder
-	P({ Size = Vector3.new(0.18, 2.4, 0.18), Color = white, Material = mat, CanCollide = false, CFrame = CFrame.new(0, 3.4, 2.7) * CFrame.Angles(math.rad(-15), 0, 0) }) -- tail
-	P({ Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.8, 0.5), Color = patch, CanCollide = false, CFrame = CFrame.new(0, 2.1, 3.0) }) -- tail tuft
+	P(block, V(2.7, 0.18, 2.6), C(235, 110, 30), CF(0, 4.72, 1.0) * A(math.rad(4), 0, 0), { mat = Enum.Material.Fabric })
+	P(block, V(2.8, 0.2, 0.3), C(200, 30, 60), CF(0, 4.74, 0.1) * A(math.rad(4), 0, 0), { mat = Enum.Material.Fabric })
+	P(block, V(2.8, 0.2, 0.3), C(255, 210, 60), CF(0, 4.72, 1.9) * A(math.rad(4), 0, 0), { mat = Enum.Material.Fabric })
+	-- marigold garland around the neck, with a brass bell
+	for i = 0, 11 do
+		local a = i / 12 * math.pi * 2
+		local col = (i % 3 == 0) and C(255, 150, 20) or C(255, 196, 30)
+		P(ball, V(0.46, 0.46, 0.46), col, CF(math.cos(a) * 1.0, 3.75 + math.sin(a) * 1.05, -3.0), { mat = Enum.Material.SmoothPlastic })
+	end
+	P(ball, V(0.55, 0.6, 0.55), gold, CF(0, 2.75, -3.1), { mat = Enum.Material.Metal })
+	P(ball, V(0.12, 0.12, 0.12), dark, CF(0, 2.5, -3.1), { mat = Enum.Material.SmoothPlastic })
+	-- udder, tail
+	P(ball, V(1.1, 0.8, 1.2), pink, CF(0, 1.85, 1.4), { mat = Enum.Material.SmoothPlastic })
+	P(block, V(0.2, 2.6, 0.2), white, CF(0, 3.2, 3.0) * A(math.rad(-12), 0, 0))
+	P(ball, V(0.55, 0.9, 0.55), patch, CF(0, 1.8, 3.3), { mat = Enum.Material.SmoothPlastic })
 	cow.WorldPivot = cf
 	cow.Parent = workspace
 	return cow, body, head

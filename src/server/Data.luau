@@ -37,6 +37,7 @@ local function defaults()
 		side = { idx = 0, prog = 0, done = 0 },
 		gloveRolls = 0,
 		luckUntil = 0,
+		auraTier = 0,
 		rebirths = 0,
 		stats = { str = 0, hp = 0, def = 0, ability = 0, luck = 0, med = 0 },
 		arenaWins = 0,
@@ -54,6 +55,7 @@ local function defaults()
 		style = "brawl",
 		streak = 0,
 		lastDay = 0,
+		live = {},
 	}
 end
 
@@ -77,7 +79,7 @@ function Data.load(player)
 	end
 	-- sanitize
 	local base = defaults()
-	for _, k in { "side", "stats", "daily", "styles", "wardrobe", "outfit", "abilities" } do
+	for _, k in { "side", "stats", "daily", "styles", "wardrobe", "outfit", "abilities", "live" } do
 		if type(profile[k]) ~= "table" then
 			profile[k] = base[k]
 		end

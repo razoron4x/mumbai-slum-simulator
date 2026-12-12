@@ -62,7 +62,7 @@ function Map.build()
 	-- ground + roads
 	Util.part({ Name = "Ground", Size = Vector3.new(760, 2, 760), Color = Color3.fromRGB(150, 128, 98), Material = Enum.Material.Mud, CFrame = CFrame.new(0, -1, -60) }, world)
 	Util.part({ Name = "ChowkPlaza", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 120, 120), Color = Color3.fromRGB(235, 140, 70), Material = Enum.Material.Cobblestone, CFrame = CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)) }, world)
-	Util.part({ Name = "BazaarRoad", Size = Vector3.new(36, 0.3, 140), Color = Color3.fromRGB(80, 78, 78), Material = Enum.Material.Asphalt, CFrame = CFrame.new(0, 0.15, -120) }, world)
+	Util.part({ Name = "BazaarRoad", Size = Vector3.new(36, 0.34, 140), Color = Color3.fromRGB(80, 78, 78), Material = Enum.Material.Asphalt, CFrame = CFrame.new(0, 0.17, -120) }, world)
 
 	-- fallback spawn in the plaza
 	local spawn = Instance.new("SpawnLocation")
