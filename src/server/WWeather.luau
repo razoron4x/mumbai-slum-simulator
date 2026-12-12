@@ -14,7 +14,7 @@ local WWeather = {}
 local C = WLib.C
 
 WWeather.state = "clear" -- clear | smog | heat | monsoon
-WWeather.hour = 16.5
+WWeather.hour = 13.5 -- locked: always the brightest part of the day
 local DAY_SECONDS = 840 -- a full 24h cycle
 local MONSOON_EVERY = 1800
 local MONSOON_FIRST = 360
@@ -449,12 +449,38 @@ end
 
 function WWeather.init()
 	task.wait(7)
+	-- the world scripts create the Atmosphere; wait for it (up to 90s) so the base look is captured after it exists
+	local waited = 0
+	while not Lighting:FindFirstChildOfClass("Atmosphere") and waited < 90 do
+		task.wait(1)
+		waited += 1
+	end
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	base = {
 		Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, FogEnd = Lighting.FogEnd,
 		FogColor = Lighting.FogColor, Exposure = Lighting.ExposureCompensation,
 		AtmoDensity = atmo and atmo.Density, AtmoHaze = atmo and atmo.Haze, AtmoColor = atmo and atmo.Color,
 	}
+	-- brighter, steady look (sun factor is 1 at hour 13.5)
+	base.Brightness = math.max(base.Brightness, 2.8)
+	base.Ambient = scaleColor(base.Ambient, 1.5)
+	base.OutdoorAmbient = scaleColor(base.OutdoorAmbient, 1.5)
+	base.Exposure = math.max(base.Exposure, 0) + 0.15
+	-- thin, see-through smog (the old thick dark-green haze made the high slum rooftops almost black)
+	base.FogEnd = math.max(base.FogEnd, 900)
+	if atmo then
+		base.AtmoDensity = math.min(base.AtmoDensity or 0.25, 0.22)
+		base.AtmoHaze = math.min(base.AtmoHaze or 1.2, 1.2)
+		base.AtmoColor = C(225, 205, 175)
+		atmo.Offset = 0
+		atmo.Decay = C(190, 160, 125)
+	end
+	local tintFx = Lighting:FindFirstChild("HazeTint")
+	if tintFx then
+		tintFx.Brightness = 0.05
+		tintFx.Contrast = 0.02
+		tintFx.Saturation = 0
+	end
 	workspace:SetAttribute("Weather", "clear")
 	local folder = WLib.folder("NightLife")
 	pcall(buildLanterns, folder)
@@ -499,7 +525,7 @@ function WWeather.init()
 		local now = os.clock()
 		local dt = now - last
 		last = now
-		WWeather.hour = (WWeather.hour + dt * 24 / DAY_SECONDS) % 24
+		WWeather.hour = 13.5 -- no day/night cycle: stay at full daylight
 		workspace:SetAttribute("Hour", WWeather.hour)
 		Lighting.ClockTime = WWeather.hour
 		applyLighting()
