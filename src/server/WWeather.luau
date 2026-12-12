@@ -460,6 +460,21 @@ function WWeather.init()
 	base.Ambient = scaleColor(base.Ambient, 1.5)
 	base.OutdoorAmbient = scaleColor(base.OutdoorAmbient, 1.5)
 	base.Exposure = math.max(base.Exposure, 0) + 0.15
+	-- thin, see-through smog (the old thick dark-green haze made the high slum rooftops almost black)
+	base.FogEnd = math.max(base.FogEnd, 900)
+	if atmo then
+		base.AtmoDensity = math.min(base.AtmoDensity or 0.25, 0.22)
+		base.AtmoHaze = math.min(base.AtmoHaze or 1.2, 1.2)
+		base.AtmoColor = C(225, 205, 175)
+		atmo.Offset = 0
+		atmo.Decay = C(190, 160, 125)
+	end
+	local tintFx = Lighting:FindFirstChild("HazeTint")
+	if tintFx then
+		tintFx.Brightness = 0.05
+		tintFx.Contrast = 0.02
+		tintFx.Saturation = 0
+	end
 	workspace:SetAttribute("Weather", "clear")
 	local folder = WLib.folder("NightLife")
 	pcall(buildLanterns, folder)
