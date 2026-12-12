@@ -25,7 +25,7 @@ local ICON = {
 }
 
 local gui = make("ScreenGui", { Name = "ToastsUI", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 31, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, lp:WaitForChild("PlayerGui"))
-local holder = make("Frame", { Name = "Holder", Size = UDim2.fromOffset(W + 20, 140), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0.2, 0), BackgroundTransparency = 1 }, gui)
+local holder = make("Frame", { Name = "Holder", Size = UDim2.fromOffset(W + 20, 140), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0.2, 0), BackgroundTransparency = 1 }, gui)
 make("UIListLayout", { Padding = UDim.new(0, 5), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }, holder)
 local scale = make("UIScale", { Scale = 1 }, gui)
 local function fit()

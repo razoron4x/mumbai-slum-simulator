@@ -11,10 +11,38 @@ local Controls = {}
 Controls.touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 Controls.pad = UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled
 
-local humanoids, scanAt = {}, -10
+-- Nearest NPC to throw at. Thieves and thugs (models flagged Hittable / Fightable) win over ordinary pedestrians, so a
+-- chappal aimed with the button goes at the pickpocket, not at whoever is closest in the crowd.
+local overlap = OverlapParams.new()
+overlap.MaxParts = 600
+local function nearbyNpcs(pos, radius, priorityOnly)
+	local seen, out = {}, {}
+	if priorityOnly then
+		-- the crowd can hold more than the spatial query cap, so look straight at the flagged models
+		for _, model in workspace:GetChildren() do
+			if model:IsA("Model") and (model:GetAttribute("Hittable") or model:GetAttribute("Fightable")) then
+				local h = model:FindFirstChildOfClass("Humanoid")
+				if h and h.Health > 0 and model ~= lp.Character then
+					table.insert(out, model)
+				end
+			end
+		end
+		return out
+	end
+	for _, part in workspace:GetPartBoundsInRadius(pos, radius, overlap) do
+		local model = part.Parent
+		if model and model:IsA("Model") and not seen[model] then
+			seen[model] = true
+			local h = model:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 and model ~= lp.Character and not Players:GetPlayerFromCharacter(model) then
+				table.insert(out, model)
+			end
+		end
+	end
+	return out
+end
 
--- nearest living non-player humanoid inside a cone in front of the camera
-local function nearestEnemy(maxDist, minDot)
+local function nearestEnemy(maxDist, minDot, priorityOnly)
 	local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 	local cam = workspace.CurrentCamera
 	if not hrp then
@@ -24,29 +52,22 @@ local function nearestEnemy(maxDist, minDot)
 	look = Vector3.new(look.X, 0, look.Z)
 	look = look.Magnitude > 0 and look.Unit or hrp.CFrame.LookVector
 	local best, bestScore
-	-- the humanoid list is rebuilt at most every 3 seconds (streaming keeps the scan small)
-	if os.clock() - scanAt > 3 then
-		scanAt = os.clock()
-		table.clear(humanoids)
-		for _, h in workspace:GetDescendants() do
-			if h:IsA("Humanoid") then
-				table.insert(humanoids, h)
+	for _, model in nearbyNpcs(hrp.Position, maxDist, priorityOnly) do
+		local root = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Torso")
+		if root then
+			local priority = model:GetAttribute("Hittable") or model:GetAttribute("Fightable")
+			if priorityOnly and not priority then
+				continue
 			end
-		end
-	end
-	for _, h in humanoids do
-		if h.Parent and h.Health > 0 and h.Parent ~= lp.Character and h.Parent:IsA("Model") and not Players:GetPlayerFromCharacter(h.Parent) then
-			local root = h.Parent:FindFirstChild("HumanoidRootPart") or h.Parent:FindFirstChild("Torso")
-			if root then
-				local off = root.Position - hrp.Position
-				local dist = Vector3.new(off.X, 0, off.Z).Magnitude
-				if dist < maxDist and dist > 0.5 then
-					local dot = Vector3.new(off.X, 0, off.Z).Unit:Dot(look)
-					if dot > minDot then
-						local score = dist * (2 - dot)
-						if not bestScore or score < bestScore then
-							best, bestScore = root, score
-						end
+			local off = root.Position - hrp.Position
+			local flat = Vector3.new(off.X, 0, off.Z)
+			local dist = flat.Magnitude
+			if dist < maxDist and dist > 0.5 then
+				local dot = flat.Unit:Dot(look)
+				if dot > (priorityOnly and -2 or priority and -0.3 or minDot) then
+					local score = dist * (2 - dot) * (priority and 0.05 or 1)
+					if not bestScore or score < bestScore then
+						best, bestScore = root, score
 					end
 				end
 			end
@@ -54,11 +75,17 @@ local function nearestEnemy(maxDist, minDot)
 	end
 	return best
 end
-
 function Controls.aim(useCameraAim)
 	local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
 	local assist = Prefs.get("aim")
 	local noMouse = Controls.touch or Controls.pad or useCameraAim
+	-- a live thief / thug in front of you always gets the throw, even with the mouse parked on a hotbar button
+	if hrp then
+		local t = nearestEnemy(70, 0.0, true)
+		if t then
+			return t.Position
+		end
+	end
 	if assist and noMouse then
 		local e = nearestEnemy(60, 0.35)
 		if e then

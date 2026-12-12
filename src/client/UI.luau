@@ -122,7 +122,7 @@ local objScale = make("UIScale", { Scale = 1 }, objFrame)
 -- the banner can be tucked away to a small tab on the left edge; it stays tucked until a NEW mission starts
 -- (progress updates like "(1/3)" do not count as new). Tap the tab to bring the banner back.
 local objHidden, objKey = false, nil
-local objTab = make("TextButton", { Name = "ObjectiveTab", Size = UDim2.fromOffset(34, 48), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -4, 0.3, 0), BackgroundColor3 = WHITE, Text = "", AutoButtonColor = false, Visible = false }, gui)
+local objTab = make("TextButton", { Name = "ObjectiveTab", Size = UDim2.fromOffset(34, 48), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -4, 0.5, 0), BackgroundColor3 = WHITE, Text = "", AutoButtonColor = false, Visible = false }, gui)
 Kit.corner(objTab, 10)
 Kit.fill(objTab, "orange", true)
 Kit.stroke(objTab, 3)
@@ -144,8 +144,8 @@ local function setObjHidden(hide)
 			end
 		end)
 		objTab.Visible = true
-		objTab.Position = UDim2.new(0, -40, 0.3, 0)
-		Kit.tween(objTab, 0.25, { Position = UDim2.new(0, -4, 0.3, 0) }, Enum.EasingStyle.Back)
+		objTab.Position = UDim2.new(0, -40, 0.5, 0)
+		Kit.tween(objTab, 0.25, { Position = UDim2.new(0, -4, 0.5, 0) }, Enum.EasingStyle.Back)
 	else
 		objFrame.Visible = true
 		objScale.Scale = 0.8
