@@ -2,7 +2,7 @@
 
 local Config = {}
 
-Config.GAME_TITLE = "MUMBAI HUSTLE TO BILLIONAIRE" -- in-game wording stays moderation-safe
+Config.GAME_TITLE = "MUMBAI SLUMS TO RICHES"
 Config.START_RUPEES = 50
 Config.BAG_COOLDOWN = 10 -- seconds between garbage bags per player
 Config.MAX_OFFLINE_SECONDS = 12 * 3600
@@ -163,6 +163,16 @@ Config.ARENA_REWARD = 150 -- base rupees for an arena win (scales with arena ran
 Config.WeaponMult = { knife = 1.5, brass_knuckles = 1.3, lathi = 1.4, kukri = 1.8, golden_kukri = 2.5 } -- best weapon in your stash boosts melee
 Config.POISON_SECS = { hazardous = 1200, dangerous = 2100 } -- seconds of continuous exposure to die (5x slower, Aaron)
 Config.ZONE_NAMES = { hazardous = "☣ HAZARDOUS AIR: poison + rare loot", dangerous = "⚠ Dangerous air: slow poison", normal = "Air OK" }
+-- Aura tier (0 none, 1 Common .. 5 Legendary) vs polluted air. Every aura slows the poison; stronger ones stop it.
+-- Damage multipliers by air tier. 0 = fully protected. Green (2) clears dangerous air, Rare (3) and up clear hazardous air.
+Config.AURA_RESIST = {
+	dangerous = { [0] = 1, 0.6, 0, 0, 0, 0 },
+	hazardous = { [0] = 1, 0.7, 0.4, 0, 0, 0 },
+}
+Config.AURA_NAMES = { [0] = "no aura", "a Common aura", "an Uncommon (green) aura", "a Rare aura", "an Epic aura", "a Legendary aura" }
+-- need = the aura tier that fully protects you in that air
+Config.AURA_NEED = { dangerous = 2, hazardous = 3 }
+Config.AURA_LEGEND_REGEN = 0.004 -- Legendary heals this fraction of max health per second in toxic air
 Config.RUPEE_SPIN = { weapons = 350, fashion = 500, ability = 600 }
 Config.CREW_COST = 400 -- x (crew size + 1)
 Config.CREW_MAX = 3

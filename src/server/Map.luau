@@ -32,7 +32,7 @@ local function makeBag(folder, pos)
 	Util.part({ Shape = Enum.PartType.Ball, Size = Vector3.new(1.1, 1.1, 1.1), Color = black, Material = Enum.Material.SmoothPlastic, CanCollide = false, CFrame = sack.CFrame * CFrame.new(0, 1.85, 0) }, m) -- knotted top
 	Util.part({ Size = Vector3.new(0.12, 0.9, 0.12), Color = black, CanCollide = false, CFrame = sack.CFrame * CFrame.new(0.35, 2.4, 0) * CFrame.Angles(0, 0, 0.5) }, m)
 	Util.billboard(sack, "GARBAGE BAG", { y = 2.6, w = 140, h = 30, color = Color3.fromRGB(255, 235, 150), maxDist = 14 })
-	Util.prompt(sack, "Open Bag", "Garbage Bag (free!)", { hold = 0.4, dist = 8 })
+	Util.prompt(sack, "Open Bag", "Garbage Bag (free!)", { hold = 0.4, dist = 8, pickup = true })
 	m.PrimaryPart = sack
 	m.Parent = folder
 	return m
@@ -62,7 +62,7 @@ function Map.build()
 	-- ground + roads
 	Util.part({ Name = "Ground", Size = Vector3.new(760, 2, 760), Color = Color3.fromRGB(150, 128, 98), Material = Enum.Material.Mud, CFrame = CFrame.new(0, -1, -60) }, world)
 	Util.part({ Name = "ChowkPlaza", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 120, 120), Color = Color3.fromRGB(235, 140, 70), Material = Enum.Material.Cobblestone, CFrame = CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0, math.rad(90)) }, world)
-	Util.part({ Name = "BazaarRoad", Size = Vector3.new(36, 0.3, 140), Color = Color3.fromRGB(80, 78, 78), Material = Enum.Material.Asphalt, CFrame = CFrame.new(0, 0.15, -120) }, world)
+	Util.part({ Name = "BazaarRoad", Size = Vector3.new(36, 0.34, 140), Color = Color3.fromRGB(80, 78, 78), Material = Enum.Material.Asphalt, CFrame = CFrame.new(0, 0.17, -120) }, world)
 
 	-- fallback spawn in the plaza
 	local spawn = Instance.new("SpawnLocation")

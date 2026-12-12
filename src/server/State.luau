@@ -87,6 +87,19 @@ function State.addXp(player, amount)
 	return leveled
 end
 
+-- Aura tier only ever goes up. It protects you from polluted air (see Pollution) and shows as a body aura.
+function State.grantAura(player, tier)
+	local p = State.get(player)
+	tier = math.clamp(math.floor(tier or 0), 0, 5)
+	if not p or tier <= (p.auraTier or 0) then
+		return false
+	end
+	p.auraTier = tier
+	player:SetAttribute("AuraTier", tier)
+	State.push(player)
+	return true
+end
+
 function State.notify(player, text, color)
 	R.Notify:FireClient(player, text, color)
 end

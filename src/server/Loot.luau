@@ -80,7 +80,7 @@ end
 
 local function openBag(player, bag)
 	local p = State.get(player)
-	if not p then
+	if not p or not Util.canGrab(player, bag.Sack) then
 		return
 	end
 	local now = os.clock()

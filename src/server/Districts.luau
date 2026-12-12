@@ -151,7 +151,10 @@ local function lootCrate(folder, pos, minOrder, label)
 	local crate = Util.part({ Name = "StashCrate", Size = Vector3.new(3, 2.4, 3), Color = C(120, 90, 55), Material = Enum.Material.WoodPlanks, CFrame = CFrame.new(pos + Vector3.new(0, 1.2, 0)) }, folder)
 	Util.billboard(crate, label or "📦 Stash", { y = 2.5, w = 140, h = 24, color = C(255, 230, 140), maxDist = 45 })
 	local cd = {}
-	Util.prompt(crate, "Search", "Might be good stuff here", { hold = 1, dist = 9 }).Triggered:Connect(function(player)
+	Util.prompt(crate, "Search", "Might be good stuff here", { hold = 1, dist = 9, pickup = true }).Triggered:Connect(function(player)
+		if not Util.canGrab(player, crate) then
+			return
+		end
 		if cd[player] and os.clock() - cd[player] < 60 then
 			State.notify(player, "Already picked clean. Check back soon.", C(255, 200, 120))
 			return

@@ -1,5 +1,5 @@
 {
-  "name": "MumbaiSlumToBillionaire",
+  "name": "MumbaiSlumsToRiches",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -37,6 +37,10 @@
         "StreamingTargetRadius": 320
       },
       "$ignoreUnknownInstances": true
+    },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "$path": "src/first"
     }
   }
 }

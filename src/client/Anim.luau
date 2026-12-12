@@ -25,10 +25,41 @@ local function joints(model)
 end
 
 local A = CFrame.Angles
+local posed = {} -- what the current pose wrote this frame, so the life layer can add to it instead of piling up
 local function set(j, name, cf)
 	local m = j[name]
 	if m then
 		m.Transform = cf
+		posed[name] = cf
+	end
+end
+
+-- Life layer on top of every activity: breathing, weight shifts, a wandering gaze, and a glance at a
+-- player who walks up. Without it the loops read as machines; with it each NPC looks like it is thinking.
+local IDENT = CFrame.new()
+local gaze = setmetatable({}, { __mode = "k" }) -- [model] = smoothed head yaw toward the player
+local function alive(j, t, model, root, cpos, dt)
+	local seed = (model:GetAttribute("Phase") or 0) * 7.3
+	local breath = math.sin(t * 1.7 + seed)
+	local drift = math.noise(t * 0.22, seed)
+	local nod = math.noise(t * 0.31, seed + 40)
+	local want = 0
+	local to = cpos - root.Position
+	if to.Magnitude < 16 then
+		local loc = root.CFrame:VectorToObjectSpace(to)
+		if loc.Z < 2 then
+			want = math.clamp(math.atan2(-loc.X, -loc.Z), -1.1, 1.1)
+		end
+	end
+	local g = gaze[model] or 0
+	g += (want - g) * math.min(1, dt * 4)
+	gaze[model] = g
+	local neck, waist = j.Neck, j.Waist
+	if neck then
+		neck.Transform = (posed.Neck or IDENT) * CFrame.Angles(0.1 * nod - 0.02 * breath, g + 0.45 * drift * (1 - math.abs(g)), 0.04 * drift)
+	end
+	if waist then
+		waist.Transform = (posed.Waist or IDENT) * CFrame.Angles(0.022 * breath, 0.07 * drift + g * 0.25, 0.03 * math.sin(t * 0.6 + seed))
 	end
 end
 
@@ -209,7 +240,7 @@ end
 
 function Anim.start()
 	local cam = workspace.CurrentCamera
-	RunService.RenderStepped:Connect(function()
+	RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock()
 		local cpos = cam and cam.CFrame.Position
 		if not cpos then
@@ -220,7 +251,10 @@ function Anim.start()
 			if root and (root.Position - cpos).Magnitude < Quality.radius(90) then
 				local pose = POSES[model:GetAttribute("Activity")]
 				if pose then
-					pose(joints(model), t + (model:GetAttribute("Phase") or 0), model)
+					table.clear(posed)
+					local j = joints(model)
+					pose(j, t + (model:GetAttribute("Phase") or 0), model)
+					alive(j, t, model, root, cpos, dt)
 				end
 			end
 		end
