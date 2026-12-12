@@ -163,13 +163,8 @@ endCall.Activated:Connect(function()
 	body.Visible = false
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
-<<<<<<< HEAD
 	if not processed and (input.KeyCode == Enum.KeyCode.H or input.KeyCode == Enum.KeyCode.DPadLeft) then
-		setOpen(not body.Visible)
-=======
-	if not processed and input.KeyCode == Enum.KeyCode.H then
 		hub()
->>>>>>> origin/claude/project-thread-p3l0hd
 	end
 end)
 
