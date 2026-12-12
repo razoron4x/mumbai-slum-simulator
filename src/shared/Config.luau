@@ -2,7 +2,7 @@
 
 local Config = {}
 
-Config.GAME_TITLE = "MUMBAI HUSTLE TO BILLIONAIRE" -- in-game wording stays moderation-safe
+Config.GAME_TITLE = "MUMBAI SLUMS TO RICHES"
 Config.START_RUPEES = 50
 Config.BAG_COOLDOWN = 10 -- seconds between garbage bags per player
 Config.MAX_OFFLINE_SECONDS = 12 * 3600

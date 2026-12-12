@@ -1,4 +1,4 @@
-# Gameplay handoff ("Mumbai Slum to Billionaire")
+# Gameplay handoff ("Mumbai Slums to Riches")
 
 Rojo project in Luau. `src/shared` -> ReplicatedStorage.Shared, `src/server` -> ServerScriptService.Server, `src/client` -> StarterPlayerScripts.Client. Nothing here has been run in Studio by the gameplay thread. The only check is a syntax parse (see Tooling).
 

@@ -210,7 +210,7 @@ local function build(demo)
 	if ART_IMAGE ~= "" then
 		make("ImageLabel", { Size = UDim2.fromScale(1, 1), Image = ART_IMAGE, ScaleType = Enum.ScaleType.Crop, BackgroundTransparency = 1, ZIndex = 12 }, root)
 	end
-	local title = text(root, { Size = UDim2.fromScale(0.8, 0.14), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.03), Text = "MUMBAI SLUM TO BILLIONAIRE", TextScaled = true, TextColor3 = C(255, 226, 90), ZIndex = 20 }, 5)
+	local title = text(root, { Size = UDim2.fromScale(0.8, 0.14), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.03), Text = "MUMBAI SLUMS TO RICHES", TextScaled = true, TextColor3 = C(255, 226, 90), ZIndex = 20 }, 5)
 	make("UITextSizeConstraint", { MaxTextSize = 64 }, title)
 	local sub = text(root, { Size = UDim2.fromScale(0.5, 0.05), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.165), Text = "from Mumbai Blocks", TextScaled = true, ZIndex = 20 }, 3)
 	make("UITextSizeConstraint", { MaxTextSize = 24 }, sub)

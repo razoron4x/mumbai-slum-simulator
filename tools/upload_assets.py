@@ -31,7 +31,7 @@ def call(req, tries=5):
 def create(key, user, name, path):
     boundary = "----msb" + uuid.uuid4().hex
     meta = json.dumps({
-        "assetType": "Image", "displayName": name[:50], "description": "Mumbai Slum to Billionaire art",
+        "assetType": "Image", "displayName": name[:50], "description": "Mumbai Slums to Riches art",
         "creationContext": {"creator": {"userId": str(user)}},
     })
     with open(path, "rb") as f:

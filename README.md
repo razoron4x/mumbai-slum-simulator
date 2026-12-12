@@ -1,4 +1,4 @@
-# Mumbai Slum to Billionaire (Roblox)
+# Mumbai Slums to Riches (Roblox)
 
 A funny, clippable Mumbai street-economy game. Start with a chai cart and ₹50, scavenge rare goods, sell to Pappu the Trader, defend your stash from thieves, and glow up from **Chai Cart Kid** to **Market Mogul**.
 
@@ -91,7 +91,7 @@ Want to change a price, rarity odds, or add an item? Edit `src/shared/Config.lua
 ## Notes
 
 - **Sounds** use built-in Roblox sounds as placeholders (`Config.Sounds`). Swap in Creator Store IDs (`rbxassetid://...`) for a dhol beat, coin shower, cow moo, whoopee sound.
-- **Moderation:** in-game text never says "slum"; humor targets the hustle and chaos, never people or poverty. Weapons are slippers, spicy snacks and cushions. Re-check Roblox Community Standards before publishing. If the title gets flagged, "Mumbai Hustle to Billionaire" is the fallback.
+- **Moderation:** humor targets the hustle and chaos, never people or poverty. Weapons are slippers, spicy snacks and cushions. Re-check Roblox Community Standards before publishing. If the title gets flagged, "Mumbai Hustle to Riches" is the fallback.
 - **Not yet in this version:** teams, call center, monetization (passes/products), other zones, bounty board, alarm bell, rideable cow.
 - This code was written without running Studio, so expect a few small bugs on first play. Send the Output window errors (View → Output) and they'll get fixed quickly.
 
