@@ -449,6 +449,12 @@ end
 
 function WWeather.init()
 	task.wait(7)
+	-- the world scripts create the Atmosphere; wait for it (up to 90s) so the base look is captured after it exists
+	local waited = 0
+	while not Lighting:FindFirstChildOfClass("Atmosphere") and waited < 90 do
+		task.wait(1)
+		waited += 1
+	end
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	base = {
 		Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, FogEnd = Lighting.FogEnd,
