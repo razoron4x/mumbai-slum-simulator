@@ -260,6 +260,5 @@ WR.Pose.OnClientEvent:Connect(function(model)
 	end
 end)
 
-RunService.Heartbeat:Connect(function() end)
 _ = TweenService
 return WHud

@@ -732,8 +732,8 @@ function WTrain.init()
 	RunService.Heartbeat:Connect(function(dt)
 		accum += dt
 		if accum >= 0.12 then
-			accum = 0
 			trainHeartbeat(accum)
+			accum = 0
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(pl)

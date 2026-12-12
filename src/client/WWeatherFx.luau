@@ -9,6 +9,7 @@ local WR = require(ReplicatedStorage.Shared.WorldRemotes)
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Kit = require(script.Parent.Kit)
 local Fx = require(script.Parent.Fx)
+local Quality = require(script.Parent.Quality)
 
 local lp = Players.LocalPlayer
 local cam = workspace.CurrentCamera
@@ -24,7 +25,7 @@ local function build()
 	if rain then
 		return
 	end
-	local density = mobile and 0.45 or 1
+	local density = Quality.tier == 1 and 0.3 or (mobile or Quality.tier == 2) and 0.55 or 1
 	rain = make("Part", { Name = "WRainEmitter", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Transparency = 1, Size = Vector3.new(90, 1, 90) }, workspace.CurrentCamera)
 	local e = make("ParticleEmitter", {
 		Texture = Assets.get("spark_streak"), Orientation = Enum.ParticleOrientation.VelocityParallel,
@@ -49,7 +50,7 @@ local function setRaining(on)
 	build()
 	local e = rain:FindFirstChild("Streaks")
 	local r = splash:FindFirstChild("Rings")
-	local d = rain:GetAttribute("Density") or 1
+	local d = Quality.tier == 1 and 0.3 or (mobile or Quality.tier == 2) and 0.55 or 1 -- re-read so a tier change mid-game applies next shower
 	e.Rate = on and 380 * d or 0
 	r.Rate = on and 38 * d or 0
 	Kit.tween(grade, 4, { Saturation = on and -0.25 or 0, Contrast = on and 0.08 or 0, TintColor = on and C(205, 218, 240) or Color3.new(1, 1, 1) })

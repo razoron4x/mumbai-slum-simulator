@@ -258,5 +258,4 @@ R.LootReveal.OnClientEvent:Connect(function(itemId)
 	end)
 end)
 
-RunService.Heartbeat:Connect(function() end)
 return WPlay

@@ -38,6 +38,7 @@ local baseBright, baseAmbient = nil, nil
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 local splashAcc = 0
+local lastChar
 
 local function apply(v)
 	level = v
@@ -65,7 +66,11 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 	local pos = cam.CFrame.Position
 	cloud.CFrame = CFrame.new(pos.X, pos.Y + 38, pos.Z)
-	params.FilterDescendantsInstances = { cloud, game.Players.LocalPlayer.Character }
+	local char = game.Players.LocalPlayer.Character
+	if char ~= lastChar then
+		lastChar = char
+		params.FilterDescendantsInstances = { cloud, char }
+	end
 	-- splash rings on the ground around the camera
 	if Quality.tier > 1 then
 		splashAcc += dt * level * (Quality.tier == 2 and 8 or 16)

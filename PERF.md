@@ -6,3 +6,5 @@
 - Per-frame loops: never call `CollectionService:GetTagged` every frame; cache with the added/removed signals. Throttle UI updates to 10-20 Hz. Server movers: 20 Hz max.
 - Use `ModelStreamingMode.Atomic` for buildings, keep decor `CanQuery = false`, no shadow-casting lights, `CastShadow = false` on small parts.
 - Tier 1 (phones) turns off DoF, bloom, sun rays and thins particles to 35%.
+- Rain: monsoon uses WWeatherFx, scaled by `Quality.tier`; Rain.luau (workspace attribute `Rain`) is the demo path only.
+- Pets: followers capped at 8/14/20 per tier, colour cycling 12 Hz (6 Hz on phones).

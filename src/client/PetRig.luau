@@ -306,7 +306,14 @@ end
 
 -- global animation: rainbow / disco / glitch recolour, wing flaps
 local t0 = os.clock()
-RunService.Heartbeat:Connect(function()
+local dynAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+	-- colour cycling at 12 Hz (phones: 6 Hz) is indistinguishable and saves a recolour of every pet part per frame
+	dynAcc += dt
+	if dynAcc < (Quality.tier == 1 and 0.16 or 0.08) then
+		return
+	end
+	dynAcc = 0
 	local t = os.clock() - t0
 	for model, dyn in dynamic do
 		if not model.Parent then
@@ -380,7 +387,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local root = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
 		local hum = pl.Character and pl.Character:FindFirstChildOfClass("Humanoid")
 		local far = not root or not cam or (root.Position - cam.CFrame.Position).Magnitude > (pl == lp and 400 or Quality.tier == 1 and 70 or 130)
-		if far or not hum or hum.Health <= 0 or shown >= MAX_SHOWN then
+		if far or not hum or hum.Health <= 0 or shown >= (Quality.tier == 1 and 8 or Quality.tier == 2 and 14 or MAX_SHOWN) then
 			if rigs[pl] then
 				clearRig(pl)
 			end

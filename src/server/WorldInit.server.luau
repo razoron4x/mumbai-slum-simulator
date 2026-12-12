@@ -81,3 +81,14 @@ end)
 for _, p in Players:GetPlayers() do
 	task.delay(6, WLib.pushBook, p)
 end
+
+-- perf: once the new zones/trains/scooters exist, run the light clean-up pass over the world (small-part shadows,
+-- decor out of spatial queries, light shadows off, thinner particles). Runs in the background, yields as it goes.
+task.delay(25, function()
+	local ok, err = pcall(function()
+		require(script.Parent.Perf).tune(workspace.World)
+	end)
+	if not ok then
+		warn("[Perf] late tune failed: " .. tostring(err))
+	end
+end)

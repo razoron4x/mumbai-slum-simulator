@@ -233,7 +233,13 @@ for _, pl in Players:GetPlayers() do
 end
 Players.PlayerAdded:Connect(setup)
 
-RunService.Heartbeat:Connect(function()
+local rbAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+	rbAcc += dt
+	if rbAcc < 0.1 then
+		return
+	end
+	rbAcc = 0
 	local hue = (os.clock() * 0.3) % 1
 	for l in rainbowLabels do
 		if l.Parent then
