@@ -113,14 +113,35 @@ R.Safe.OnClientEvent:Connect(function(inside)
 end)
 
 local tier = "normal"
+local zoneName = ""
+local NEED = { hazardous = "RARE", dangerous = "UNCOMMON (green)" }
+local function showZone()
+	zone.Visible = tier ~= "normal"
+	local safe = lp:GetAttribute("AuraSafe") == true
+	if tier == "normal" or not safe and not NEED[tier] then
+		zone.Text = zoneName
+	elseif safe then
+		zone.Text = "YOUR AURA PROTECTS YOU HERE"
+	else
+		zone.Text = zoneName .. "  ·  Get a " .. NEED[tier] .. " aura or better to survive here"
+	end
+	zone.BackgroundColor3 = safe and C(30, 120, 80) or tier == "hazardous" and C(120, 20, 120) or C(150, 90, 20)
+end
 R.Zone.OnClientEvent:Connect(function(t, name)
 	tier = t
-	zone.Visible = t ~= "normal"
-	zone.Text = name or ""
-	zone.BackgroundColor3 = t == "hazardous" and C(120, 20, 120) or C(150, 90, 20)
+	zoneName = name or ""
+	showZone()
 end)
+lp:GetAttributeChangedSignal("AuraSafe"):Connect(showZone)
 
-RunService.Heartbeat:Connect(function()
+local vAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+	-- 20 updates a second is plenty for a health bar
+	vAcc += dt
+	if vAcc < 0.05 then
+		return
+	end
+	vAcc = 0
 	local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
 	if not hum then
 		return

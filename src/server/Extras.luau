@@ -306,7 +306,14 @@ local function buildRiver(world)
 			task.wait(0.8)
 		end
 	end)
+	local fAcc = 0
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		-- 20 Hz is smooth enough for drifting river junk and halves the CFrame replication
+		fAcc += dt
+		if fAcc < 0.05 then
+			return
+		end
+		dt, fAcc = fAcc, 0
 		local now = os.clock()
 		for i = #floaters, 1, -1 do
 			local f = floaters[i]

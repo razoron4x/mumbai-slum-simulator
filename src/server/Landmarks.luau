@@ -624,7 +624,7 @@ local function spinBazaar(parent, rng, x, z)
 		props.CFrame = CFrame.new(x + ox, oy, z + oz)
 		return Util.part(props, model)
 	end
-	P({ Name = "BazaarFloor", Size = Vector3.new(56, 0.3, 54), Color = C(168, 124, 92), Material = Enum.Material.Cobblestone }, 0, 0.15, 0)
+	P({ Name = "BazaarFloor", Size = Vector3.new(56, 0.37, 54), Color = C(168, 124, 92), Material = Enum.Material.Cobblestone }, 0, 0.185, 0)
 	for _, st in SPIN_STALLS do
 		-- the dealer stands at the SpinSpot; counter behind (-z), awning above, banner on top
 		P({ Name = "Counter", Size = Vector3.new(8, 3, 2.4), Color = C(120, 84, 56), Material = Enum.Material.WoodPlanks }, st.dx, 1.6, st.dz - 2.4)

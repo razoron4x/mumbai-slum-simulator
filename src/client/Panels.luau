@@ -483,6 +483,11 @@ local function showAqi()
 		return
 	end
 	local v = lastAqi
+	if lp:GetAttribute("AuraSafe") then
+		aqiLabel.Text = ("AURA SHIELD  ·  AIR %d  ·  SAFE FOR YOU"):format(v)
+		aqiLabel.TextColor3 = C(130, 255, 160)
+		return
+	end
 	aqiLabel.Text = string.upper(("AIR %d  ·  %s"):format(v, Kit.clean(lastAqiName)))
 	aqiLabel.TextColor3 = v < 150 and C(255, 235, 120) or v < 250 and C(255, 170, 70) or v < 350 and C(255, 100, 90) or C(200, 90, 200)
 end
@@ -491,6 +496,7 @@ R.AQI.OnClientEvent:Connect(function(v, name)
 	showAqi()
 end)
 lp:GetAttributeChangedSignal("Indoors"):Connect(showAqi)
+lp:GetAttributeChangedSignal("AuraSafe"):Connect(showAqi)
 
 -- ===== Story pointer: a floating marker above the target with the distance =====
 local pointerPart, pointerGui, pointerText

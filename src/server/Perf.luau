@@ -27,7 +27,52 @@ end
 
 local CHEAP = { [Enum.Material.Brick] = true, [Enum.Material.Cobblestone] = true, [Enum.Material.Slate] = true, [Enum.Material.Granite] = true, [Enum.Material.Marble] = true, [Enum.Material.Pebble] = true, [Enum.Material.Concrete] = true, [Enum.Material.Sand] = true }
 
+-- Scale a count (NPCs, vehicles, pets, props) by the weakest connected device: 1 = phone, 2 = mid, 3 = strong.
+-- Perf.budget(40) -> 16 / 30 / 40. New systems should size their spawn counts through this.
+function Perf.budget(base)
+	local t = Perf.minTier()
+	return math.max(1, math.floor(base * (t == 1 and 0.4 or t == 2 and 0.75 or 1) + 0.5))
+end
+
+-- Lightweight pass for content added after the big world pass (train, Chowpatty, scooters, event props...).
+-- Systems can call Perf.tune(root) directly or just tag the root with "PerfTune" and it is tuned automatically.
+function Perf.tune(root)
+	local n = 0
+	for _, d in root:GetDescendants() do
+		n += 1
+		if n % 2000 == 0 then
+			task.wait()
+		end
+		if d:IsA("BasePart") then
+			local s = d.Size
+			local big = math.max(s.X, s.Y, s.Z)
+			if big < 2.2 and d.CastShadow and not d:FindFirstChildOfClass("Humanoid") then
+				d.CastShadow = false
+			end
+			if d.Anchored and not d.CanCollide and d.CanQuery and not d:FindFirstChildWhichIsA("ProximityPrompt") and not d:FindFirstChildWhichIsA("ClickDetector") and not d:FindFirstChildWhichIsA("SurfaceGui") and not d:HasTag("Indoor") then
+				d.CanQuery = false
+			end
+		elseif d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
+			d.Shadows = false
+			d.Range = math.min(d.Range, 24)
+		elseif d:IsA("ParticleEmitter") and not d:GetAttribute("PerfDone") then
+			d.Rate = math.max(1, math.floor(d.Rate * 0.6))
+			d:SetAttribute("PerfDone", true)
+		end
+	end
+end
+
 function Perf.init()
+	local CS = game:GetService("CollectionService")
+	local function tuneTagged(inst)
+		task.defer(function()
+			pcall(Perf.tune, inst)
+		end)
+	end
+	for _, inst in CS:GetTagged("PerfTune") do
+		tuneTagged(inst)
+	end
+	CS:GetInstanceAddedSignal("PerfTune"):Connect(tuneTagged)
 	R.Quality.OnServerEvent:Connect(function(pl, tier)
 		if type(tier) == "number" then
 			tiers[pl] = math.clamp(math.floor(tier), 1, 3)
@@ -99,9 +144,7 @@ function Perf.optimize(map)
 						stats.cheapMat += 1
 					end
 					if d:IsA("MeshPart") then
-						if not d.CanCollide then
-							d.CollisionFidelity = Enum.CollisionFidelity.Box
-						end
+						-- CollisionFidelity is not writable from scripts (that crashed this whole pass before); set it in Studio instead
 						stats.meshLow += 1
 					end
 				end
@@ -109,6 +152,10 @@ function Perf.optimize(map)
 		elseif d:IsA("Model") and d.Parent == world:FindFirstChild("Neighborhood") or d:IsA("Model") and d.Parent and d.Parent.Name == "Neighborhood" then
 			pcall(function()
 				d.LevelOfDetail = Enum.ModelLevelOfDetail.Automatic
+				-- whole buildings stream in/out as one unit, only when a player gets near (render distance unchanged)
+				if d.ModelStreamingMode == Enum.ModelStreamingMode.Default then
+					d.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+				end
 				stats.lod += 1
 			end)
 		end

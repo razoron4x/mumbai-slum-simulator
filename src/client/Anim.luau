@@ -240,23 +240,47 @@ end
 
 function Anim.start()
 	local cam = workspace.CurrentCamera
+	-- cached NPC list (GetTagged builds a new table every call; doing that 60x a second is pure garbage)
+	local npcs = {}
+	for _, m in CollectionService:GetTagged("ActNpc") do
+		npcs[m] = true
+	end
+	CollectionService:GetInstanceAddedSignal("ActNpc"):Connect(function(m)
+		npcs[m] = true
+	end)
+	CollectionService:GetInstanceRemovedSignal("ActNpc"):Connect(function(m)
+		npcs[m] = nil
+	end)
+	local frame, accum = 0, 0
 	RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock()
 		local cpos = cam and cam.CFrame.Position
 		if not cpos then
 			return
 		end
-		for _, model in CollectionService:GetTagged("ActNpc") do
+		frame += 1
+		accum += dt
+		local far = frame % 3 == 0 -- distant NPCs only animate every 3rd frame, using the time since their last update
+		local lowTier = Quality.tier == 1
+		local radius = Quality.radius(90)
+		local near = radius * 0.4
+		for model in npcs do
 			local root = model:FindFirstChild("HumanoidRootPart")
-			if root and (root.Position - cpos).Magnitude < Quality.radius(90) then
-				local pose = POSES[model:GetAttribute("Activity")]
-				if pose then
-					table.clear(posed)
-					local j = joints(model)
-					pose(j, t + (model:GetAttribute("Phase") or 0), model)
-					alive(j, t, model, root, cpos, dt)
+			if root then
+				local d = (root.Position - cpos).Magnitude
+				if d < radius and (d < near and (not lowTier or frame % 2 == 0) or far) then
+					local pose = POSES[model:GetAttribute("Activity")]
+					if pose then
+						table.clear(posed)
+						local j = joints(model)
+						pose(j, t + (model:GetAttribute("Phase") or 0), model)
+						alive(j, t, model, root, cpos, d < near and dt or accum)
+					end
 				end
 			end
+		end
+		if far then
+			accum = 0
 		end
 	end)
 end
