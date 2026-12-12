@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Looks = require(script.Parent.Looks)
 
 local Avatars = {}
 
@@ -112,7 +113,12 @@ local function buildOne(cfg)
 		for _, p in { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" } do
 			desc[p] = skin
 		end
-		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		local m = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		-- remember which real clothes actually loaded; Looks.underlay covers whatever did not
+		local hasShirt, hasPants = Looks.clothingState(m)
+		m:SetAttribute("MSBShirt", hasShirt)
+		m:SetAttribute("MSBPants", hasPants)
+		return m
 	end)
 	if ok and model then
 		return model
@@ -186,7 +192,9 @@ function Avatars.dressPlayer(char, cfg, fallback)
 		for _, p in { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" } do
 			desc[p] = cfg.skin
 		end
-		hum:ApplyDescriptionReset(desc)
+		hum:ApplyDescriptionReset(desc) -- also resets body colors, so re-add the guaranteed clothing below
+		local hasShirt, hasPants = Looks.clothingState(char)
+		Looks.underlay(char, cfg, hasShirt, hasPants)
 	end)
 	if not ok then
 		warn("[Avatars] player dress failed, using procedural look: " .. tostring(err))
