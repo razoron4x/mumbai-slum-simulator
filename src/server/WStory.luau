@@ -73,6 +73,7 @@ local function buildGala(folder)
 			WLib.box(folder, Vector3.new(4, 4, 14), CFrame.new(s * 16, 2, z), C(40, 110, 50), Enum.Material.Grass)
 		end
 	end
+	require(script.Parent.GardenDress)(folder)
 	-- palace
 	local W, D, H = 100, 50, 22
 	local cx, cz = 0, -675
