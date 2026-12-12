@@ -4,31 +4,31 @@ local LC = {}
 local C = Color3.fromRGB
 
 LC.Passes = {
-	double_cash = { id = 0, name = "2x Rupees", desc = "Double every rupee you earn, forever.", price = 399, color = "yellow" },
-	vip_cart = { id = 0, name = "VIP Chai Cart", desc = "VIP status: +15% on every rupee you earn.", price = 249, color = "orange" },
-	auto_collect = { id = 0, name = "Auto-Collect", desc = "Offline earnings always pay double, and gadgets earn +25%.", price = 299, color = "green" },
-	lucky_spin = { id = 0, name = "Extra Lucky Spin", desc = "Free pet spin every 10 minutes (not 30) and +10% pet luck.", price = 199, color = "purple" },
-	pet_slots = { id = 0, name = "6 Pet Slots", desc = "Equip 6 pets at once instead of 3.", price = 299, color = "teal" },
-	season_pass = { id = 0, name = "Mumbai Season 1 Pass", desc = "Unlocks the paid reward track of Season 1.", price = 499, color = "pink" },
+	double_cash = { id = 2121200611, name = "2x Rupees", desc = "Double every rupee you earn, forever.", price = 399, color = "yellow" },
+	vip_cart = { id = 2120924627, name = "VIP Chai Cart", desc = "VIP status: +15% on every rupee you earn.", price = 249, color = "orange" },
+	auto_collect = { id = 2120300657, name = "Auto-Collect", desc = "Offline earnings always pay double, and gadgets earn +25%.", price = 299, color = "green" },
+	lucky_spin = { id = 2120516605, name = "Extra Lucky Spin", desc = "Free pet spin every 10 minutes (not 30) and +10% pet luck.", price = 199, color = "purple" },
+	pet_slots = { id = 2120978573, name = "6 Pet Slots", desc = "Equip 6 pets at once instead of 3.", price = 299, color = "teal" },
+	season_pass = { id = 2121872542, name = "Mumbai Season 1 Pass", desc = "Unlocks the paid reward track of Season 1.", price = 499, color = "pink" },
 }
 
 LC.Products = {
-	rupees_s = { id = 0, name = "Rupee Pile", price = 49, rupees = 8000 },
-	rupees_m = { id = 0, name = "Rupee Sack", price = 149, rupees = 40000 },
-	rupees_l = { id = 0, name = "Rupee Vault", price = 499, rupees = 220000 },
-	spins_5 = { id = 0, name = "5 Pet Spins", price = 79, spins = 5 },
-	spins_25 = { id = 0, name = "25 Pet Spins", price = 299, spins = 25 },
-	revive = { id = 0, name = "Instant Revive", price = 19 },
-	aura_boost = { id = 0, name = "Aura Boost (10 min)", price = 39 },
-	luck_potion = { id = 0, name = "Luck Potion (10 min)", price = 59 },
-	starter_pack = { id = 0, name = "Starter Pack", price = 99 },
-	diwali_bundle = { id = 0, name = "Diwali Dhamaka Bundle", price = 199 },
-	offline_x2 = { id = 0, name = "Collect 2x", price = 25 },
-	gift_spin = { id = 0, name = "Gift 3 Pet Spins", price = 99 },
-	season_tier = { id = 0, name = "Skip 1 Season Tier", price = 49 },
-	premium_a = { id = 0, name = "Cosmetic (small)", price = 49 },
-	premium_b = { id = 0, name = "Cosmetic (medium)", price = 99 },
-	premium_c = { id = 0, name = "Cosmetic (big)", price = 199 },
+	rupees_s = { id = 3743533031, name = "Rupee Pile", price = 49, rupees = 8000 },
+	rupees_m = { id = 3743533207, name = "Rupee Sack", price = 149, rupees = 40000 },
+	rupees_l = { id = 3743533446, name = "Rupee Vault", price = 499, rupees = 220000 },
+	spins_5 = { id = 3743533619, name = "5 Pet Spins", price = 79, spins = 5 },
+	spins_25 = { id = 3743533737, name = "25 Pet Spins", price = 299, spins = 25 },
+	revive = { id = 3743533870, name = "Instant Revive", price = 19 },
+	aura_boost = { id = 3743534006, name = "Aura Boost (10 min)", price = 39 },
+	luck_potion = { id = 3743534128, name = "Luck Potion (10 min)", price = 59 },
+	starter_pack = { id = 3743534214, name = "Starter Pack", price = 99 },
+	diwali_bundle = { id = 3743534324, name = "Diwali Dhamaka Bundle", price = 199 },
+	offline_x2 = { id = 3743534433, name = "Collect 2x", price = 25 },
+	gift_spin = { id = 3743535183, name = "Gift 3 Pet Spins", price = 99 },
+	season_tier = { id = 3743535341, name = "Skip 1 Season Tier", price = 49 },
+	premium_a = { id = 3743535476, name = "Cosmetic (small)", price = 49 },
+	premium_b = { id = 3743535588, name = "Cosmetic (medium)", price = 99 },
+	premium_c = { id = 3743535697, name = "Cosmetic (big)", price = 199 },
 }
 
 LC.LUCK_POTION_SECS = 600
