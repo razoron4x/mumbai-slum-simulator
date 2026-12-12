@@ -68,6 +68,12 @@ Life.init(Combat)
 Meta.init(Plots)
 Corners.init(Combat)
 Pollution.init()
+local skyOk, skyErr = pcall(function()
+	require(script.Parent.Sky).init()
+end)
+if not skyOk then
+	warn("[Sky] " .. tostring(skyErr))
+end
 require(script.Parent.Abilities).init(Combat, Combat.styles)
 require(script.Parent.Crew).init(Combat)
 require(script.Parent.Delivery).init()
