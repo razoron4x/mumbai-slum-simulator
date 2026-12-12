@@ -123,7 +123,7 @@ local function render()
 						else
 							LiveUI.req("cosbuy", d.id)
 						end
-					end, { h = 58 })
+					end, { h = 66, icon = "cosmetic:" .. d.id })
 				end
 			end
 		end
