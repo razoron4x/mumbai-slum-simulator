@@ -445,4 +445,6 @@ Config.Sounds = {
 	fart = "rbxasset://sounds/bass.wav", -- placeholder: swap for a cartoon whoopee sound ID
 }
 
+require(script.Parent.WorldCfg).apply(Config)
+
 return Config

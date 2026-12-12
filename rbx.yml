@@ -1,0 +1,117 @@
+---
+base: lua51
+name: rbx
+globals:
+  game:
+    any: true
+  workspace:
+    any: true
+  script:
+    any: true
+  Instance:
+    any: true
+  Vector3:
+    any: true
+  Vector2:
+    any: true
+  CFrame:
+    any: true
+  Color3:
+    any: true
+  Enum:
+    any: true
+  UDim2:
+    any: true
+  UDim:
+    any: true
+  NumberRange:
+    any: true
+  NumberSequence:
+    any: true
+  NumberSequenceKeypoint:
+    any: true
+  ColorSequence:
+    any: true
+  ColorSequenceKeypoint:
+    any: true
+  TweenInfo:
+    any: true
+  Random:
+    any: true
+  OverlapParams:
+    any: true
+  RaycastParams:
+    any: true
+  PhysicalProperties:
+    any: true
+  Region3:
+    any: true
+  Rect:
+    any: true
+  Ray:
+    any: true
+  BrickColor:
+    any: true
+  Axes:
+    any: true
+  Faces:
+    any: true
+  Font:
+    any: true
+  DateTime:
+    any: true
+  task:
+    any: true
+  typeof:
+    any: true
+  warn:
+    any: true
+  tick:
+    any: true
+  time:
+    any: true
+  wait:
+    any: true
+  spawn:
+    any: true
+  delay:
+    any: true
+  shared:
+    any: true
+  _G:
+    any: true
+  _VERSION:
+    any: true
+  require:
+    any: true
+  utf8:
+    any: true
+  bit32:
+    any: true
+  buffer:
+    any: true
+  debug:
+    any: true
+  elapsedTime:
+    any: true
+  settings:
+    any: true
+  UserSettings:
+    any: true
+  plugin:
+    any: true
+  version:
+    any: true
+  os:
+    any: true
+  math:
+    any: true
+  string:
+    any: true
+  table:
+    any: true
+  coroutine:
+    any: true
+  pcall:
+    args: [{type: any}]
+  select: {args: [{type: any}]}
