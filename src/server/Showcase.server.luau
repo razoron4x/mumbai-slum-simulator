@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Data = require(script.Parent.Data)
+local ChatCmd = require(script.Parent.ChatCmd)
 local State = require(script.Parent.State)
 local Plots = require(script.Parent.Plots)
 local R = require(ReplicatedStorage.Shared.Remotes)
@@ -91,7 +92,7 @@ local function hook(player)
 	if not allowed(player) then
 		return
 	end
-	player.Chatted:Connect(function(msg)
+	ChatCmd.hook(player, function(msg)
 		local args = string.split(msg, " ")
 		local cmd = string.lower(args[1] or "")
 		if string.sub(cmd, 1, 1) ~= "/" then
