@@ -93,6 +93,9 @@ end
 
 -- Place a copy standing on the ground at `pos`. height = desired height in studs (scales the model).
 function AssetLib.place(id, parent, pos, yaw, height, name)
+	if name == "apartment" or id == 7963873283 then
+		return nil
+	end
 	local tpl = fetch(id, name)
 	if not tpl then
 		return nil

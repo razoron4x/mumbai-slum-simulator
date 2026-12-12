@@ -22,7 +22,7 @@ local function cam(player, focus, secs, radius, height)
 	WR.Cine:FireClient(player, "demoCam", focus, secs or 10, radius or 22, height or 7)
 end
 
-WorldDemo.list = "train | express | monsoon | night | day | smog | heat | scooter [id] | pickpocket | fish | lottery | rush | beach | artisans | secret | gala [1-4] | flashback | influencer | memes | voice | catch | items"
+WorldDemo.list = "train | express | monsoon | night | day | smog | heat | scooter [id] | pickpocket | fish | lottery | rush | beach | artisans | secret | gala [1-4] | flashback | influencer | memes | voice | catch | items | lift"
 
 function WorldDemo.run(player, what, args)
 	local M = WorldDemo.mods
@@ -109,6 +109,24 @@ function WorldDemo.run(player, what, args)
 		for _, id in { "gold_bar", "golden_kukri" } do
 			R.LootReveal:FireClient(player, id)
 			task.wait(3.5)
+		end
+	elseif what == "lift" then
+		-- /demo lift: four street walkers stand in a row just ahead of you so the Pickpocket (Z) lift can be filmed
+		local r = WLib.rootOf(player)
+		if r then
+			local Util = require(script.Parent.Util)
+			local look = (r.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+			local right = r.CFrame.RightVector
+			for i = 1, 4 do
+				local p = r.Position + look * 3.4 + right * ((i - 2.5) * 3.2)
+				local hit = workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0))
+				local g = hit and hit.Position or Vector3.new(p.X, 0, p.Z)
+				local npc = Util.person(CFrame.lookAt(g, g + look), { name = "Walker", role = "citizen" })
+				local hum = npc and npc:FindFirstChildOfClass("Humanoid")
+				if hum then
+					hum.WalkSpeed = 0
+				end
+			end
 		end
 	elseif what == "items" then
 		for _, id in { "jalebi_sword", "tiffin_shield", "chai_gun", "monsoon_umbrella", "golden_umbrella", "paper_boat", "rubber_duck" } do

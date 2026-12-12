@@ -122,6 +122,16 @@ end
 local fishing = {} -- [Player] = { spot, biteAt, window, state }
 local lastCast = {}
 
+-- a spot counts as free when only the ground (thin slabs, or very large parts) overlaps it
+local function freeish(pos, size)
+	for _, p in workspace:GetPartBoundsInBox(CFrame.new(pos), size, OverlapParams.new()) do
+		if not p:IsA("Terrain") and p.Position.Y + p.Size.Y / 2 > 1.6 and p.Size.Magnitude < 150 then
+			return false
+		end
+	end
+	return true
+end
+
 local function bankSpots()
 	local Extras = require(script.Parent.Extras)
 	local path = Extras.riverPath()
@@ -135,7 +145,7 @@ local function bankSpots()
 			local normal = Vector3.new(-dir.Z, 0, dir.X)
 			for _, side in { 1, -1 } do
 				local pos = a + normal * side * (Extras.RIVER_HALF + 3.5)
-				if WLib.free(Vector3.new(pos.X, 3, pos.Z), Vector3.new(6, 6, 6)) then
+				if freeish(Vector3.new(pos.X, 3, pos.Z), Vector3.new(6, 6, 6)) then
 					table.insert(out, { pos = Vector3.new(pos.X, 0, pos.Z), face = a })
 					break
 				end
@@ -260,8 +270,8 @@ function WStalls.init(Plots)
 	end)
 	local folder = WLib.folder("Stalls")
 	pcall(buildFishing, folder)
-	for _, spot in { Vector3.new(-46, 0, -52), Vector3.new(48, 0, -52), Vector3.new(-62, 0, 30), Vector3.new(62, 0, 28) } do
-		if WLib.free(spot + Vector3.new(0, 4, 0), Vector3.new(9, 8, 8)) then
+	for _, spot in { Vector3.new(-46, 0, -52), Vector3.new(48, 0, -52), Vector3.new(-62, 0, 30), Vector3.new(62, 0, 28), Vector3.new(-30, 0, 90), Vector3.new(30, 0, 90), Vector3.new(-80, 0, -30), Vector3.new(80, 0, -30) } do
+		if freeish(spot + Vector3.new(0, 4, 0), Vector3.new(9, 8, 8)) then
 			lotteryStall(folder, spot)
 			break
 		end
