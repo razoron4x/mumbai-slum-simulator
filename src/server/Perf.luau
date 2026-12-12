@@ -102,7 +102,11 @@ function Perf.optimize(map)
 			task.wait()
 			lastYield = os.clock()
 		end
-		if d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
+		if d:IsA("BillboardGui") then
+			if (d.MaxDistance <= 0 or d.MaxDistance > 140) and d.Size.X.Scale == 0 and d.Size.X.Offset <= 360 then
+				d.MaxDistance = 140 -- labels beyond this are unreadable anyway; the engine skips them
+			end
+		elseif d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
 			if d.Shadows then
 				d.Shadows = false
 				lights += 1
@@ -151,7 +155,7 @@ function Perf.optimize(map)
 					d:Destroy()
 					stats.removed += 1
 				else
-					if big < 2.2 and d.CastShadow then
+					if big < 5 and d.CastShadow then -- (was 2.2) ~60k small building bits no longer cast shadows; big walls/roofs still do
 						d.CastShadow = false
 						stats.shadowsOff += 1
 					end

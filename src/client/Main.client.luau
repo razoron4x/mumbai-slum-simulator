@@ -11,6 +11,7 @@ local Controls = require(script.Parent.Controls)
 require(script.Parent.Sway).start()
 require(script.Parent.River).start()
 require(script.Parent.Quality).start()
+require(script.Parent.Cull).start()
 require(script.Parent.Anim).start()
 
 -- Live systems (pets, shop, season, social). Each loads on its own so one failure can't take the others down.
