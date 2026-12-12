@@ -163,7 +163,7 @@ local function redeem(player, text)
 end
 
 function Season.init()
-	LD.extraSnap.season = function(player, p, l)
+	LD.extraSnap.season_info = function(player, p, l)
 		ensureWeekly(l)
 		local week = {}
 		for _, id in l.weekly.ids do
