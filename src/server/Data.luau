@@ -55,6 +55,7 @@ local function defaults()
 		style = "brawl",
 		streak = 0,
 		lastDay = 0,
+		live = {},
 	}
 end
 
@@ -78,7 +79,7 @@ function Data.load(player)
 	end
 	-- sanitize
 	local base = defaults()
-	for _, k in { "side", "stats", "daily", "styles", "wardrobe", "outfit", "abilities" } do
+	for _, k in { "side", "stats", "daily", "styles", "wardrobe", "outfit", "abilities", "live" } do
 		if type(profile[k]) ~= "table" then
 			profile[k] = base[k]
 		end

@@ -51,6 +51,9 @@ function Loot.karmaMult(player)
 	if (p.luckUntil or 0) > os.time() then
 		m *= Config.TEMPLE_RARE_BOOST
 	end
+	if State.liveLuck then
+		m *= State.liveLuck(player)
+	end
 	return m
 end
 
