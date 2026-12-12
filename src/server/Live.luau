@@ -68,6 +68,8 @@ function Live.onJoin(player)
 			elseif what == "petspin" then
 				LD.addSpins(player, 30)
 				Net.push(player, "demo", { what = "petspin" })
+			elseif what == "inbox" then
+				Net.push(player, "demo", { what = "inbox" })
 			elseif what == "season" then
 				LD.seasonXp(player, 1800)
 				Net.push(player, "demo", { what = "season" })

@@ -13,7 +13,7 @@ require(script.Parent.Anim).start()
 
 -- Live systems (pets, shop, season, social). Each loads on its own so one failure can't take the others down.
 task.spawn(function()
-	for _, name in { "PetRig", "LiveUI", "LivePets", "LiveShop", "LiveSeason", "LiveSocial", "LiveTrade", "Tags" } do
+	for _, name in { "PetRig", "LiveUI", "LivePets", "LiveShop", "LiveSeason", "LiveSocial", "LiveTrade", "LiveInbox", "Tags" } do
 		local ok, err = pcall(function()
 			require(script.Parent[name])
 		end)
