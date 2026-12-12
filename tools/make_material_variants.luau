@@ -16,6 +16,10 @@ local V = {
 	{ "TarpBlue", "Fabric", "tex_roof_tarp_blue", 6 },
 	{ "TurquoisePeel", "Concrete", "tex_wall_turquoise_peel", 10 },
 	{ "WetConcrete", "Concrete", "tex_ground_wet_concrete", 8 },
+	{ "Burlap", "Fabric", "tex_cloth_burlap", 4 },
+	{ "Paisley", "Fabric", "tex_cloth_paisley", 4 },
+	{ "Cardboard", "Plastic", "tex_prop_cardboard", 4 },
+	{ "RustTeal", "Metal", "tex_metal_rust_teal", 6 },
 }
 for _, d in V do
 	local mv = MaterialService:FindFirstChild(d[1]) or Instance.new("MaterialVariant")
