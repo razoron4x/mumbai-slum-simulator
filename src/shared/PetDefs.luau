@@ -125,9 +125,11 @@ end
 
 function PetDefs.perkLines(def)
 	local out = {}
+	local seen = {}
 	for w = 1, 2 do
 		local kind, v = PetDefs.perkValue(def, w)
-		if kind then
+		if kind and not seen[kind] then
+			seen[kind] = true
 			table.insert(out, string.format(PetDefs.Perks[kind].text, math.floor(v + 0.5)))
 		end
 	end

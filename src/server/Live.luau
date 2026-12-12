@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local PetDefs = require(ReplicatedStorage.Shared.PetDefs)
 local LC = require(ReplicatedStorage.Shared.LiveConfig)
 local Net = require(ReplicatedStorage.Shared.Net)
+local ChatCmd = require(script.Parent.ChatCmd)
 local State = require(script.Parent.State)
 local LD = require(script.Parent.LiveData)
 local Pets = require(script.Parent.Pets)
@@ -44,7 +45,7 @@ function Live.onJoin(player)
 	LD.recalc(player)
 	LD.dirty(player)
 	-- demo / admin chat commands
-	player.Chatted:Connect(function(msg)
+	ChatCmd.hook(player, function(msg)
 		if not (RunService:IsStudio() or player.UserId == game.CreatorId) then
 			return
 		end

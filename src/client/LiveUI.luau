@@ -197,6 +197,10 @@ end
 
 local phone, phoneContent
 local appButtons = {}
+local APP_ICON = {
+	pets = "ui:paw", wheel = "ui:wheel", season = "pass:season_pass", daily = "ui:daily", shop = "ui:shop", inbox = "ui:gift", codes = "ui:quest",
+	gang = "ui:fist", boards = "ui:trophy", dial = "ui:phone", emotes = "cosmetic:emote_rot", players = "ui:crown", notes = "ui:stash",
+}
 local function buildPhone()
 	phone, phoneContent = LiveUI.window({ size = Vector2.new(560, 520), title = "PHONE", color = "teal" })
 	local grid = Kit.scroller(phoneContent, UDim2.new(1, 0, 1, 0), UDim2.new(), Vector2.new(120, 112), 12)
@@ -218,6 +222,13 @@ local function refreshPhone()
 				app.open()
 			end)
 			b.TextSize = 20
+			local art = Assets.icon(app.icon or APP_ICON[app.id])
+			if art then
+				b.Text = ""
+				make("ImageLabel", { Size = UDim2.fromScale(1.1, 1.1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), BackgroundTransparency = 1, Image = Assets.get("glow_soft"), ImageColor3 = C(255, 240, 170), ImageTransparency = 0.6, ZIndex = 2 }, b)
+				make("ImageLabel", { Size = UDim2.fromScale(0.62, 0.62), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.04), BackgroundTransparency = 1, Image = art, ScaleType = Enum.ScaleType.Fit, ZIndex = 3 }, b)
+				Kit.fit(Kit.text(b, { Size = UDim2.new(1, -8, 0, 24), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Text = app.name, ZIndex = 4, Outline = 2 }), 18, 9)
+			end
 			local dot = make("Frame", { Name = "Dot", Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 2), BackgroundColor3 = C(255, 60, 70), Visible = false, ZIndex = 10 }, b)
 			Kit.corner(dot, UDim.new(0.5, 0))
 			Kit.stroke(dot, 2.5)
@@ -267,7 +278,7 @@ function LiveUI.hideHud(on)
 		return
 	end
 	for _, g in pg:GetChildren() do
-		if g:IsA("ScreenGui") and g.Name ~= "LiveUI" and g.Name ~= "Loading" then
+		if g:IsA("ScreenGui") and g.Name ~= "LiveUI" and g.Name ~= "Loading" and g.Name ~= "SpinWindow" and g.Name ~= "SpinShow" then
 			if on then
 				if g:GetAttribute("WasEnabled") == nil then
 					g:SetAttribute("WasEnabled", g.Enabled)

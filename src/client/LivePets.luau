@@ -367,19 +367,19 @@ local function buildWheel()
 	wheel, wheelContent = LiveUI.window({ size = Vector2.new(900, 620), title = "PET WHEEL", color = "purple" })
 	wv.tabs = {}
 	for i, w in PetDefs.Wheels do
-		local b = Kit.button(wheelContent, w.name, UDim2.fromOffset(230, 44), w.color, function()
+		local b = Kit.button(wheelContent, w.name, UDim2.fromOffset(184, 44), w.color, function()
 			wheelId = i
 			refreshWheel()
 			for j, tb in wv.tabs do
-				tb.Size = UDim2.fromOffset(230, j == i and 50 or 40)
+				tb.Size = UDim2.fromOffset(184, j == i and 50 or 40)
 			end
 		end)
-		b.Position = UDim2.fromOffset((i - 1) * 244 + 4, 0)
+		b.Position = UDim2.fromOffset((i - 1) * 194 + 4, 0)
 		wv.tabs[i] = b
 	end
-	wv.spinsChip, wv.spins = Kit.chip(wheelContent, nil, "SPINS", "0", UDim2.fromOffset(150, 36))
-	wv.spinsChip.Position = UDim2.new(1, -330, 0, 4)
-	wv.rupChip, wv.rupees = Kit.chip(wheelContent, nil, "INR", "0", UDim2.fromOffset(170, 36))
+	wv.spinsChip, wv.spins = Kit.chip(wheelContent, nil, "SPINS", "0", UDim2.fromOffset(130, 36))
+	wv.spinsChip.Position = UDim2.new(1, -300, 0, 4)
+	wv.rupChip, wv.rupees = Kit.chip(wheelContent, "item:rupees", "₹", "0", UDim2.fromOffset(160, 36))
 	wv.rupChip.Position = UDim2.new(1, -170, 0, 4)
 	wv.reel = make("Frame", { Size = UDim2.new(1, -16, 0, 140), Position = UDim2.fromOffset(8, 66), BackgroundColor3 = C(12, 10, 34), ClipsDescendants = true, BorderSizePixel = 0 }, wheelContent)
 	Kit.corner(wv.reel, 12)
@@ -524,6 +524,7 @@ LiveUI.onSnap(function(s)
 end)
 
 LiveUI.on("demo", function(d)
+	LiveUI.hideHud(false) -- a new demo always brings the HUD (and the dealer windows) back first
 	if d.what == "pets" then
 		LiveUI.req("petbest")
 		task.wait(0.6)
@@ -531,6 +532,9 @@ LiveUI.on("demo", function(d)
 		if d.show then
 			task.wait(1)
 			LiveUI.hideHud(true)
+			task.delay(20, function()
+				LiveUI.hideHud(false)
+			end)
 		end
 	elseif d.what == "petspin" then
 		LivePets.openWheel(2)
