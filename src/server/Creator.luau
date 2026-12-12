@@ -68,6 +68,9 @@ function Creator.apply(player)
 			end
 		end
 		local cfg = lookConfig(p)
+		if not cfg then
+			Looks.fallbackOutfit(char) -- not created yet: never leave the default avatar bare
+		end
 		if cfg then
 			Looks.dress(char, cfg, true) -- body shape + small accents
 			task.spawn(function()

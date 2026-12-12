@@ -708,7 +708,7 @@ function Shacks.spawnResidents()
 				if q.activity == "sleep" and q.pos.bed then
 					local b = at(q.pos.bed)
 					m:PivotTo(CFrame.new(b.X, b.Y + 1.1, b.Z) * (q.cf - q.cf.Position) * CFrame.Angles(math.rad(-90), 0, 0))
-					Util.say(m, "Zzzzz...", 4, true)
+
 				end
 				table.insert(residents, { model = m, pos = q.cf.Position, w = q.w or 6, d = q.d or 6, say = 0, entered = {}, sleeping = q.activity == "sleep", tent = q.activity == "tent" })
 			end)

@@ -123,7 +123,7 @@ function Meta.init(Plots)
 	end)
 	R.SpendPoint.OnServerEvent:Connect(function(player, stat)
 		local p = State.get(player)
-		if not p or type(stat) ~= "string" or not Config.STAT_NAMES[stat] or (p.points or 0) <= 0 or (p.stats[stat] or 0) >= 30 then
+		if not p or type(stat) ~= "string" or not Config.STAT_NAMES[stat] or (p.points or 0) <= 0 or (p.stats[stat] or 0) >= (Config.STAT_MAX[stat] or 30) then
 			return
 		end
 		p.points -= 1

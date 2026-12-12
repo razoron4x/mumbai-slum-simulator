@@ -58,7 +58,6 @@ local function beggar(pos)
 		hum.Sit = true
 	end
 	npc:PivotTo(npc:GetPivot() * CFrame.new(0, -1.3, 0))
-	Util.billboard(npc.Head, "Please sir, spare some rupees?", { y = 2, w = 230, h = 24, color = C(255, 255, 255), maxDist = 40 })
 	local asked = {}
 	local cd = {}
 	Util.prompt(npc.HumanoidRootPart, "Give ₹10", "A little kindness brings luck", { hold = 0.3, dist = 9 }).Triggered:Connect(function(player)
@@ -81,7 +80,7 @@ local function beggar(pos)
 			local pl, d = nearestPlayer(pos, 16)
 			if pl and os.clock() - (asked[pl] or 0) > 25 then
 				asked[pl] = os.clock()
-				Util.say(npc, ({ "Please sir, spare some rupees?", "Please sir, anything for chai?", "Sir, please... a little help?" })[math.random(3)], 3, true)
+				-- (ambient begging line removed)
 			end
 		end
 	end)

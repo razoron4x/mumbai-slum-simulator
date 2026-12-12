@@ -82,7 +82,7 @@ txt.Parent = bar
 local zone = Instance.new("TextLabel")
 zone.AnchorPoint = Vector2.new(0.5, 1)
 zone.Size = UDim2.fromOffset(380, 22)
-zone.Position = UDim2.new(0.5, 0, 1, -66)
+zone.Position = UDim2.new(0.5, 0, 1, -80)
 zone.BackgroundColor3 = C(30, 25, 20)
 zone.BackgroundTransparency = 0.15
 zone.Font = Enum.Font.FredokaOne
@@ -134,7 +134,14 @@ R.Zone.OnClientEvent:Connect(function(t, name)
 end)
 lp:GetAttributeChangedSignal("AuraSafe"):Connect(showZone)
 
-RunService.Heartbeat:Connect(function()
+local vAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+	-- 20 updates a second is plenty for a health bar
+	vAcc += dt
+	if vAcc < 0.05 then
+		return
+	end
+	vAcc = 0
 	local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
 	if not hum then
 		return

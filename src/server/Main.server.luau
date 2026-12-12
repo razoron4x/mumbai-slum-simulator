@@ -37,6 +37,7 @@ local Pollution = require(script.Parent.Pollution)
 local Live = require(script.Parent.Live)
 
 Players.CharacterAutoLoads = false
+require(script.Parent.Prefs).init()
 
 Textures.init()
 local map = Map.build()

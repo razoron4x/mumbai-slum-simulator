@@ -530,17 +530,17 @@ local function setBlock(on)
 	R.Block:FireServer(on)
 end
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.R then
+	if not processed and (input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonL1) then
 		setBlock(true)
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
-	if input.KeyCode == Enum.KeyCode.R then
+	if input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonL1 then
 		setBlock(false)
 	end
 end)
 local blockBtn
-blockBtn = UI.addAction("🛡️\nBlock (R)", function()
+blockBtn = UI.addAction("Block (R)", function()
 	setBlock(not blocking)
 	UI.setActive(blockBtn, blocking)
 end)

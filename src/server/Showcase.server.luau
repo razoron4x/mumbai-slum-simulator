@@ -217,6 +217,7 @@ local function hook(player)
 				if p then
 					p.auraTier = t
 					player:SetAttribute("AuraTier", t)
+					player:SetAttribute("AuraOn", t > 0)
 					State.push(player)
 				end
 				local cc = Districts.callCenter
@@ -246,6 +247,26 @@ local function hook(player)
 				if root then
 					root.CFrame = CFrame.lookAt(Vector3.new(0, 4, -40), Vector3.new(0, 2, -120))
 				end
+			elseif what == "parkour" or what == "cloud" then
+				-- /demo parkour: cinematic hop up the course checkpoints. /demo cloud: tour of the Cloud Island
+				task.spawn(function()
+					local ok, err = pcall(function()
+						require(script.Parent.Sky).demo(player, what)
+					end)
+					if not ok then
+						say(player, "Sky demo failed, see Output")
+						warn("[Showcase] " .. tostring(err))
+					end
+				end)
+			elseif what == "menu" or what == "collection" or what == "guide" or what == "auraup" then
+				-- /demo menu | collection | guide | auraup [tier 1-5]
+				R.Demo:FireClient(player, what, tonumber(args[3]) or 3)
+			elseif what == "rain" then
+				-- /demo rain [seconds]: 0..1 downpour for a while
+				workspace:SetAttribute("Rain", 1)
+				task.delay(tonumber(args[3]) or 25, function()
+					workspace:SetAttribute("Rain", 0)
+				end)
 			elseif what == "pets" or what == "petspin" or what == "season" or what == "shop" or what == "daily" or what == "trade" or what == "gang" or what == "phone" or what == "offline" or what == "throw" or what == "starter" or what == "inbox" then
 				-- handled by Live.luau (pets, shop, season, social demos)
 			elseif what == "loading" then
@@ -275,7 +296,14 @@ local function hook(player)
 				end
 				Pickups.sweep()
 				say(player, string.format("Pickups: checked %d, moved %d, removed %d", Pickups.stats.checked, Pickups.stats.moved, Pickups.stats.removed))
+			elseif require(script.Parent.UxDemo).run(player, what, args) then
+				-- handled by UxDemo (auratoggle, missiondismiss, toast, chappal)
+				task.defer(function() end)
+			elseif require(script.Parent.WorldDemo).run(player, what, args) then
+				-- handled by WorldDemo (train, monsoon, scooter, gala, ...)
+				task.defer(function() end)
 			else
+				say(player, "/demo ... | world: " .. require(script.Parent.WorldDemo).list)
 				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | parkour | cloud | air [aura 0-5] | cow [gold] | bazaar | loading | map | ride | pickup")
 			end
 		elseif cmd == "/help" then

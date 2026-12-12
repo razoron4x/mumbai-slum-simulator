@@ -15,6 +15,9 @@ local tracked = {} -- [Player] = health we expect while poisoned
 local tipAt = {} -- [Player] = os.clock() of the last "get a rarer aura" hint
 
 local function auraTier(player)
+	if player:GetAttribute("AuraOn") ~= true then
+		return 0 -- the aura only protects while it is switched on (X)
+	end
 	return math.clamp(player:GetAttribute("AuraTier") or 0, 0, 5)
 end
 

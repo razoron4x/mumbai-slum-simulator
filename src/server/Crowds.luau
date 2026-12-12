@@ -26,11 +26,23 @@ local CULTURE_LINES = {
 local HAGGLE_BUYER = { "Last price?", "Too expensive, bhaiya!", "Okay, ₹10 less and I'm gone.", "I'll come back later... maybe.", "My cousin sells it cheaper!" }
 local HAGGLE_SELLER = { "Cousin? Then buy from cousin!", "Rate is rate. Final price!", "For you, special price. Still expensive.", "Arre, I'm losing money here!", "Okay okay, ₹5 off. Done?" }
 
+-- player positions are cached for 1s: hundreds of walkers poll this and each poll used to walk the whole player list
+local plCache, plAt = {}, 0
 local function nearPlayer(pos, radius)
-	for _, p in Players:GetPlayers() do
-		local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-		if hrp and (hrp.Position - pos).Magnitude < radius then
-			return p
+	local now = os.clock()
+	if now - plAt > 1 then
+		plAt = now
+		table.clear(plCache)
+		for _, p in Players:GetPlayers() do
+			local hrp = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				table.insert(plCache, { p = p, pos = hrp.Position })
+			end
+		end
+	end
+	for _, e in plCache do
+		if (e.pos - pos).Magnitude < radius then
+			return e.p
 		end
 	end
 	return nil
@@ -89,11 +101,22 @@ end
 
 -- ===== crowd density caps (keep alleys and lanes walkable) =====
 local walkerSet = {}
+-- walker positions are cached for 1.5s (the old version called GetPivot on every walker per check = O(n^2) per second)
+local wpos, wposAt = {}, 0
 local function crowded(pos, limit, radius, skip)
 	local n = 0
-	for m in walkerSet do
-		if m.Parent and m ~= skip then
-			local p = m:GetPivot().Position
+	local now = os.clock()
+	if now - wposAt > 1.5 then
+		wposAt = now
+		table.clear(wpos)
+		for m in walkerSet do
+			if m.Parent then
+				wpos[m] = m:GetPivot().Position
+			end
+		end
+	end
+	for m, p in wpos do
+		if m ~= skip then
 			if (p.X - pos.X) ^ 2 + (p.Z - pos.Z) ^ 2 < radius * radius then
 				n += 1
 				if n >= limit then
@@ -182,7 +205,7 @@ local function tileWalker()
 		task.wait(math.random() * 8)
 		while npc.Parent do
 			local cur = npc:GetPivot().Position
-			if not nearPlayer(cur, require(script.Parent.Perf).activeRadius(170)) then
+			if not nearPlayer(cur, require(script.Parent.Perf).activeRadius(110)) then
 				task.wait(3)
 			else
 				local nxt = openPoint(home.X, home.Z, 22)
@@ -226,7 +249,7 @@ local function walker()
 		task.wait(math.random() * 8)
 		while npc.Parent do
 			local cur = npc:GetPivot().Position
-			if not nearPlayer(cur, require(script.Parent.Perf).activeRadius(170)) then
+			if not nearPlayer(cur, require(script.Parent.Perf).activeRadius(110)) then
 				task.wait(3) -- far from everyone: stay put (saves performance)
 			else
 				local nxt = zonePoint(zone)
@@ -333,14 +356,13 @@ end
 -- ===== neighbors asking for coins (give ₹10 = 90s luck buff) =====
 local function beggar(pos)
 	local npc = Util.person(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)), { name = "Neighbor", role = "beggar" })
-	Util.billboard(npc.Head, "Please sir, spare some rupees?", { y = 2.4, w = 230, h = 24, color = Color3.fromRGB(255, 255, 255), maxDist = 40 })
 	task.spawn(function()
 		local lines = { "Please sir, spare some rupees?", "Please sir, anything helps.", "God bless you, sir.", "Please sir, a little for chai?", "Our place is not looking so good, sir..." }
 		task.wait(math.random() * 10)
 		while npc.Parent do
 			task.wait(math.random(10, 22))
 			if nearPlayer(npc:GetPivot().Position, 40) then
-				Util.say(npc, lines[math.random(#lines)], 3)
+				-- (ambient begging line removed)
 			end
 		end
 	end)

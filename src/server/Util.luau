@@ -182,6 +182,10 @@ end
 -- and only when a player is close enough to see it (force = true skips both checks).
 local liveBubbles = 0
 function Util.say(model, text, seconds, force)
+	-- Ambient chatter is OFF: only dialogue the player triggers (force = true) shows a bubble.
+	if not force then
+		return
+	end
 	local head = model:FindFirstChild("Head")
 	if not head then
 		return
@@ -308,7 +312,7 @@ function Util.setMoving(model, moving)
 	end
 end
 
-local template, buildingTemplate
+local template, buildingTemplate, templateFailed
 local function getTemplate()
 	while buildingTemplate do
 		task.wait()
@@ -316,6 +320,7 @@ local function getTemplate()
 	if template then
 		return template
 	end
+	if templateFailed then return nil end -- one failure (offline / HTTP blocked): block NPCs for the session, no per-NPC retry
 	buildingTemplate = true
 	-- Wait (briefly) for a player: we copy ONLY the body shape of a real avatar, so NPCs get the same
 	-- smooth modern body parts as players. Clothes, accessories, face and colors are all stripped.
@@ -324,7 +329,11 @@ local function getTemplate()
 		task.wait(0.5)
 		waited += 0.5
 	end
-	local ok, m = pcall(function()
+	local ok, m, done = false, nil, false
+	-- the avatar HTTP call can hang for minutes when Roblox web APIs are blocked/offline (Studio signed out):
+	-- cap it so world init never stalls and the player can spawn
+	task.spawn(function()
+		ok, m = pcall(function()
 		local desc
 		local first = Players:GetPlayers()[1]
 		if first then
@@ -345,11 +354,21 @@ local function getTemplate()
 			desc[anim] = 0
 		end
 		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		end)
+		done = true
 	end)
+	local t0 = os.clock()
+	while not done and os.clock() - t0 < 12 do
+		task.wait(0.25)
+	end
+	if not done then
+		ok, m = false, "timed out"
+	end
 	buildingTemplate = false
 	if ok and m then
 		template = m
 	else
+		templateFailed = true
 		warn("[Util] R15 template failed, using block NPCs: " .. tostring(m))
 	end
 	return template
@@ -436,7 +455,26 @@ function Util.person(cf, opts)
 	if not cfg and opts.mustache then
 		attach(m, head, Vector3.new(0.8, 0.18, 0.2), Color3.fromRGB(25, 20, 20), CFrame.new(0, -0.2, -0.62))
 	end
+	-- Static NPCs never run the stock Animate script, ragdoll or avatar-rescale data. Each rig carried ~375 instances
+	-- (1200+ NPCs = ~450k), so dropping the unused ones cuts the world's instance count by more than half.
+	local function slim()
+		for _, d in m:GetDescendants() do
+			if d:IsA("BallSocketConstraint") or d:IsA("NoCollisionConstraint") or (d:IsA("Vector3Value") and (d.Name == "OriginalSize" or d.Name == "OriginalPosition")) or (d:IsA("StringValue") and d.Name == "AvatarPartScaleType") then
+				d:Destroy()
+			end
+		end
+	end
+	local animate = m:FindFirstChild("Animate")
+	if animate then
+		animate:Destroy()
+	end
 	m.Parent = workspace
+	-- the engine adds the rig constraints / original-size values when the rig first enters the world, so clean up after that
+	task.delay(1.5, function()
+		if m.Parent then
+			slim()
+		end
+	end)
 	local hrp = m.HumanoidRootPart
 	hrp.Anchored = true -- NPCs are moved by tweens (no physics), so they stay cheap
 	Util.npcs[m] = true
@@ -543,7 +581,7 @@ function Util.walkNpc(model, hum, cf, seconds)
 						break
 					end
 					model:PivotTo(startCf:Lerp(goal, a))
-					task.wait(0.05)
+					task.wait(0.08)
 				end
 			end
 			if model.Parent then

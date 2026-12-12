@@ -52,17 +52,17 @@ local function setWant(on)
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.LeftShift then
+	if not processed and (input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.ButtonL3) then
 		setWant(true)
 	end
 end)
 UserInputService.InputEnded:Connect(function(input)
-	if input.KeyCode == Enum.KeyCode.LeftShift then
+	if (input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.ButtonL3) then
 		setWant(false)
 	end
 end)
 local btn
-btn = UI.addAction("💨\nSprint", function()
+btn = UI.addAction("Sprint", function()
 	setWant(not want)
 	UI.setActive(btn, want)
 end)

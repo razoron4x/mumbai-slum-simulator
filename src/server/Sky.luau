@@ -327,6 +327,7 @@ function Sky.init()
 	watch(cc, o)
 	-- Tell clients nothing special: prompts and billboards stream like the rest of the world
 	CollectionService:AddTag(folder, "SkyParkour")
+	CollectionService:AddTag(folder, "PerfTune")
 end
 
 -- Showcase: Sky.demo(player, "parkour" | "cloud"), a cinematic hop through the course or around the island

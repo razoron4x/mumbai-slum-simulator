@@ -151,15 +151,16 @@ local function refreshSkills()
 		local have = (state.stats or {})[key] or 0
 		Kit.text(row, { Size = UDim2.fromOffset(170, 26), Position = UDim2.fromOffset(12, 5), Text = string.upper(Config.STAT_NAMES[key]), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 2 })
 		Kit.fit(Kit.text(row, { Size = UDim2.new(1, -300, 0, 18), Position = UDim2.fromOffset(12, 33), Text = Config.STAT_BLURB[key], TextColor3 = SOFT, TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 2 }), 14, 8)
-		local back, fill = Kit.bar(row, UDim2.fromOffset(170, 18), have >= 30 and "yellow" or "green")
+		local cap = (Config.STAT_MAX and Config.STAT_MAX[key]) or 30
+		local back, fill = Kit.bar(row, UDim2.fromOffset(170, 18), have >= cap and "yellow" or "green")
 		back.Position = UDim2.new(1, -262, 0, 9)
-		fill.Size = UDim2.fromScale(math.clamp(have / 30, 0, 1), 1)
-		Kit.text(row, { Size = UDim2.fromOffset(170, 18), Position = UDim2.new(1, -262, 0, 31), Text = have .. " / 30", TextSize = 14, Outline = 2, ZIndex = 2 })
-		local plus = button(row, "+", UDim2.fromOffset(64, 44), UDim2.new(1, -74, 0.5, -22), pts > 0 and "green" or "grey", function()
+		fill.Size = UDim2.fromScale(math.clamp(have / cap, 0, 1), 1)
+		Kit.text(row, { Size = UDim2.fromOffset(170, 18), Position = UDim2.new(1, -262, 0, 31), Text = have .. " / " .. cap, TextSize = 14, Outline = 2, ZIndex = 2 })
+		local plus = button(row, "+", UDim2.fromOffset(64, 44), UDim2.new(1, -74, 0.5, -22), pts > 0 and have < cap and "green" or "grey", function()
 			R.SpendPoint:FireServer(key)
 		end)
 		plus.TextSize = 30
-		plus.Active = pts > 0
+		plus.Active = pts > 0 and have < cap
 	end
 	local rebirth = button(vaultList, "REBIRTH  (reset for a permanent income bonus)", UDim2.new(1, 0, 0, 46), UDim2.new(), "purple", function()
 		R.Rebirth:FireServer()

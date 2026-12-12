@@ -238,7 +238,8 @@ function Looks.dress(model, cfg, catalogMode)
 	end
 
 	if catalogMode then
-		-- real catalog items already dress this character; only add small accents on top
+		-- real catalog items dress this character; the underlay guarantees coverage if any of them failed to load
+		Looks.underlay(model, cfg, model:GetAttribute("MSBShirt") == true, model:GetAttribute("MSBPants") == true)
 		local up = part("UpperTorso")
 		if cfg.chain and up then
 			for i = 0, 7 do
@@ -401,6 +402,120 @@ function Looks.dress(model, cfg, catalogMode)
 		end
 	end
 	return cfg.height or 1
+end
+
+-- ===== guaranteed clothing =====
+-- Catalog clothing can silently fail to load (bad id, asset not available to this account/experience,
+-- layered item rejected), which leaves a bare skin-colored body. This procedural layer sits UNDER any real
+-- clothes (colored torso/thighs/legs plus cloth panels) so nobody is ever shown without clothes.
+-- state: { shirt = bool, pants = bool } = whether real catalog clothing actually loaded.
+function Looks.clothingState(model)
+	local shirt, pants = false, false
+	local checks = {}
+	for _, d in model:GetChildren() do
+		if d:IsA("Shirt") and d.ShirtTemplate ~= "" then
+			shirt = true
+			table.insert(checks, d)
+		elseif d:IsA("Pants") and d.PantsTemplate ~= "" then
+			pants = true
+			table.insert(checks, d)
+		elseif d:IsA("Accessory") and d:FindFirstChildWhichIsA("WrapLayer", true) then
+			shirt = true -- layered tee
+		end
+	end
+	if #checks > 0 then
+		-- an asset that fails to fetch leaves a blank texture: count it as missing
+		local ok, CP = pcall(game.GetService, game, "ContentProvider")
+		if ok then
+			pcall(function()
+				CP:PreloadAsync(checks, function(_, status)
+					if status ~= Enum.AssetFetchStatus.Success then
+						for _, c in checks do
+							if c:IsA("Shirt") then
+								shirt = false
+							elseif c:IsA("Pants") then
+								pants = false
+							end
+						end
+					end
+				end)
+			end)
+		end
+	end
+	return shirt, pants
+end
+
+function Looks.underlay(model, cfg, hasShirt, hasPants)
+	for _, old in model:GetChildren() do
+		if old:IsA("BasePart") and old.Name == "MSBCloth" then
+			old:Destroy()
+		end
+	end
+	local function part(n)
+		return model:FindFirstChild(n)
+	end
+	local function color(n, c)
+		local p = part(n)
+		if p then
+			p.Color = c
+		end
+	end
+	local sides = { "Left", "Right" }
+	local upper, lower = part("UpperTorso"), part("LowerTorso")
+	local function cloth(host, size, c, offset, shape)
+		if host then
+			attach(model, host, size, c, offset, shape, FAB).Name = "MSBCloth"
+		end
+	end
+	local top = cfg.top or "shirt"
+	local tc = cfg.topColor or C(200, 200, 200)
+	local bottom = cfg.bottom or "trousers"
+	local bc = cfg.bottomColor or C(50, 50, 80)
+	if top == "sari" then
+		bottom = "sari"
+	end
+	-- top: everyone except an explicit shirtless look gets a covered torso
+	if top ~= "shirtless" then
+		color("UpperTorso", top == "sari" and (cfg.blouse or tc) or tc)
+		if top ~= "vest" and top ~= "sari" then
+			for _, s in sides do
+				color(s .. "UpperArm", tc)
+			end
+		end
+		if not hasShirt then
+			if top == "kurta" then
+				cloth(lower, Vector3.new(2.1, 2.2, 1.15), tc, CFrame.new(0, -0.9, 0))
+			elseif top == "wrap" then
+				cloth(upper, Vector3.new(0.7, 2.1, 1.25), C(235, 230, 215), CFrame.new(0.5, -0.1, 0))
+			elseif top == "sari" then
+				cloth(upper, Vector3.new(0.7, 2.2, 1.25), tc, CFrame.new(-0.55, -0.2, 0))
+			end
+		end
+	end
+	-- bottoms: ALWAYS covered, at least shorts-length
+	color("LowerTorso", bottom == "sari" and tc or bc)
+	local bcol = bottom == "sari" and tc or bc
+	for _, s in sides do
+		color(s .. "UpperLeg", bcol)
+		if bottom == "trousers" or bottom == "dhoti" or bottom == "sari" then
+			color(s .. "LowerLeg", bcol)
+		end
+	end
+	if not hasPants then
+		if bottom == "dhoti" then
+			cloth(lower, Vector3.new(2.15, 2.3, 1.25), bc, CFrame.new(0, -1.1, 0))
+		elseif bottom == "sari" then
+			cloth(lower, Vector3.new(2.15, 2.6, 1.2), tc, CFrame.new(0, -1.5, 0))
+		end
+	end
+end
+
+-- Generic outfit for a character that has no look config yet (e.g. a player still in the creator).
+function Looks.fallbackOutfit(model)
+	if not model:GetAttribute("MSBFallbackSkin") then
+		model:SetAttribute("MSBFallbackSkin", true)
+	end
+	Looks.underlay(model, { top = "shirt", topColor = C(70, 120, 170), bottom = "trousers", bottomColor = C(45, 45, 60) }, false, false)
 end
 
 return Looks

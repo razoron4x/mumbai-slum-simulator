@@ -5,7 +5,7 @@ local Aura = require(script.Parent.Aura)
 local worn = {} -- [Player] = { aura, tier, char }
 
 local function refresh(pl)
-	local tier = pl:GetAttribute("AuraTier") or 0
+	local tier = pl:GetAttribute("AuraOn") == true and (pl:GetAttribute("AuraTier") or 0) or 0 -- only visible while switched on
 	local char = pl.Character
 	local cur = worn[pl]
 	if cur and (cur.tier ~= tier or cur.char ~= char or not char or not char.Parent) then
@@ -24,6 +24,9 @@ end
 
 local function watch(pl)
 	pl:GetAttributeChangedSignal("AuraTier"):Connect(function()
+		refresh(pl)
+	end)
+	pl:GetAttributeChangedSignal("AuraOn"):Connect(function()
 		refresh(pl)
 	end)
 	pl.CharacterAdded:Connect(function()

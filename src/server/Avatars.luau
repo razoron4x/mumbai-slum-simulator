@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Looks = require(script.Parent.Looks)
 
 local Avatars = {}
 
@@ -90,7 +91,11 @@ local function chooseAssets(cfg)
 end
 
 local function buildOne(cfg)
-	local ok, model = pcall(function()
+	-- Catalog/avatar HTTP calls can hang for minutes when Roblox web APIs are blocked or offline (Studio signed out).
+	-- Run the build off-thread with a deadline so world init can never stall; on timeout stay procedural.
+	local ok, model, done = false, nil, false
+	task.spawn(function()
+	ok, model = pcall(function()
 		local desc = baseDescription()
 		local acc = chooseAssets(cfg)
 		local classicPants
@@ -112,8 +117,24 @@ local function buildOne(cfg)
 		for _, p in { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" } do
 			desc[p] = skin
 		end
-		return Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		local m = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+		-- remember which real clothes actually loaded; Looks.underlay covers whatever did not
+		local hasShirt, hasPants = Looks.clothingState(m)
+		m:SetAttribute("MSBShirt", hasShirt)
+		m:SetAttribute("MSBPants", hasPants)
+		return m
 	end)
+	done = true
+	end)
+	local t0 = os.clock()
+	while not done and os.clock() - t0 < 10 do
+		task.wait(0.25)
+	end
+	if not done then
+		failures = 99 -- catalog unreachable: stop trying, NPCs/players use the procedural look
+		warn("[Avatars] catalog build timed out, using procedural looks")
+		return nil
+	end
 	if ok and model then
 		return model
 	end
@@ -186,7 +207,9 @@ function Avatars.dressPlayer(char, cfg, fallback)
 		for _, p in { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" } do
 			desc[p] = cfg.skin
 		end
-		hum:ApplyDescriptionReset(desc)
+		hum:ApplyDescriptionReset(desc) -- also resets body colors, so re-add the guaranteed clothing below
+		local hasShirt, hasPants = Looks.clothingState(char)
+		Looks.underlay(char, cfg, hasShirt, hasPants)
 	end)
 	if not ok then
 		warn("[Avatars] player dress failed, using procedural look: " .. tostring(err))

@@ -369,7 +369,7 @@ local function homeless(folder, rng)
 			pcall(function()
 				local m = Util.person(CFrame.new(x, 0, z), { name = "Sleeping", role = "beggar" })
 				m:PivotTo(CFrame.new(x, 0.75, z - 0.6) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.rad(-90), 0, 0))
-				Util.say(m, "Zzzz...", 4, true)
+
 				if rng:NextNumber() < 0.5 then -- a tin bowl with a few coins
 					Util.part({ Name = "BegBowl", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 1.2, 1.2), Color = C(150, 150, 158), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(x + math.cos(yaw) * 2.6, 0.2, z - math.sin(yaw) * 2.6) * CFrame.Angles(0, 0, math.rad(90)) }, folder)
 				end

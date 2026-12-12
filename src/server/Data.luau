@@ -39,7 +39,7 @@ local function defaults()
 		luckUntil = 0,
 		auraTier = 0,
 		rebirths = 0,
-		stats = { str = 0, hp = 0, def = 0, ability = 0, luck = 0, med = 0 },
+		stats = { str = 0, hp = 0, def = 0, ability = 0, luck = 0, med = 0, aura = 0 },
 		arenaWins = 0,
 		arenaXp = 0,
 		points = 0,

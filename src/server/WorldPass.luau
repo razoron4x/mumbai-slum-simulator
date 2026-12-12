@@ -404,12 +404,12 @@ local function cables(map)
 	params.FilterDescendantsInstances = skip
 	local made = 0
 	local function hang(a, b, sag)
-		for k = 0, rng:NextInteger(0, 1) do
+		for k = 0, 0 do
 			wire(folder, a + Vector3.new(0, k * 0.3, 0), b + Vector3.new(0, k * 0.3, 0), sag)
 		end
 	end
 	for idx, an in anchors do
-		if made >= 320 then
+		if made >= 80 then
 			break
 		end
 		if rng:NextNumber() < 0.7 then
@@ -432,7 +432,7 @@ local function cables(map)
 		end
 	end
 	-- pole to pole links across gaps (line of sight must be clear)
-	for idx = 1, #anchors, 2 do
+	for idx = 1, #anchors, 6 do
 		local a = anchors[idx]
 		for _ = 1, 6 do
 			local b = anchors[rng:NextInteger(1, #anchors)]
@@ -491,22 +491,22 @@ local function roofGear(map)
 			local p = cf:PointToWorldSpace(Vector3.new(lx, sz.Y / 2, lz))
 			return p
 		end
-		if dishes < 1600 and rng:NextNumber() < 0.78 then
+		if dishes < 350 and rng:NextNumber() < 0.2 then
 			local facing = math.rad(rng:NextNumber(120, 170)) -- most dishes look toward the same patch of sky
-			for _ = 1, rng:NextInteger(1, math.min(3, math.max(1, math.floor(sz.X * sz.Z / 30) + 1))) do
+			for _ = 1, 1 do
 				dish(spot(1.2), facing)
 			end
 		end
-		if rng:NextNumber() < 0.3 then -- old-school TV aerial
+		if rng:NextNumber() < 0.06 then -- old-school TV aerial (cut for performance)
 			local p = spot(1)
 			local mh = rng:NextNumber(3.5, 6.5)
 			Util.part({ Name = "Aerial", Size = Vector3.new(0.16, mh, 0.16), Color = C(70, 70, 74), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(p + Vector3.new(0, mh / 2, 0)) }, folder)
 			local yaw = rng:NextNumber(0, math.pi)
-			for k = 1, 3 do
+			for k = 1, 1 do
 				Util.part({ Size = Vector3.new(0.1, 0.1, 2.6 - k * 0.45), Color = C(160, 160, 166), Material = Enum.Material.Metal, CanCollide = false, CFrame = CFrame.new(p + Vector3.new(0, mh - k * 0.8, 0)) * CFrame.Angles(0, yaw, 0) }, folder)
 			end
 		end
-		if rng:NextNumber() < 0.22 then -- black plastic water tank on a stand
+		if rng:NextNumber() < 0.1 then -- black plastic water tank on a stand
 			local p = spot(1.8)
 			local rad = rng:NextNumber(1.4, 2)
 			for _, o in { Vector3.new(-0.8, 0, -0.8), Vector3.new(0.8, 0, 0.8) } do

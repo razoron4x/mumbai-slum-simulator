@@ -22,7 +22,7 @@ local MUSIC = {
 }
 local MUSIC_VOLUME = 0.45
 -- Optional painted art (Roblox image asset id, "rbxassetid://..."): shown instead of the built-in scene.
-local ART_IMAGE = "rbxassetid://95378272589963" -- painted 16:9 loading art (Razoronblox upload)
+local ART_IMAGE = "rbxassetid://132265543180402" -- painted 16:9 loading art (Razoronblox upload)
 
 local TIPS = {
 	"Brewing chai for the whole neighbourhood...",
@@ -210,7 +210,7 @@ local function build(demo)
 	if ART_IMAGE ~= "" then
 		make("ImageLabel", { Size = UDim2.fromScale(1, 1), Image = ART_IMAGE, ScaleType = Enum.ScaleType.Crop, BackgroundTransparency = 1, ZIndex = 12 }, root)
 	end
-	local title = text(root, { Size = UDim2.fromScale(0.8, 0.14), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.03), Text = "MUMBAI SLUM TO BILLIONAIRE", TextScaled = true, TextColor3 = C(255, 226, 90), ZIndex = 20 }, 5)
+	local title = text(root, { Size = UDim2.fromScale(0.8, 0.14), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.03), Text = "MUMBAI SLUMS TO RICHES", TextScaled = true, TextColor3 = C(255, 226, 90), ZIndex = 20 }, 5)
 	make("UITextSizeConstraint", { MaxTextSize = 64 }, title)
 	local sub = text(root, { Size = UDim2.fromScale(0.5, 0.05), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.165), Text = "from Mumbai Blocks", TextScaled = true, ZIndex = 20 }, 3)
 	make("UITextSizeConstraint", { MaxTextSize = 24 }, sub)
@@ -221,7 +221,7 @@ local function build(demo)
 	local fill = make("Frame", { Size = UDim2.fromScale(0.02, 1), BackgroundColor3 = C(255, 190, 60), ZIndex = 21 }, barBack)
 	round(fill, UDim.new(1, 0))
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 236, 130), C(255, 150, 40)) }, fill)
-	local tip = text(root, { Size = UDim2.fromScale(0.7, 0.04), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.875), Text = TIPS[1], TextScaled = true, ZIndex = 20 }, 2.5)
+	local tip = text(root, { Size = UDim2.fromScale(0.7, 0.04), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.835), Text = TIPS[1], TextScaled = true, ZIndex = 20 }, 2.5)
 	make("UITextSizeConstraint", { MaxTextSize = 22 }, tip)
 	-- play button
 	local play = make("TextButton", { Size = UDim2.fromScale(0.22, 0.1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.93), BackgroundColor3 = Color3.new(1, 1, 1), Text = "PLAY", TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, Visible = false, ZIndex = 30 }, root)
