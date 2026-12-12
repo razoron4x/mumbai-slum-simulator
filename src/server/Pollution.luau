@@ -7,10 +7,22 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
+local State = require(script.Parent.State)
 
 local Pollution = {}
 Pollution.zone = {} -- [Player] = "normal" | "dangerous" | "hazardous"
 local tracked = {} -- [Player] = health we expect while poisoned
+local tipAt = {} -- [Player] = os.clock() of the last "get a rarer aura" hint
+
+local function auraTier(player)
+	return math.clamp(player:GetAttribute("AuraTier") or 0, 0, 5)
+end
+
+-- damage multiplier from your aura: 1 = full poison, 0 = fully protected
+function Pollution.resist(player, tier)
+	local row = Config.AURA_RESIST[tier]
+	return row and row[auraTier(player)] or 1
+end
 
 local function inRect(pos, b, pad)
 	return pos.X > b.x1 - pad and pos.X < b.x2 + pad and pos.Z > b.z1 - pad and pos.Z < b.z2 + pad
@@ -91,6 +103,10 @@ function Pollution.init()
 				local hrp = char and char:FindFirstChild("HumanoidRootPart")
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
 				if hrp and hum and hum.Health > 0 then
+					local prof = State.get(pl)
+					if prof and pl:GetAttribute("AuraTier") ~= (prof.auraTier or 0) then
+						pl:SetAttribute("AuraTier", prof.auraTier or 0)
+					end
 					local tier = Pollution.tierAt(hrp.Position)
 					local indoors = tier ~= "normal" and isIndoors(char, hrp)
 					if pl:GetAttribute("Indoors") ~= indoors then
@@ -106,21 +122,35 @@ function Pollution.init()
 						end
 					end
 					local secs = not indoors and Config.POISON_SECS[tier] or nil
-					if secs then
-						-- lock health to a falling line so natural regen cannot cancel the poison
+					local mult = secs and Pollution.resist(pl, tier) or 1
+					local protected = secs ~= nil and mult <= 0
+					if pl:GetAttribute("AuraSafe") ~= protected then
+						pl:SetAttribute("AuraSafe", protected) -- the AQI meter shows "aura protects you"
+					end
+					if secs and not protected then
+						-- lock health to a falling line so natural regen cannot cancel the poison (aura slows the line)
 						local cur = math.min(tracked[pl] or hum.Health, hum.Health)
-						cur -= hum.MaxHealth / secs
+						cur -= hum.MaxHealth / secs * mult
 						tracked[pl] = cur
 						hum.Health = math.max(cur, 0)
+						-- hint: how to get in safely
+						if os.clock() - (tipAt[pl] or 0) > 45 then
+							tipAt[pl] = os.clock()
+							local need = Config.AURA_NEED[tier]
+							State.notify(pl, ("Poison air! Spin for a rarer aura: %s protects you here. You have %s."):format(Config.AURA_NAMES[need], Config.AURA_NAMES[auraTier(pl)]), Color3.fromRGB(255, 170, 120))
+						end
 					else
 						tracked[pl] = nil
+						if protected and auraTier(pl) >= 5 and tier == "hazardous" and hum.Health < hum.MaxHealth then
+							hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * Config.AURA_LEGEND_REGEN) -- Legendary thrives in toxic air
+						end
 					end
 				end
 			end
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)
-		Pollution.zone[p], tracked[p] = nil, nil
+		Pollution.zone[p], tracked[p], tipAt[p] = nil, nil, nil
 	end)
 end
 
