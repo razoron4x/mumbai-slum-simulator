@@ -29,10 +29,7 @@ local function startAqi()
 			task.wait(6)
 			t += 6
 			local v = math.floor(math.clamp(250 + 140 * math.sin(t / 150) + 50 * math.sin(t / 37) + math.random(-12, 12), 90, 480))
-			local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-			if atmo then
-				TweenService:Create(atmo, TweenInfo.new(5), { Density = 0.22 + v / 1000 * 0.5 }):Play()
-			end
+			-- (no atmosphere tween: it fought WWeather's lighting and made the sky pulse dark and bright)
 			R.AQI:FireAllClients(v, aqiLabel(v))
 		end
 	end)

@@ -14,7 +14,7 @@ local WWeather = {}
 local C = WLib.C
 
 WWeather.state = "clear" -- clear | smog | heat | monsoon
-WWeather.hour = 16.5
+WWeather.hour = 13.5 -- locked: always the brightest part of the day
 local DAY_SECONDS = 840 -- a full 24h cycle
 local MONSOON_EVERY = 1800
 local MONSOON_FIRST = 360
@@ -455,6 +455,11 @@ function WWeather.init()
 		FogColor = Lighting.FogColor, Exposure = Lighting.ExposureCompensation,
 		AtmoDensity = atmo and atmo.Density, AtmoHaze = atmo and atmo.Haze, AtmoColor = atmo and atmo.Color,
 	}
+	-- brighter, steady look (sun factor is 1 at hour 13.5)
+	base.Brightness = math.max(base.Brightness, 2.8)
+	base.Ambient = scaleColor(base.Ambient, 1.5)
+	base.OutdoorAmbient = scaleColor(base.OutdoorAmbient, 1.5)
+	base.Exposure = math.max(base.Exposure, 0) + 0.15
 	workspace:SetAttribute("Weather", "clear")
 	local folder = WLib.folder("NightLife")
 	pcall(buildLanterns, folder)
@@ -499,7 +504,7 @@ function WWeather.init()
 		local now = os.clock()
 		local dt = now - last
 		last = now
-		WWeather.hour = (WWeather.hour + dt * 24 / DAY_SECONDS) % 24
+		WWeather.hour = 13.5 -- no day/night cycle: stay at full daylight
 		workspace:SetAttribute("Hour", WWeather.hour)
 		Lighting.ClockTime = WWeather.hour
 		applyLighting()
