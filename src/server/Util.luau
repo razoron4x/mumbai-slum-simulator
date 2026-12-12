@@ -497,6 +497,8 @@ function Util.person(cf, opts)
 				end
 			elseif d:IsA("Attachment") and not keep[d] and not keep[d.Name] and bareAttachment(d) and not (d.Name:find("Grip") or d.Name:find("Face") or d.Name:find("Hat") or d.Name:find("Hair") or d.Name:find("Root")) then
 				d:Destroy()
+			elseif d:IsA("BasePart") and d.CastShadow and (d.Name:find("Arm") or d.Name:find("Leg") or d.Name:find("Hand") or d.Name:find("Foot")) then
+				d.CastShadow = false -- mobile cut: limbs of 1200+ NPCs were ~15k shadow casters; head + torso keep their shadow
 			end
 		end
 	end
