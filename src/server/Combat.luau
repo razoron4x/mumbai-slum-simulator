@@ -38,7 +38,7 @@ function Combat.refreshSpeed(player)
 		hum.WalkSpeed = 0
 		hum.JumpPower = 0
 	else
-		hum.WalkSpeed = 16 * (s.sprint and 1.6 or 1) * (s.speedUntil > now and s.speedMult or 1) * ((s.tummyUntil or 0) > now and s.tummySlow or 1)
+		hum.WalkSpeed = 16 * (player:GetAttribute("PetSpeed") or 1) * (s.sprint and 1.6 or 1) * (s.speedUntil > now and s.speedMult or 1) * ((s.tummyUntil or 0) > now and s.tummySlow or 1)
 		hum.JumpPower = 50 * (s.jumpUntil > now and s.jumpMult or 1)
 	end
 end
@@ -47,7 +47,7 @@ local function power(player)
 	local s = S(player)
 	local p = State.get(player)
 	local statBonus = 1 + 0.04 * ((p and p.stats and p.stats.str) or 0)
-	return (s.powerUntil > os.clock() and s.powerMult or 1) * statBonus
+	return (s.powerUntil > os.clock() and s.powerMult or 1) * statBonus * (player:GetAttribute("PetPower") or 1) * (1 + 0.04 * (player:GetAttribute("Audience") or 0))
 end
 
 local function isBlocking(player)
@@ -426,6 +426,9 @@ function Combat.snatch(thief, slot)
 	ts.chorOwner = owner
 	ts.chorItem = id
 	R.Alarm:FireClient(owner, "STOP, CHOR! " .. thief.DisplayName .. " snatched your " .. def.name .. "! " .. def.emoji .. " Chase them! (F = chappal)")
+	if Combat.onSteal then
+		Combat.onSteal(thief, owner)
+	end
 	State.notify(thief, "You snatched a " .. def.name .. "! RUN! 🏃", Color3.fromRGB(255, 120, 120))
 	-- mark the thief so everyone can see them
 	local char = thief.Character
@@ -817,6 +820,8 @@ function Combat.strike(player, center, radius, dmg, opts)
 				local blocked = isBlocking(other)
 				local bm = blocked and Config.BLOCK_DAMAGE or 1
 				ohum:TakeDamage(dmg * pw * State.damageTaken(other) * bm)
+				Combat.lastHitBy = Combat.lastHitBy or {}
+				Combat.lastHitBy[other] = { by = player, t = os.clock() }
 				Combat.stun(other, (opts.stun or 1) * pw * (blocked and 0.15 or 1))
 				ohrp.AssemblyLinearVelocity = dir * (opts.fling or 40) * pw * (blocked and 0.25 or 1) + Vector3.new(0, blocked and 4 or 38, 0)
 				puff(ohrp.Position, blocked and "🛡️ BLOCKED" or opts.text)

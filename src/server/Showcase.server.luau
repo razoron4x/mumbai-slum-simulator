@@ -200,6 +200,17 @@ local function hook(player)
 						R.OpenPanel:FireClient(player, "spin", Spinners.panel(id, player))
 					end
 				end)
+			elseif what == "parkour" or what == "cloud" then
+				-- /demo parkour: cinematic hop up the course checkpoints. /demo cloud: tour of the Cloud Island
+				task.spawn(function()
+					local ok, err = pcall(function()
+						require(script.Parent.Sky).demo(player, what)
+					end)
+					if not ok then
+						say(player, "Sky demo failed, see Output")
+						warn("[Showcase] " .. tostring(err))
+					end
+				end)
 			elseif what == "air" then
 				-- /demo air [auraTier 0-5]: sets your aura and drops you at the edge of Call Center Row (hazardous air)
 				local t = math.clamp(math.floor(tonumber(args[3]) or 0), 0, 5)
@@ -255,6 +266,8 @@ local function hook(player)
 				task.delay(tonumber(args[3]) or 25, function()
 					workspace:SetAttribute("Rain", 0)
 				end)
+			elseif what == "pets" or what == "petspin" or what == "season" or what == "shop" or what == "daily" or what == "trade" or what == "gang" or what == "phone" or what == "offline" or what == "throw" or what == "starter" then
+				-- handled by Live.luau (pets, shop, season, social demos)
 			elseif what == "loading" then
 				R.Demo:FireClient(player, "loading", tonumber(args[3]) or 8)
 			elseif what == "map" then
@@ -283,7 +296,7 @@ local function hook(player)
 				Pickups.sweep()
 				say(player, string.format("Pickups: checked %d, moved %d, removed %d", Pickups.stats.checked, Pickups.stats.moved, Pickups.stats.removed))
 			else
-				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | air [aura 0-5] | cow [gold] | bazaar | menu | collection | guide | auraup [1-5] | rain | parkour | cloud | loading | map | ride | pickup")
+				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | parkour | cloud | air [aura 0-5] | cow [gold] | bazaar | loading | map | ride | pickup")
 			end
 		elseif cmd == "/help" then
 			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour /demo")

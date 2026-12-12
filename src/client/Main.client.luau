@@ -13,6 +13,20 @@ require(script.Parent.River).start()
 require(script.Parent.Quality).start()
 require(script.Parent.Anim).start()
 
+-- Live systems (pets, shop, season, social). Each loads on its own so one failure can't take the others down.
+task.spawn(function()
+	for _, name in { "PetRig", "LiveUI", "LivePets", "LiveShop", "LiveSeason", "LiveSocial", "LiveTrade", "Tags" } do
+		local ok, err = pcall(function()
+			require(script.Parent[name])
+		end)
+		if not ok then
+			warn("[Live] " .. name .. ": " .. tostring(err))
+		end
+	end
+	task.wait(1)
+	require(ReplicatedStorage.Shared.Net).Req:FireServer("sync")
+end)
+
 local lp = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local mouse = lp:GetMouse()

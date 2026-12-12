@@ -17,7 +17,7 @@ function State.damageTaken(player)
 end
 
 function State.multiplier(p)
-	return (1 + Config.REBIRTH_BONUS * (p.rebirths or 0)) 
+	return (1 + Config.REBIRTH_BONUS * (p.rebirths or 0)) * (State.liveCash and State.liveCash(p) or 1)
 end
 
 function State.push(player)
@@ -69,7 +69,11 @@ function State.addXp(player, amount)
 	if not p or amount <= 0 then
 		return
 	end
-	p.xp += math.floor(amount)
+	amount = math.floor(amount * (State.liveXp and State.liveXp(p) or 1) + 0.5)
+	p.xp += amount
+	if State.afterXp then
+		State.afterXp(player, amount)
+	end
 	local leveled = false
 	while p.level < Config.MAX_LEVEL and p.xp >= Config.xpForLevel(p.level) do
 		p.xp -= Config.xpForLevel(p.level)
@@ -112,6 +116,9 @@ function State.pay(player, amount, label)
 	end
 	amount = math.floor(amount * State.multiplier(p) + 0.5)
 	p.rupees += amount
+	if State.afterPay then
+		State.afterPay(player, amount, label)
+	end
 	R.Payout:FireClient(player, amount, label)
 	State.push(player)
 end
