@@ -1,7 +1,7 @@
 -- Private recording helper. Chat commands, only for the game owner (or anyone in Studio).
 -- /cash 5000000  /tier 5  /level 30  /give <itemId> [n]  /heal  /speed 40  /god
 -- /tour (cinematic flythrough, /tour stop to cancel)
--- /demo loading | map | ride [place] | pickup (feature clips)
+-- /demo loading | map | ride [place] | pickup | parkour | cloud (feature clips)
 -- /demo spin <1-5> [guru|arms|weapons|fashion|ability]  /demo dialogue  /demo window [dealer]
 -- /demo aura <1-5>  /demo pose <clip> [dealer]
 -- /tp x y z  /tp <playerName>  /here (prints position)  /items (lists ids)  /help
@@ -235,6 +235,17 @@ local function hook(player)
 				if root then
 					root.CFrame = CFrame.lookAt(Vector3.new(0, 4, -40), Vector3.new(0, 2, -120))
 				end
+			elseif what == "parkour" or what == "cloud" then
+				-- /demo parkour: cinematic hop up the course checkpoints. /demo cloud: tour of the Cloud Island
+				task.spawn(function()
+					local ok, err = pcall(function()
+						require(script.Parent.Sky).demo(player, what)
+					end)
+					if not ok then
+						say(player, "Sky demo failed, see Output")
+						warn("[Showcase] " .. tostring(err))
+					end
+				end)
 			elseif what == "loading" then
 				R.Demo:FireClient(player, "loading", tonumber(args[3]) or 8)
 			elseif what == "map" then
@@ -263,7 +274,7 @@ local function hook(player)
 				Pickups.sweep()
 				say(player, string.format("Pickups: checked %d, moved %d, removed %d", Pickups.stats.checked, Pickups.stats.moved, Pickups.stats.removed))
 			else
-				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | air [aura 0-5] | cow [gold] | bazaar | loading | map | ride | pickup")
+				say(player, "/demo spin <1-5> [dealer] | dialogue | pose <clip> [dealer] | aura <1-5> | window [dealer] | fight [style] | intro | air [aura 0-5] | cow [gold] | bazaar | parkour | cloud | loading | map | ride | pickup")
 			end
 		elseif cmd == "/help" then
 			say(player, "/cash /tier /level /give /items /heal /god /speed /tp /here /tour /demo")
