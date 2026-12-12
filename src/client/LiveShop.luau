@@ -192,12 +192,6 @@ LiveUI.addApp({ id = "shop", name = "Shop", color = "yellow", open = function()
 end, badge = function(s)
 	return (s.offline or 0) > 0 or (s.shop and not s.shop.diwaliBought)
 end })
-LiveUI.addApp({ id = "style", name = "Style", color = "pink", open = function()
-	LiveShop.open("style")
-end })
-LiveUI.addApp({ id = "gifts", name = "Gift", color = "pink", open = function()
-	LiveShop.open("gift")
-end })
 
 -- ===== starter pack popup (once, after the tutorial)
 local starterShown = false

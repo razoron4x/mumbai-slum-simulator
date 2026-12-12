@@ -17,8 +17,10 @@ end
 
 local function karma(player)
 	local ok, Loot = pcall(require, script.Parent.Loot)
-	local m = (ok and Loot.karmaMult and Loot.karmaMult(player)) or 1
-	return m * LD.mult(player, "luck")
+	if ok and Loot.karmaMult then
+		return Loot.karmaMult(player) -- already includes the pet / potion luck hook
+	end
+	return LD.mult(player, "luck")
 end
 
 -- pick a rarity index; minIdx forces pity

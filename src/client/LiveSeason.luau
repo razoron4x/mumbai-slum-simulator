@@ -310,9 +310,6 @@ LiveUI.addApp({ id = "daily", name = "Daily Wheel", color = "green", open = func
 end, badge = function(s)
 	return s.season_info and s.season_info.dailyReady
 end })
-LiveUI.addApp({ id = "weekly", name = "Weekly", color = "orange", open = function()
-	LiveSeason.open("weekly")
-end })
 LiveUI.addApp({ id = "codes", name = "Codes", color = "blue", open = function()
 	LiveSeason.openCodes()
 end })

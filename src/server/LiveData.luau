@@ -64,7 +64,13 @@ function LD.ensure(player)
 			l.pets[uid] = nil
 		end
 	end
-	l.equipped = table.move(l.equipped, 1, #l.equipped, 1, {})
+	local eq = {}
+	for _, uid in l.equipped do
+		if l.pets[uid] then
+			table.insert(eq, uid)
+		end
+	end
+	l.equipped = eq
 	return l
 end
 

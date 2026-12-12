@@ -186,7 +186,7 @@ local function poop(m, d)
 	if d.fx == "gold" then
 		mat = Enum.Material.Metal
 	end
-	part(m, Vector3.new(2.2, 0.9, 2.2), Vector3.new(0, 0.55, 0), c1, { shape = Enum.PartType.Cylinder, rot = CFrame.Angles(0, 0, math.rad(90)), mat = mat, name = "Body", refl = d.fx == "gold" and 0.3 or 0 })
+	part(m, Vector3.new(0.9, 2.2, 2.2), Vector3.new(0, 0.55, 0), c1, { shape = Enum.PartType.Cylinder, rot = CFrame.Angles(0, 0, math.rad(90)), mat = mat, name = "Body", refl = d.fx == "gold" and 0.3 or 0 })
 	part(m, Vector3.new(0.8, 1.6, 1.6), Vector3.new(0, 1.35, 0), c2, { shape = Enum.PartType.Cylinder, rot = CFrame.Angles(0, 0, math.rad(90)), mat = mat, name = "Body" })
 	part(m, Vector3.new(0.7, 1.0, 1.0), Vector3.new(0, 2.0, 0), c1, { shape = Enum.PartType.Cylinder, rot = CFrame.Angles(0, 0, math.rad(90)), mat = mat, name = "Body" })
 	part(m, Vector3.new(0.3, 0.3, 0.3), Vector3.new(0.1, 2.6, 0), c2, { shape = Enum.PartType.Ball, mat = mat, name = "Body" })
@@ -279,7 +279,7 @@ local function applyFx(model, root, d, info)
 			local a = i / 6 * math.pi * 2
 			part(model, Vector3.new(0.18, 0.5, 0.18), Vector3.new(math.cos(a) * 0.45, top + 0.2, info.headZ + math.sin(a) * 0.45), C(255, 214, 50), { mat = Enum.Material.Neon, name = "Crown" })
 		end
-		part(model, Vector3.new(1.1, 0.2, 1.1), Vector3.new(0, top, info.headZ), C(255, 214, 50), { mat = Enum.Material.Neon, shape = Enum.PartType.Cylinder, rot = CFrame.Angles(0, 0, math.rad(90)), name = "Crown" })
+		part(model, Vector3.new(0.2, 1.1, 1.1), Vector3.new(0, top, info.headZ), C(255, 214, 50), { mat = Enum.Material.Neon, shape = Enum.PartType.Cylinder, rot = CFrame.Angles(0, 0, math.rad(90)), name = "Crown" })
 	end
 end
 

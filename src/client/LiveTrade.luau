@@ -260,9 +260,6 @@ LiveUI.on("tradeinv", function(d)
 	end)
 end)
 
-LiveUI.addApp({ id = "trade", name = "Trade", color = "green", open = function()
-	require(script.Parent.LiveSocial).openPlayers()
-end })
 
 -- demo: a mocked trade screen with a fake partner (no second player needed)
 LiveUI.on("demo", function(d)
