@@ -33,6 +33,12 @@ local function makeVariant(name, matName, asset, tile)
 	if url == "" then
 		return false
 	end
+	-- BaseMaterial is plugin-only at runtime, so these variants are saved in the place (MaterialService)
+	-- by tools/make_material_variants.luau; reuse one if it exists.
+	local have = MaterialService:FindFirstChild(name)
+	if have and have:IsA("MaterialVariant") then
+		return true
+	end
 	local mv = Instance.new("MaterialVariant")
 	mv.Name = name
 	mv.BaseMaterial = Enum.Material[matName]
