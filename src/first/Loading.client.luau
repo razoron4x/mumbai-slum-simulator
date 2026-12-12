@@ -221,7 +221,7 @@ local function build(demo)
 	local fill = make("Frame", { Size = UDim2.fromScale(0.02, 1), BackgroundColor3 = C(255, 190, 60), ZIndex = 21 }, barBack)
 	round(fill, UDim.new(1, 0))
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C(255, 236, 130), C(255, 150, 40)) }, fill)
-	local tip = text(root, { Size = UDim2.fromScale(0.7, 0.04), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.875), Text = TIPS[1], TextScaled = true, ZIndex = 20 }, 2.5)
+	local tip = text(root, { Size = UDim2.fromScale(0.7, 0.04), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.835), Text = TIPS[1], TextScaled = true, ZIndex = 20 }, 2.5)
 	make("UITextSizeConstraint", { MaxTextSize = 22 }, tip)
 	-- play button
 	local play = make("TextButton", { Size = UDim2.fromScale(0.22, 0.1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.93), BackgroundColor3 = Color3.new(1, 1, 1), Text = "PLAY", TextScaled = true, Font = Enum.Font.FredokaOne, TextColor3 = Color3.new(1, 1, 1), AutoButtonColor = false, Visible = false, ZIndex = 30 }, root)
