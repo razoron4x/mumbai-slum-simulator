@@ -22,7 +22,7 @@ local MUSIC = {
 }
 local MUSIC_VOLUME = 0.45
 -- Optional painted art (Roblox image asset id, "rbxassetid://..."): shown instead of the built-in scene.
-local ART_IMAGE = "rbxassetid://95378272589963" -- painted 16:9 loading art (Razoronblox upload)
+local ART_IMAGE = "rbxassetid://132265543180402" -- Roblox-style 16:9 loading art render (Razoronblox upload)
 
 local TIPS = {
 	"Brewing chai for the whole neighbourhood...",
