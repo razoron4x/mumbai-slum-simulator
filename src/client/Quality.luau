@@ -119,6 +119,9 @@ function Quality.start()
 			elseif fps < 45 then
 				tier = math.min(tier, 2)
 			end
+			if Quality.override then
+				tier = Quality.override
+			end
 			Quality.tier = tier
 			if tier ~= last then
 				last = tier

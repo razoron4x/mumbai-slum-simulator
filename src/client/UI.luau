@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Kit = require(script.Parent.Kit)
+local Prefs = require(script.Parent.Prefs)
 
 local lp = Players.LocalPlayer
 local UI = {}
@@ -193,6 +194,15 @@ toggle.Activated:Connect(function()
 end)
 local hotbar = make("Frame", { Name = "Hotbar", Size = UDim2.fromOffset(0, 64), AutomaticSize = Enum.AutomaticSize.X, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -98), BackgroundTransparency = 1 }, gui)
 make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, hotbar)
+-- thumb-sized buttons on phones; the Touch button size setting scales them further
+Prefs.define("btn", 1)
+local barScale = make("UIScale", { Scale = 1 }, actionBar)
+local hotScale = make("UIScale", { Scale = 1 }, hotbar)
+Prefs.onChange("btn", function(v)
+	local k = v * (touchOnly and 1.15 or 1)
+	barScale.Scale = k
+	hotScale.Scale = k
+end)
 local keyOnly = make("Frame", { Name = "KeyOnly", Visible = false, Size = UDim2.fromOffset(62, 62) }, gui)
 
 local actionOrder = 0
@@ -276,20 +286,6 @@ function UI.setActive(button, on)
 	Kit.fill(button, on and "blue" or actionColor[button] or "dark", true)
 end
 
-local volLevels = { 0.45, 0.25, 0, 0.9 }
-local volNames = { [0.45] = "Sound Med", [0.25] = "Sound Low", [0] = "Sound Off", [0.9] = "Sound High" }
-local volIdx = 1
-local volBtn
-volBtn = UI.addAction("Sound Med", function()
-	volIdx = volIdx % #volLevels + 1
-	UI.sfxVolume = volLevels[volIdx]
-	volBtn.Text = volNames[UI.sfxVolume]
-	local art = volBtn:FindFirstChild("Art")
-	if art then
-		art.ImageTransparency = UI.sfxVolume == 0 and 0.55 or 0
-	end
-end)
-
 -- ===== item cell shared by the stash, trade, vault and market grids =====
 function UI.itemCell(parent, id, count, selected, onClick)
 	local def = Config.Items[id]
@@ -333,17 +329,90 @@ local function sortedIds(items)
 end
 
 -- ===== stash window =====
-local invPanel, invContent = Kit.window(gui, { size = Vector2.new(620, 500), title = "YOUR STASH", color = "orange", icon = "ui:stash" })
+local invPanel, invContent = Kit.window(gui, { size = Vector2.new(620, 500), title = "YOUR BAG", color = "orange", icon = "ui:stash" })
 UI.register(invPanel)
-local invGrid = Kit.scroller(invContent, UDim2.new(1, 0, 1, -112), nil, Vector2.new(92, 112), 9)
+local invGrid = Kit.scroller(invContent, UDim2.new(1, 0, 1, -152), UDim2.fromOffset(0, 40), Vector2.new(92, 112), 9)
+local invSort, invFilter = "value", "all"
+local invBar = make("Frame", { Name = "Toolbar", Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1 }, invContent)
+make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, invBar)
+local invBtns = {}
+local refreshInventory
+local function invChoice(group, key, label, order)
+	local b = Kit.button(invBar, label, UDim2.fromOffset(group == "sort" and 74 or 72, 34), "dark", function()
+		if group == "sort" then
+			invSort = key
+		else
+			invFilter = key
+		end
+		refreshInventory()
+	end)
+	b.TextSize = 14
+	b.LayoutOrder = order
+	invBtns[group .. key] = b
+end
+invChoice("sort", "value", "VALUE", 1)
+invChoice("sort", "rarity", "RARITY", 2)
+invChoice("sort", "name", "A-Z", 3)
+invChoice("filter", "all", "ALL", 5)
+invChoice("filter", "rare", "RARE+", 6)
+local sellCommons = Kit.button(invBar, "SELL COMMONS", UDim2.fromOffset(132, 34), "green", function() end)
+sellCommons.LayoutOrder = 8
+sellCommons.TextSize = 14
+local confirmingSell = false
+sellCommons.Activated:Connect(function()
+	if not confirmingSell then
+		confirmingSell = true
+		sellCommons.Text = "SURE? TAP AGAIN"
+		Kit.recolor(sellCommons, "red")
+		task.delay(3, function()
+			confirmingSell = false
+			sellCommons.Text = "SELL COMMONS"
+			Kit.recolor(sellCommons, "green")
+		end)
+	else
+		confirmingSell = false
+		sellCommons.Text = "SELL COMMONS"
+		Kit.recolor(sellCommons, "green")
+		R.SellCommons:FireServer()
+	end
+end)
 local invEmpty = Kit.text(invContent, { Size = UDim2.new(1, -40, 0, 60), Position = UDim2.fromOffset(20, 110), Text = "Nothing here yet. Go rip open some garbage bags!", TextSize = 22, TextWrapped = true, TextColor3 = C(200, 206, 240), Visible = false })
 local invDetail = make("Frame", { Size = UDim2.new(1, 0, 0, 100), Position = UDim2.new(0, 0, 1, -100), BackgroundTransparency = 1 }, invContent)
 local invPicked
 
-local function refreshInventory()
+function refreshInventory()
 	Kit.clear(invGrid)
 	Kit.clear(invDetail)
 	local ids = sortedIds(UI.state.items)
+	local function orderOf(id)
+		return Config.Rarities[Config.Items[id].rarity].order
+	end
+	if invFilter == "rare" then
+		local keep = {}
+		for _, id in ids do
+			if orderOf(id) >= 3 then
+				table.insert(keep, id)
+			end
+		end
+		ids = keep
+	end
+	if invSort == "rarity" then
+		table.sort(ids, function(a, b)
+			if orderOf(a) ~= orderOf(b) then
+				return orderOf(a) > orderOf(b)
+			end
+			return a < b
+		end)
+	elseif invSort == "name" then
+		table.sort(ids, function(a, b)
+			return Config.Items[a].name < Config.Items[b].name
+		end)
+	end
+	for key, b in invBtns do
+		local on = key == "sort" .. invSort or key == "filter" .. invFilter
+		Kit.recolor(b, on and "orange" or "dark")
+	end
+	local favs = Prefs.favs
 	invEmpty.Visible = #ids == 0
 	if invPicked and not UI.state.items[invPicked] then
 		invPicked = nil
@@ -355,6 +424,9 @@ local function refreshInventory()
 			refreshInventory()
 		end)
 		cell.LayoutOrder = i
+		if favs[id] then
+			Kit.art(cell, "ui:lock", "L", { Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(-4, -4), ZIndex = 8 })
+		end
 	end
 	if not invPicked then
 		return
@@ -368,6 +440,13 @@ local function refreshInventory()
 	Kit.text(card, { Size = UDim2.new(1, -330, 0, 20), Position = UDim2.fromOffset(98, 42), Text = string.upper(def.rarity), TextSize = 16, TextColor3 = Kit.tierHot[tier], TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 3 })
 	local worth = def.passive and ("Earns ₹%d a minute"):format(def.passive) or ("Worth ₹%s"):format(commas(def.value))
 	Kit.text(card, { Size = UDim2.new(1, -330, 0, 20), Position = UDim2.fromOffset(98, 64), Text = worth, TextSize = 15, TextColor3 = C(170, 255, 160), TextXAlignment = Enum.TextXAlignment.Left, Outline = 2, ZIndex = 3 })
+	local star = Kit.button(card, favs[invPicked] and "UNLOCK" or "LOCK", UDim2.fromOffset(96, 56), favs[invPicked] and "yellow" or "dark", function()
+		R.ToggleFav:FireServer(invPicked)
+	end)
+	star.AnchorPoint = Vector2.new(1, 0.5)
+	star.Position = UDim2.new(1, -234, 0.5, 0)
+	star.ZIndex = 3
+	star.TextSize = 18
 	local sell = Kit.button(card, "SELL", UDim2.fromOffset(104, 56), "green", function()
 		R.SellItem:FireServer(invPicked)
 	end)
@@ -383,6 +462,12 @@ local function refreshInventory()
 		use.ZIndex = 3
 	end
 end
+
+Prefs.onMeta(function()
+	if invPanel.Visible then
+		refreshInventory()
+	end
+end)
 
 -- ===== trade window =====
 local tradePanel, tradeContent = Kit.window(gui, { size = Vector2.new(660, 510), title = "TRADE", color = "blue", icon = "ui:trade" })
@@ -541,6 +626,9 @@ function UI.setState(state)
 		Kit.tween(walletScale, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
 	UI.state = state
+	if UI.onState then
+		UI.onState(state)
+	end
 	target = state.rupees
 	if first then
 		shown = target
@@ -556,12 +644,13 @@ function UI.setState(state)
 	refreshHotbar()
 end
 
-UI.addAction("Stash", function()
+function UI.toggleBag()
 	invPanel.Visible = not invPanel.Visible
 	if invPanel.Visible then
 		refreshInventory()
 	end
-end)
+end
+UI.invPanel = invPanel
 UI.addAction("Trade", function()
 	tradePanel.Visible = not tradePanel.Visible
 	if tradePanel.Visible then
@@ -693,6 +782,13 @@ function UI.reveal(itemId)
 	end)
 	Kit.fit(Kit.text(group, { Size = UDim2.fromOffset(700, 52), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, side * 0.5 + 88), Text = def.name, Outline = 4, ZIndex = 4 }), 40, 14)
 	Kit.fit(Kit.text(group, { Size = UDim2.fromOffset(600, 28), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, side * 0.5 + 126), Text = Kit.clean(rar.reveal), TextColor3 = hot, Outline = 3, ZIndex = 4 }), 22, 10)
+	if order >= 4 and Prefs.get("shake") then
+		-- Epic and Legendary: white flash, a hard shake, then a slow-mo style hold on the zoomed camera
+		local flashF = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = order >= 5 and C(255, 244, 190) or C(240, 215, 255), BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 30 }, gui)
+		Kit.tween(flashF, 0.6, { BackgroundTransparency = 1 })
+		Debris:AddItem(flashF, 0.7)
+		shakeCamera(0.45, order >= 5 and 1.6 or 0.9)
+	end
 	if order >= 3 then
 		TweenService:Create(cam, TweenInfo.new(0.25), { FieldOfView = 55 }):Play()
 		task.delay(1.2, function()

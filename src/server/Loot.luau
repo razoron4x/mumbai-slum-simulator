@@ -163,7 +163,7 @@ function Loot.sellAll(player)
 	local total, sold = 0, {}
 	for id, c in p.items do
 		local def = Config.Items[id]
-		if not def.passive then -- keep your Nokia & rickshaw: they earn for you
+		if not def.passive and not (p.favs and p.favs[id]) then -- keep your Nokia & rickshaw (they earn) and anything you starred
 			total += def.value * c
 			sold[id] = c
 		end
@@ -179,9 +179,42 @@ function Loot.sellAll(player)
 	haggle(player, total)
 end
 
+-- sells every unstarred item up to rarity order maxOrder (1 = Common). Used by the Sell Commons button.
+function Loot.sellUpTo(player, maxOrder)
+	local p = State.get(player)
+	if not p then
+		return
+	end
+	if not nearTrader(player) then
+		State.notify(player, "Walk to Pappu the Trader at the end of Bazaar Lane!", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	local total, sold = 0, {}
+	for id, c in p.items do
+		local def = Config.Items[id]
+		if def and not def.passive and Config.Rarities[def.rarity].order <= maxOrder and not (p.favs and p.favs[id]) then
+			total += def.value * c
+			sold[id] = c
+		end
+	end
+	if total == 0 then
+		State.notify(player, "No unstarred commons to sell.", Color3.fromRGB(255, 200, 120))
+		return
+	end
+	for id, c in sold do
+		State.removeItem(player, id, c)
+	end
+	haggle(player, total)
+end
+
 function Loot.sellOne(player, id)
 	local def = Config.Items[id]
 	if type(id) ~= "string" or not def then
+		return
+	end
+	local prof = State.get(player)
+	if prof and prof.favs and prof.favs[id] then
+		State.notify(player, "That one is starred. Un-star it to sell.", Color3.fromRGB(255, 200, 120))
 		return
 	end
 	if not nearTrader(player) then

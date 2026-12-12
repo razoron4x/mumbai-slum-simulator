@@ -8,6 +8,8 @@ local NAMES = {
 	"Glowup", "Stunned", "Alarm", "TradeOffer", "LevelUp", "SpinResult", "OpenPanel", "ShowCreator", "Wardrobe", "Pointer", "Dialog", "AQI", "StoryJournal", "Zone", "MapData", "MarketData", "Stamina", "Safe", "Meditating", "Tour", "Ride", "Demo",
 	-- client -> server
 	"SellItem", "Eat", "ThrowChappal", "TradeSend", "TradeReply", "VaultMove", "Melee", "CreateCharacter", "BuyClothes", "EquipClothes", "EquipStyle", "Spin", "DialogChoice", "SetMeleeAim", "Rebirth", "SpendPoint", "Shutter", "UseAbility", "EquipAbility", "HireCrew", "MarketList", "MarketBuy", "MarketCancel", "MarketOpen", "Sprint", "Quality", "Meditate", "PhoneOrder", "CombatFx", "Block", "IntroDone",
+	-- settings, tips, collection, favourites (Prefs.luau)
+	"MetaSync", "SetPref", "TipSeen", "ClaimSet", "ToggleFav", "SellCommons", "CollectionNew",
 }
 
 local isServer = RunService:IsServer()
