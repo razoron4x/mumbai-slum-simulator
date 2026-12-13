@@ -305,13 +305,14 @@ local function riverLook(map)
 	local folder = Instance.new("Folder")
 	folder.Name = "RiverDetail"
 	folder.Parent = map.world
-	local murks = { C(58, 66, 42), C(66, 62, 40), C(52, 60, 48), C(72, 66, 44) }
+	local murks = { C(56, 98, 44), C(48, 88, 46), C(66, 104, 42), C(52, 92, 50) } -- murky trash-river green
 	local n = 0
 	for _, d in gr:GetChildren() do
 		if d.Name == "Water" and d:IsA("BasePart") then
 			d.Color = murks[rng:NextInteger(1, #murks)]
-			d.Transparency = 0.22
-			d.Reflectance = 0.12
+			d.Transparency = 0.04
+			d.Reflectance = 0
+			d.Material = Enum.Material.SmoothPlastic -- Glass reflected the sky and read as clear blue
 			n += 1
 			if n % 2 == 0 then
 				for _, side in { -1, 1 } do

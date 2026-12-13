@@ -14,7 +14,7 @@ local WWeather = {}
 local C = WLib.C
 
 WWeather.state = "clear" -- clear | smog | heat | monsoon
-WWeather.hour = 13.5 -- locked: always the brightest part of the day
+WWeather.hour = 16.3 -- locked: hazy golden afternoon (not noon glare)
 local DAY_SECONDS = 840 -- a full 24h cycle
 local MONSOON_EVERY = 1800
 local MONSOON_FIRST = 360
@@ -64,13 +64,17 @@ local function applyLighting()
 	local expo = base.Exposure
 	local m, s, h = wx.monsoon, wx.smog, wx.heat
 	b *= 1 - 0.38 * m - 0.18 * s + 0.1 * h
+	b *= 0.82 -- musty haze: dimmer, softer sun
+	ambient = mix(ambient, C(120, 100, 82), 0.35)
+	outdoor = mix(outdoor, C(135, 112, 90), 0.35)
 	ambient = mix(ambient, C(70, 80, 100), 0.5 * m)
 	outdoor = mix(outdoor, C(80, 92, 112), 0.55 * m)
 	fogColor = mix(fogColor, C(110, 120, 135), m)
 	fogColor = mix(fogColor, C(150, 135, 110), 0.7 * s)
 	fogColor = mix(fogColor, C(255, 205, 140), 0.35 * h)
-	fogEnd = fogEnd * (1 - 0.55 * m - 0.35 * s)
-	expo += 0.25 * h - 0.2 * m
+	fogEnd = fogEnd * (1 - 0.55 * m - 0.35 * s) * 0.7
+	fogColor = mix(fogColor, C(176, 150, 112), 0.5)
+	expo += 0.25 * h - 0.2 * m - 0.3
 	Lighting.Brightness = b
 	Lighting.Ambient = ambient
 	Lighting.OutdoorAmbient = outdoor
@@ -79,8 +83,8 @@ local function applyLighting()
 	Lighting.ExposureCompensation = expo
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	if atmo and base.AtmoDensity then
-		atmo.Density = base.AtmoDensity + 0.25 * m + 0.18 * s
-		atmo.Haze = base.AtmoHaze + 1.4 * m + 1.2 * s
+		atmo.Density = base.AtmoDensity + 0.25 * m + 0.18 * s + 0.12
+		atmo.Haze = base.AtmoHaze + 1.4 * m + 1.2 * s + 1.6
 		atmo.Color = mix(base.AtmoColor, C(150, 160, 175), m * 0.7 + s * 0.3)
 	end
 end
@@ -525,7 +529,7 @@ function WWeather.init()
 		local now = os.clock()
 		local dt = now - last
 		last = now
-		WWeather.hour = 13.5 -- no day/night cycle: stay at full daylight
+		WWeather.hour = 16.3 -- no day/night cycle: hazy golden afternoon
 		workspace:SetAttribute("Hour", WWeather.hour)
 		Lighting.ClockTime = WWeather.hour
 		applyLighting()

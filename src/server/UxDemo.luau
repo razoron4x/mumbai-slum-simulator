@@ -9,7 +9,7 @@ local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
 
 local UxDemo = {}
-UxDemo.list = "auratoggle | missiondismiss | toast | chappal"
+UxDemo.list = "auratoggle | missiondismiss | toast | chappal | riverspin [tier 1-5]"
 
 local function root(player)
 	return player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -55,6 +55,8 @@ function UxDemo.run(player, what, args)
 			task.wait(2.5)
 			R.Objective:FireClient(player, "Mission 4/16: Find a Rare item") -- a NEW mission: pops back up on its own
 		end)
+	elseif what == "riverspin" then
+		require(script.Parent.RiverSpin).demo(player, args[3])
 	elseif what == "toast" then
 		task.spawn(function()
 			WR.Toast:FireClient(player, "Dark clouds are gathering... MONSOON in 30 seconds!", "blue")
