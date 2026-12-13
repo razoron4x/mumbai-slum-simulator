@@ -213,13 +213,13 @@ local function buildRiver(world)
 		cum[i] = cum[i - 1] + (pts[i] - pts[i - 1]).Magnitude
 	end
 	local total = cum[#pts]
-	local greens = { Color3.fromRGB(70, 96, 52), Color3.fromRGB(62, 88, 58), Color3.fromRGB(80, 100, 55), Color3.fromRGB(66, 84, 60) }
+	local greens = { Color3.fromRGB(56, 98, 44), Color3.fromRGB(48, 88, 46), Color3.fromRGB(66, 104, 42), Color3.fromRGB(52, 92, 50) }
 	for i = 1, #pts - 1 do
 		local a, b = pts[i], pts[i + 1]
 		local mid = (a + b) / 2
 		local len = (b - a).Magnitude
 		local cf = CFrame.lookAt(mid + Vector3.new(0, -0.3 - DROP + (i % 2) * 0.02, 0), b + Vector3.new(0, -0.3 - DROP, 0))
-		Util.part({ Name = "Water", Size = Vector3.new(RIVER_W + 3, 1, len + 1.5), Color = greens[i % #greens + 1], Material = Enum.Material.Glass, Transparency = 0.1, CanCollide = false, CFrame = cf }, folder)
+		Util.part({ Name = "Water", Size = Vector3.new(RIVER_W + 3, 1, len + 1.5), Color = greens[i % #greens + 1], Material = Enum.Material.SmoothPlastic, Transparency = 0.04, CanCollide = false, CFrame = cf }, folder)
 	end
 	local function pathAt(s)
 		s = math.clamp(s, 0, total)

@@ -6,7 +6,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local R = require(ReplicatedStorage.Shared.Remotes)
 
-local Quality = { tier = 2, ultra = false }
+local Quality = { tier = 2, ultra = false, particleMul = 1 } -- particleMul: the player's Particles setting (0 = off .. 1 = full)
 
 local function graphicsLevel()
 	local ok, lvl = pcall(function()
@@ -32,13 +32,18 @@ local function applyEmitter(e)
 		base = e.Rate
 		e:SetAttribute("BaseRate", base)
 	end
-	e.Rate = math.max(base > 0 and 1 or 0, math.floor(base * PARTICLE_SCALE[Quality.tier] * (Quality.ultra and 1.3 or 1) + 0.5))
+	local mul = Quality.particleMul
+	if mul <= 0 then
+		e.Rate = 0
+		return
+	end
+	e.Rate = math.max(base > 0 and 1 or 0, math.floor(base * PARTICLE_SCALE[Quality.tier] * mul * (Quality.ultra and 1.3 or 1) + 0.5))
 end
 
 -- Other systems (pets, trains, rain, scooters) call this for their own particle counts / part counts:
 -- Quality.budget(60) -> 21 on phones, 42 on mid devices, 60 on strong ones
 function Quality.budget(base)
-	return math.max(1, math.floor(base * PARTICLE_SCALE[Quality.tier] + 0.5))
+	return math.max(Quality.particleMul <= 0 and 0 or 1, math.floor(base * PARTICLE_SCALE[Quality.tier] * Quality.particleMul + 0.5))
 end
 
 local function applyTier()

@@ -244,6 +244,7 @@ toggle.Position = UDim2.new(1, -10, 1, -8)
 toggle.TextSize = 14
 local actionBar = make("Frame", { Name = "Actions", Size = UDim2.fromOffset(270, 100), AutomaticSize = Enum.AutomaticSize.Y, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -46), BackgroundTransparency = 1 }, gui)
 make("UIGridLayout", { CellSize = UDim2.fromOffset(62, 62), CellPadding = UDim2.fromOffset(7, 7), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, actionBar)
+UI.actionBar = actionBar
 toggle.Activated:Connect(function()
 	actionBar.Visible = not actionBar.Visible
 end)

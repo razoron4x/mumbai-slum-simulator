@@ -84,10 +84,10 @@ local function quad(m, d, sp)
 	local legH = sp == "rat" and 0.5 or 0.9
 	local y = legH + H / 2
 	local mat = Enum.Material.SmoothPlastic
-	part(m, Vector3.new(W, H, L), Vector3.new(0, y, 0), body, { mat = mat, name = "Body" })
+	part(m, Vector3.new(W, H, L), Vector3.new(0, y, 0), body, { mat = mat, name = "Body", shape = (d.stripes and Enum.PartType.Block or Enum.PartType.Ball) }) -- soft round body (Kung Fu Legends style)
 	if sp == "cow" or d.spots then
 		for _, s in { { -0.4, 0.3, -0.5 }, { 0.5, -0.1, 0.7 }, { -0.5, -0.2, 0.9 }, { 0.3, 0.35, -0.9 } } do
-			part(m, Vector3.new(0.6, 0.15, 0.7), Vector3.new(s[1], y + H / 2 + 0.02, s[3]), d.c2, { name = "Spot" })
+			part(m, Vector3.new(0.6, 0.15, 0.7), Vector3.new(s[1], y + H / 2 * 0.78, s[3]), d.c2, { name = "Spot" })
 		end
 	end
 	if d.stripes then
@@ -101,10 +101,15 @@ local function quad(m, d, sp)
 	local hs = sp == "cow" and 1.2 or (sp == "rat" and 0.75 or 0.95)
 	local hz = -L / 2 - hs * 0.45
 	local hy = y + H * 0.25
-	part(m, Vector3.new(hs, hs * 0.9, hs), Vector3.new(0, hy, hz), head, { name = "Head" })
-	part(m, Vector3.new(hs * 0.6, hs * 0.4, hs * 0.5), Vector3.new(0, hy - hs * 0.2, hz - hs * 0.6), (sp == "cow" and C(255, 190, 190)) or belly) -- snout
-	part(m, Vector3.new(0.12, 0.12, 0.05), Vector3.new(-hs * 0.25, hy + hs * 0.15, hz - hs * 0.51), C(10, 10, 14))
-	part(m, Vector3.new(0.12, 0.12, 0.05), Vector3.new(hs * 0.25, hy + hs * 0.15, hz - hs * 0.51), C(10, 10, 14))
+	part(m, Vector3.new(hs * 1.1, hs * 1.05, hs * 1.1), Vector3.new(0, hy, hz), head, { name = "Head", shape = Enum.PartType.Ball })
+	ball(m, hs * 0.5, Vector3.new(0, hy - hs * 0.2, hz - hs * 0.5), (sp == "cow" and C(255, 190, 190)) or belly) -- snout
+	ball(m, hs * 0.16, Vector3.new(0, hy - hs * 0.12, hz - hs * 0.74), C(255, 140, 150)) -- nose
+	ball(m, hs * 0.3, Vector3.new(-hs * 0.42, hy - hs * 0.12, hz - hs * 0.4), C(255, 170, 170), { trans = 0.55 }) -- blush
+	ball(m, hs * 0.3, Vector3.new(hs * 0.42, hy - hs * 0.12, hz - hs * 0.4), C(255, 170, 170), { trans = 0.55 })
+	for _, ex in { -1, 1 } do -- big glossy bead eyes with a shine
+		ball(m, hs * 0.3, Vector3.new(ex * hs * 0.27, hy + hs * 0.1, hz - hs * 0.46), C(14, 10, 20))
+		ball(m, hs * 0.1, Vector3.new(ex * hs * 0.27 + hs * 0.05, hy + hs * 0.17, hz - hs * 0.58), C(255, 255, 255), { mat = Enum.Material.Neon })
+	end
 	-- ears
 	local earC = (sp == "dog" and d.c2) or body
 	if sp == "cat" or sp == "tiger" then
@@ -293,7 +298,7 @@ function PetRig.build(def)
 	local info = build(m, def, def.species)
 	applyFx(m, root, def, info)
 	local ridx = PetDefs.RarityIndex[def.rarity] or 1
-	local sc = 0.7 + 0.07 * ridx
+	local sc = 0.36 + 0.035 * ridx -- small companions: roughly a third of the old size
 	if def.species == "rat" or def.species == "bird" then
 		sc *= 0.95
 	end
@@ -375,8 +380,8 @@ end
 
 local function followOffset(i, n)
 	-- fan out behind the owner
-	local a = (i - (n + 1) / 2) * 0.62
-	local back = 4.2 + (n > 3 and (i % 2) * 2 or 0)
+	local a = (i - (n + 1) / 2) * 0.5
+	local back = 2.6 + (n > 3 and (i % 2) * 1.2 or 0)
 	return Vector3.new(math.sin(a) * back * 0.9, 0, math.cos(a) * back)
 end
 
@@ -410,7 +415,7 @@ RunService.RenderStepped:Connect(function(dt)
 					local t = os.clock() * 2 + i
 					local y = 0
 					if m:GetAttribute("Fly") then
-						y = 2.2 + math.sin(t) * 0.35
+						y = 1.5 + math.sin(t) * 0.25
 					elseif m:GetAttribute("Hop") then
 						y = math.abs(math.sin(t * (moving and 2.2 or 1))) * (moving and 1.2 or 0.35)
 					elseif moving then

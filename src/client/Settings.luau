@@ -16,6 +16,7 @@ local UI = require(script.Parent.UI)
 local Fx = require(script.Parent.Fx)
 local Prefs = require(script.Parent.Prefs)
 local Quality = require(script.Parent.Quality)
+local Net = require(ReplicatedStorage.Shared.Net)
 
 local lp = Players.LocalPlayer
 local C = Color3.fromRGB
@@ -171,6 +172,7 @@ local MUS = { { "OFF", 0 }, { "LOW", 0.25 }, { "MED", 0.5 }, { "HIGH", 1 } }
 Settings.addChoice({ key = "sfx", label = "Sound effects", options = VOL, default = 0.45, section = "Sound" })
 Settings.addChoice({ key = "music", label = "Music", options = MUS, default = 0.5, section = "Sound" })
 Settings.addChoice({ key = "gfx", label = "Graphics", options = { { "AUTO", 0 }, { "LOW", 1 }, { "MED", 2 }, { "HIGH", 3 }, { "ULTRA", 4 } }, default = 0, section = "Display" })
+Settings.addChoice({ key = "particles", label = "Particles & smoke", options = { { "OFF", 0 }, { "LOW", 0.3 }, { "MED", 0.6 }, { "HIGH", 1 } }, default = 1, section = "Display" })
 Settings.addToggle({ key = "shake", label = "Camera shake", default = true, section = "Display" })
 Settings.addToggle({ key = "hud", label = "Show HUD", default = true, section = "Display" })
 Settings.addToggle({ key = "tips", label = "Show tips", default = true, section = "Help" })
@@ -200,6 +202,11 @@ Prefs.onChange("gfx", function(v)
 		Quality.tier = tier
 		R.Quality:FireServer(tier)
 	end
+	Quality.apply()
+end)
+Prefs.onChange("particles", function(v)
+	-- chimney smoke, exhaust, pet sparkles and weather all scale with this (and with the device tier)
+	Quality.particleMul = v
 	Quality.apply()
 end)
 local origShake = Fx.shake
@@ -355,18 +362,36 @@ end
 local function buildAuras(page)
 	local have = lp:GetAttribute("AuraTier") or 0
 	local list = Kit.scroller(page, UDim2.fromScale(1, 1), nil, nil, 8)
+	local top = Kit.row(list, UDim2.new(1, -8, 0, 52))
+	top.LayoutOrder = 0
+	local curName = have >= 1 and (TIER_NAMES[math.min(have, 5)] .. " Aura") or "No aura yet"
+	Kit.fit(Kit.text(top, { Size = UDim2.new(0.55, 0, 1, -4), Position = UDim2.fromOffset(12, 0), Text = "YOURS: " .. curName, TextXAlignment = Enum.TextXAlignment.Left, Outline = 2 }), 20, 10)
+	local tog = Kit.button(top, lp:GetAttribute("AuraOn") == true and "SWITCH OFF" or "SWITCH ON", UDim2.fromOffset(140, 38), "purple", function()
+		Net.Req:FireServer("auratoggle")
+		task.delay(0.4, function()
+			if win.Visible then
+				showTab("collection")
+			end
+		end)
+	end)
+	tog.AnchorPoint = Vector2.new(1, 0.5)
+	tog.Position = UDim2.new(1, -10, 0.5, 0)
 	for t = 1, 5 do
 		local card = Kit.card(list, t, UDim2.new(1, -8, 0, 62))
 		card.LayoutOrder = t
 		local unlocked = have >= t
 		Kit.fit(Kit.text(card, { Size = UDim2.new(0.6, 0, 0, 30), Position = UDim2.fromOffset(16, 6), Text = TIER_NAMES[t] .. " Aura", TextXAlignment = Enum.TextXAlignment.Left, Outline = 3 }), 24, 12)
-		Kit.text(card, { Size = UDim2.new(0.6, 0, 0, 20), Position = UDim2.fromOffset(16, 36), Text = unlocked and "Unlocked" or "Locked. Win one from a spin.", TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = unlocked and C(170, 255, 160) or C(200, 206, 240), Outline = 2 })
+		Kit.text(card, { Size = UDim2.new(0.6, 0, 0, 20), Position = UDim2.fromOffset(16, 36), Text = unlocked and "Unlocked" or "Locked. Jump in the river (SPINS) to win one.", TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = unlocked and C(170, 255, 160) or C(200, 206, 240), Outline = 2 })
 	end
 end
 
 -- collection tab has a second switch for auras (other threads can add more with Settings.addCollectionPage)
 local collectionPages = { { "ITEMS", buildCollection }, { "AURAS", buildAuras } }
 local collectionIdx = 1
+function Settings.openAuras()
+	collectionIdx = 2 -- the AURAS page of the collection tab
+	Settings.open("collection")
+end
 function Settings.addCollectionPage(label, build)
 	table.insert(collectionPages, { label, build })
 end
@@ -410,7 +435,7 @@ Prefs.onMeta(function()
 end)
 
 -- ===== dock: the Bag and Menu buttons, always on screen =====
-local dock = make("Frame", { Name = "Dock", Size = UDim2.fromOffset(150, 56), Position = UDim2.fromOffset(10, 96), BackgroundTransparency = 1 }, dockGui)
+local dock = make("Frame", { Name = "Dock", Size = UDim2.fromOffset(216, 56), Position = UDim2.fromOffset(10, 96), BackgroundTransparency = 1 }, dockGui)
 make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, dock)
 local function dockButton(label, icon, color, order, onClick)
 	local b = Kit.button(dock, "", UDim2.fromOffset(60, 56), color, onClick)
@@ -427,6 +452,9 @@ local menuBtn = dockButton("MENU", "ui:settings", "blue", 2, function()
 		menuPing.Visible = false
 	end
 	Settings.toggle()
+end)
+dockButton("AURAS", "ui:lotus", "purple", 3, function()
+	Settings.openAuras()
 end)
 menuPing = make("Frame", { Size = UDim2.fromOffset(16, 16), Position = UDim2.new(1, -10, 0, -6), BackgroundColor3 = C(255, 70, 70), BorderSizePixel = 0, Visible = false, ZIndex = 9 }, menuBtn)
 Kit.corner(menuPing, UDim.new(0.5, 0))
