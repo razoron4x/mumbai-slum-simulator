@@ -4,11 +4,25 @@ re-uploads them. The old ids are kept in assets/ids_previous.json for rollback.
     py tools/slice_cosmetics.py <hats sheet> <trails sheet> <rainbow plate>
 """
 import json, os, sys
+import numpy as np
 from PIL import Image
 from slice_icons import ROOT, OUT, key, cells, finish
 
 HATS = ["hat_chai", "hat_tiffin", "hat_vada", "hat_crown", "hat_season", "emote_desi", "emote_rot", "trail_steam", "trail_rupee"]
 TRAILS = ["trail_pink", "trail_fire", "trail_rainbow", "trail_monsoon", "name_saffron", "name_green", "name_blue", "name_pink", "name_gold"]
+
+
+def soft_key(img):
+    """Keys by distance from the background colour, for pink and purple art that key() would wash out."""
+    a = np.asarray(img.convert("RGB")).astype(np.float32)
+    corners = np.concatenate([a[:12, :12].reshape(-1, 3), a[:12, -12:].reshape(-1, 3), a[-12:, :12].reshape(-1, 3), a[-12:, -12:].reshape(-1, 3)])
+    bg = np.median(corners, axis=0)
+    dist = np.sqrt(((a - bg) ** 2).sum(axis=2))
+    t = np.clip((dist - 22.0) / (130.0 - 22.0), 0, 1)
+    alpha = t * t * (3 - 2 * t)
+    al = np.maximum(alpha, 0.55)[..., None]
+    rgb = np.where((alpha < 0.999)[..., None], np.clip((a - (1 - al) * bg) / al, 0, 255), a)
+    return np.dstack([rgb, alpha * 255]).astype(np.uint8)
 
 
 def main():
@@ -18,6 +32,9 @@ def main():
         for name, cell in zip(names, cells(key(Image.open(path)))):
             done.append((name, finish(cell)))
     done.append(("name_rainbow", finish(key(Image.open(plate)))))
+    for name, path, index in (("trail_pink", trails, 0), ("emote_rot", hats, 6)):
+        fixed = finish(list(cells(soft_key(Image.open(path))))[index])
+        done = [(n, fixed if n == name else icon) for n, icon in done]
     ids_path = os.path.join(ROOT, "assets", "ids.json")
     prev_path = os.path.join(ROOT, "assets", "ids_previous.json")
     ids = json.load(open(ids_path))
