@@ -119,8 +119,13 @@ local function flashback(f)
 end
 
 -- ===== branching ending choice =====
+local choiceFrame
 local function choice(options)
+	if choiceFrame and choiceFrame.Parent then
+		choiceFrame:Destroy()
+	end
 	local f = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C(8, 6, 20), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 20 }, gui)
+	choiceFrame = f
 	local t = Kit.text(f, { Size = UDim2.new(0.8, 0, 0, 60), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.12, 0), Text = "HOW DOES THE NIGHT END?", TextScaled = true, TextColor3 = C(255, 222, 90), Outline = 4, ZIndex = 21 })
 	Kit.fit(t, 52, 18)
 	local row = make("Frame", { Size = UDim2.fromScale(0.9, 0.5), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55), BackgroundTransparency = 1, ZIndex = 21 }, f)
@@ -177,7 +182,15 @@ end
 
 WR.Cine.OnClientEvent:Connect(function(kind, a, b, c, d)
 	if kind == "card" then
-		card(a, b)
+		-- a dialogue hides every ScreenGui, so hold the card until the conversation is over
+		task.spawn(function()
+			task.wait(0.25)
+			local waited = 0
+			while lp:GetAttribute("Cinematic") and waited < 40 do
+				waited += task.wait(0.25)
+			end
+			card(a, b)
+		end)
 	elseif kind == "flashback" then
 		task.spawn(flashback, a)
 	elseif kind == "choice" then

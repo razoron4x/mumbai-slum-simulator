@@ -9,6 +9,7 @@ local R = require(ReplicatedStorage.Shared.Remotes)
 local WR = require(ReplicatedStorage.Shared.WorldRemotes)
 local State = require(script.Parent.State)
 local Util = require(script.Parent.Util)
+local Story = require(script.Parent.Story)
 local WLib = require(script.Parent.WLib)
 
 local WStory = {}
@@ -19,6 +20,7 @@ local spotted = {}
 local inGala = {} -- [Player] = true while inside the palace
 local flashBusy = {}
 local seth, sethWatching, sethTurns = nil, false, 0
+local STORY_BUTLER = nil -- Butler Bhatt's spot, once built
 
 -- ===== helpers =====
 local function objective(player, text, target)
@@ -43,6 +45,15 @@ local function say(model, text, tag)
 	if head then
 		WR.Bubble:FireAllClients(head, text, tag or "")
 	end
+end
+
+local CHOICES = {
+	{ title = "EXPOSE HIM", sub = "Hand the cufflink to Inspector Meena as evidence. Justice, plus a big reward." },
+	{ title = "KEEP THE LOOT", sub = "Sell it and vanish. Maximum rupees, zero guilt." },
+	{ title = "MAKE A DEAL", sub = "Return it and become Seth's personal chaiwala. A reliable, funny income." },
+}
+local function offerChoice(player)
+	WR.Cine:FireClient(player, "choice", CHOICES)
 end
 
 -- ===== the Gala build =====
@@ -184,6 +195,10 @@ local function buildGala(folder)
 	end)
 	pp.Triggered:Connect(function(player)
 		local w = WLib.data(player)
+		if w and w.gala == 4 then
+			offerChoice(player)
+			return
+		end
 		if not w or w.gala ~= 3 then
 			dialog(player, "Seth Billionaire", { "Oh, hello. Are you the caterer? The chai is over there. Please do not touch my cufflinks.", "They are heirlooms. From my grandfather. Who bought them last year." })
 			return
@@ -196,11 +211,7 @@ local function buildGala(folder)
 		w.gala = 4
 		WLib.give(player, "billionaire_cufflink", 1, "lifted")
 		R.Announce:FireClient(player, "You got the Billionaire's Cufflink! Now decide what to do with it.", "tier")
-		WR.Cine:FireClient(player, "choice", {
-			{ title = "EXPOSE HIM", sub = "Hand the cufflink to Inspector Meena as evidence. Justice, plus a big reward." },
-			{ title = "KEEP THE LOOT", sub = "Sell it and vanish. Maximum rupees, zero guilt." },
-			{ title = "MAKE A DEAL", sub = "Return it and become Seth's personal chaiwala. A reliable, funny income." },
-		})
+		offerChoice(player)
 		objective(player, "Chapter 3: Choose how the night ends.", nil)
 	end)
 	task.spawn(function()
@@ -244,6 +255,11 @@ local function buildEntrances(folder)
 			end
 			if w.gala >= 2 or inGala[player] then
 				dialog(player, "Bouncer Bhim", { "Welcome back. Wipe your feet. Not on the carpet. On your conscience." })
+				if not inGala[player] and w.gala < 4 then
+					WStory.enter(player, "front")
+				elseif w.gala == 4 then
+					offerChoice(player)
+				end
 				return
 			end
 			if not w.suit then
@@ -277,7 +293,9 @@ function WStory.enter(player, how)
 	end
 	inGala[player] = true
 	r.CFrame = CFrame.new(pos.inside)
-	if w.gala == 1 then
+	if w.gala ~= 1 then
+		WStory.describe(player) -- coming back in: put the right objective up again
+	else
 		w.gala = 2
 		w.galaTalked = {}
 		w.sneaky = how == "service"
@@ -370,6 +388,7 @@ local function plazaNpcs(folder)
 		return Vector3.new(0, 0, 66)
 	end
 	local bp = nextSpot()
+	STORY_BUTLER = bp
 	local butler = WLib.npc(folder, CFrame.lookAt(bp, bp + Vector3.new(0, 0, -10)), "Butler Bhatt", "citizen", {
 		tag = "Butler Bhatt (Chapter 3)",
 		tagColor = C(255, 215, 90),
@@ -382,10 +401,12 @@ local function plazaNpcs(folder)
 			end
 			if w.gala >= 99 then
 				dialog(player, "Butler Bhatt", { "Seth still talks about that night. Thank you for the entertainment, sahib." })
+			elseif w.gala == 4 then
+				offerChoice(player)
 			elseif w.gala >= 1 then
 				dialog(player, "Butler Bhatt", { "The palace is at the north end of Bazaar Lane North. Do not be late. Gala guests are never early." })
 				WStory.describe(player)
-			elseif (p.storyStep or 1) < 17 then
+			elseif (p.storyStep or 1) <= Story.STEP_COUNT then
 				dialog(player, "Butler Bhatt", { "Hmm. You smell of garbage bags and ambition. Come back when you have finished Dhoom Dada and Inspector Meena's cases.", "A butler's standards are... flexible, but not that flexible." })
 			else
 				w.gala = 1
@@ -458,7 +479,7 @@ function WStory.describe(player)
 	elseif w.gala == 3 then
 		objective(player, "Chapter 3: Lift Seth's cufflink (hold E) while he looks away.", seth and seth:GetPivot().Position)
 	elseif w.gala == 4 then
-		objective(player, "Chapter 3: Choose how the night ends.", nil)
+		objective(player, "Chapter 3: Choose how the night ends (talk to Butler Bhatt).", STORY_BUTLER)
 	end
 end
 
@@ -687,6 +708,28 @@ function WStory.init()
 	Players.PlayerRemoving:Connect(function(pl)
 		inGala[pl] = nil
 	end)
+	-- connect Chapter 3 to the main story: the objective bar leads there instead of saying "story done"
+	Story.after = function(player, onSideJob)
+		local w = WLib.data(player)
+		if not w then
+			return false
+		end
+		if w.gala >= 1 and w.gala <= 4 then
+			WStory.describe(player)
+			return true
+		end
+		if w.gala == 0 and not onSideJob then
+			objective(player, "A butler is looking for you. Chapter 3 awaits.", STORY_BUTLER)
+			return true
+		end
+		return false
+	end
+	for _, pl in Players:GetPlayers() do
+		local p = State.get(pl)
+		if p and p.storyStep > Story.STEP_COUNT then
+			Story.describe(pl)
+		end
+	end
 	task.spawn(sweepLights)
 	task.spawn(influencerLoop)
 	task.spawn(hookDada)
@@ -715,11 +758,7 @@ function WStory.demoGala(player, step)
 	end
 	WStory.describe(player)
 	if w.gala == 4 then
-		WR.Cine:FireClient(player, "choice", {
-			{ title = "EXPOSE HIM", sub = "Hand the cufflink to Inspector Meena as evidence. Justice, plus a big reward." },
-			{ title = "KEEP THE LOOT", sub = "Sell it and vanish. Maximum rupees, zero guilt." },
-			{ title = "MAKE A DEAL", sub = "Return it and become Seth's personal chaiwala. A reliable, funny income." },
-		})
+		offerChoice(player)
 	end
 end
 

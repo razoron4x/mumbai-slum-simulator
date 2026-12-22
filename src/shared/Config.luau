@@ -138,14 +138,14 @@ Config.LEVEL_REWARD = 60 -- rupees per level reached x level
 Config.DEATH_DROP_CAP = 25 -- max pickups spawned when you die
 Config.VAULT_RADIUS = 30
 Config.DailyQuests = {
-	{ id = "bags", text = "Open 6 garbage bags", ev = "bag", need = 6, rupees = 150, xp = 80 },
-	{ id = "sell", text = "Sell loot 4 times", ev = "sold", need = 4, rupees = 140, xp = 70 },
-	{ id = "bins", text = "Search 5 bins", ev = "bin", need = 5, rupees = 120, xp = 60 },
-	{ id = "ko", text = "Knock out 2 thugs", ev = "ko", need = 2, rupees = 220, xp = 110 },
-	{ id = "serve", text = "Serve 8 customers", ev = "served", need = 8, rupees = 130, xp = 60 },
-	{ id = "dig", text = "Dig 6 junk piles", ev = "dig", need = 6, rupees = 150, xp = 70 },
-	{ id = "dung", text = "Sell 4 dung patties", ev = "dungsold", need = 4, rupees = 130, xp = 60 },
-	{ id = "temple", text = "Visit a temple", ev = "temple", need = 1, rupees = 100, xp = 50 },
+	{ id = "bags", text = "Bag Goblin: open 6 garbage bags", ev = "bag", need = 6, rupees = 150, xp = 80 },
+	{ id = "sell", text = "Certified Scammer (legal): sell 4 times", ev = "sold", need = 4, rupees = 140, xp = 70 },
+	{ id = "bins", text = "Bin Diver: search 5 bins", ev = "bin", need = 5, rupees = 120, xp = 60 },
+	{ id = "ko", text = "Chappal Therapy: knock out 2 thugs", ev = "ko", need = 2, rupees = 220, xp = 110 },
+	{ id = "serve", text = "Uncle Hydration: serve 8 customers", ev = "served", need = 8, rupees = 130, xp = 60 },
+	{ id = "dig", text = "Trust Me Bro: dig 6 junk piles", ev = "dig", need = 6, rupees = 150, xp = 70 },
+	{ id = "dung", text = "Stinky Business: sell 4 patties", ev = "dungsold", need = 4, rupees = 130, xp = 60 },
+	{ id = "temple", text = "Aura Recharge: visit a temple", ev = "temple", need = 1, rupees = 100, xp = 50 },
 }
 Config.REBIRTH_COST = 20000 -- x (rebirths + 1), requires the top tier
 Config.REBIRTH_BONUS = 0.25 -- permanent income multiplier per rebirth

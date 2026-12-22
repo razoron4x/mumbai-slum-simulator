@@ -6,6 +6,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local R = require(ReplicatedStorage.Shared.Remotes)
 local State = require(script.Parent.State)
 local Story = require(script.Parent.Story)
+local LD = require(script.Parent.LiveData)
+local HustleCfg = require(game:GetService("ReplicatedStorage").Shared.HustleCfg)
 
 local Meta = {}
 local PlotsRef
@@ -96,7 +98,13 @@ local function loginStreak(player)
 		p.lastDay = d
 		local reward = 40 * math.min(p.streak, 10)
 		State.pay(player, reward, "Day " .. p.streak .. " streak!")
-		R.Announce:FireClient(player, ("🔥 Login streak: day %d! +₹%d. Come back tomorrow for more."):format(p.streak, reward), "funny")
+		local bonus = HustleCfg.streak(p.streak)
+		if LD.get(player) then
+			for _, r in bonus.rewards do
+				LD.grant(player, r)
+			end
+		end
+		R.Announce:FireClient(player, ("🔥 Day %d streak! +₹%d and %s."):format(p.streak, reward, bonus.label), "funny")
 	end
 end
 
