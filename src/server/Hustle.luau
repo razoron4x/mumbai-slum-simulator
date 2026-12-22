@@ -8,6 +8,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local ChatCmd = require(script.Parent.ChatCmd)
 local State = require(script.Parent.State)
 local LD = require(script.Parent.LiveData)
+local Story = require(script.Parent.Story)
 
 local Hustle = {}
 local TICK = 5
@@ -58,6 +59,7 @@ end
 function Hustle.init()
 	Net.on("tiffin", claim)
 	Net.on("today", function(player)
+		Story.describe(player) -- the client may have missed the join-time objective; the card shows it
 		send(player)
 	end)
 	local function hook(player)
