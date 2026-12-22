@@ -8,6 +8,7 @@ local State = require(script.Parent.State)
 local Data = require(script.Parent.Data)
 local Util = require(script.Parent.Util)
 local Looks = require(script.Parent.Looks)
+local Skins = require(script.Parent.Skins)
 
 local Creator = {}
 local C = Color3.fromRGB
@@ -44,9 +45,11 @@ local function lookConfig(p)
 	cfg.sunglasses = face == "sunglasses"
 	cfg.glasses = face == "glasses"
 	cfg.teeth = face:find("gap") ~= nil
+	cfg.skins = {}
 	for _, id in p.outfit or {} do
 		local w = byId[id]
 		if w then
+			cfg.skins[w.slot] = id
 			for k, v in w.cfg do
 				cfg[k] = v
 			end
@@ -62,6 +65,7 @@ function Creator.apply(player)
 		return
 	end
 	local ok = pcall(function()
+		Skins.clear(char)
 		for _, d in char:GetChildren() do
 			if d:IsA("Shirt") or d:IsA("Pants") or d:IsA("ShirtGraphic") or d:IsA("Accessory") or d:IsA("BodyColors") then
 				d:Destroy()

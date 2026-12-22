@@ -241,19 +241,35 @@ function Looks.dress(model, cfg, catalogMode)
 		-- real catalog items dress this character; the underlay guarantees coverage if any of them failed to load
 		Looks.underlay(model, cfg, model:GetAttribute("MSBShirt") == true, model:GetAttribute("MSBPants") == true)
 		local up = part("UpperTorso")
-		if cfg.chain and up then
+		local ownExtra = cfg.skins and (cfg.skins.extra or cfg.skins.top) -- Skins draws these
+		if cfg.chain and up and not ownExtra then
 			for i = 0, 7 do
 				local a = i / 8 * math.pi
 				attach(model, up, Vector3.new(0.22, 0.22, 0.22), C(240, 200, 60), CFrame.new(math.cos(a) * 0.6, 0.5 - math.sin(a) * 0.5, -0.58), BALL, Enum.Material.Metal)
 			end
 		end
-		if cfg.beads and up then
+		if cfg.beads and up and not ownExtra then
 			for i = 0, 8 do
 				local a = i / 9 * math.pi
 				attach(model, up, Vector3.new(0.2, 0.2, 0.2), C(110, 70, 40), CFrame.new(math.cos(a) * 0.6, 0.55 - math.sin(a) * 0.55, -0.58), BALL)
 			end
 		end
 		return cfg.height or 1
+	end
+
+	-- equipped wardrobe items are drawn by Skins, so leave out the plain versions underneath
+	local fullCfg = cfg
+	if cfg.skins then
+		cfg = table.clone(cfg)
+		if cfg.skins.head then
+			cfg.head = "none"
+		end
+		if cfg.skins.extra or cfg.skins.top then
+			cfg.chain, cfg.beads = false, false
+		end
+		if require(script.Parent.Skins).hasGlasses(cfg.skins) then
+			cfg.sunglasses, cfg.glasses = false, false
+		end
 	end
 
 	-- skin everywhere first
@@ -401,6 +417,9 @@ function Looks.dress(model, cfg, catalogMode)
 			attach(model, upper, Vector3.new(0.2, 0.2, 0.2), C(110, 70, 40), CFrame.new(math.cos(a) * 0.6, 0.55 - math.sin(a) * 0.55, -0.58), BALL)
 		end
 	end
+	if fullCfg.skins then
+		require(script.Parent.Skins).apply(model, fullCfg)
+	end
 	return cfg.height or 1
 end
 
@@ -462,6 +481,9 @@ function Looks.underlay(model, cfg, hasShirt, hasPants)
 	end
 	local sides = { "Left", "Right" }
 	local upper, lower = part("UpperTorso"), part("LowerTorso")
+	local skins = cfg.skins or {} -- Skins draws the cloth for equipped items
+	hasShirt = hasShirt or skins.top ~= nil
+	hasPants = hasPants or skins.bottom ~= nil or (cfg.top == "sari" and skins.top ~= nil)
 	local function cloth(host, size, c, offset, shape)
 		if host then
 			attach(model, host, size, c, offset, shape, FAB).Name = "MSBCloth"

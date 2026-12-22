@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Looks = require(script.Parent.Looks)
+local Skins = require(script.Parent.Skins)
 
 local Avatars = {}
 
@@ -77,12 +78,17 @@ local function chooseAssets(cfg)
 	elseif cfg.beard == "long" then
 		add(Enum.AccessoryType.Face, pick(Catalog.BeardLong))
 	end
-	if cfg.head == "turban" then
+	local skins = cfg.skins or {} -- equipped wardrobe items are built by Skins, not from random catalog items
+	if skins.head then
+		-- no random hat over the player's own headwear
+	elseif cfg.head == "turban" then
 		add(Enum.AccessoryType.Hat, pick(Catalog.Turbans))
 	elseif cfg.head == "cap" then
 		add(Enum.AccessoryType.Hat, pick(Catalog.Caps))
 	end
-	if cfg.sunglasses then
+	if Skins.hasGlasses(skins) then
+		-- Skins draws the equipped glasses
+	elseif cfg.sunglasses then
 		add(Enum.AccessoryType.Face, pick(Catalog.Sunglasses))
 	elseif cfg.glasses then
 		add(Enum.AccessoryType.Face, pick(Catalog.Glasses))
@@ -195,12 +201,13 @@ function Avatars.dressPlayer(char, cfg, fallback)
 		end
 		desc.Shirt, desc.Pants, desc.GraphicTShirt = 0, 0, 0
 		local acc = chooseAssets(cfg)
+		local skins = cfg.skins or {}
 		if cfg.top == "sari" then
-			desc.Pants = pick(Catalog.Sari)
+			desc.Pants = not skins.top and pick(Catalog.Sari) or 0
 		elseif cfg.bottom == "dhoti" then
-			desc.Pants = pick(Catalog.Dhoti)
+			desc.Pants = not skins.bottom and pick(Catalog.Dhoti) or 0
 		end
-		if cfg.top == "shirt" or cfg.top == "vest" or cfg.top == "kurta" then
+		if not skins.top and (cfg.top == "shirt" or cfg.top == "vest" or cfg.top == "kurta") then
 			table.insert(acc, { AssetId = pick(Catalog.Tees), AccessoryType = Enum.AccessoryType.TShirt, Order = #acc + 1, IsLayered = true })
 		end
 		desc:SetAccessories(acc, true)
@@ -210,6 +217,7 @@ function Avatars.dressPlayer(char, cfg, fallback)
 		hum:ApplyDescriptionReset(desc) -- also resets body colors, so re-add the guaranteed clothing below
 		local hasShirt, hasPants = Looks.clothingState(char)
 		Looks.underlay(char, cfg, hasShirt, hasPants)
+		Skins.apply(char, cfg)
 	end)
 	if not ok then
 		warn("[Avatars] player dress failed, using procedural look: " .. tostring(err))
